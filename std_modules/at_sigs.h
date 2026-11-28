@@ -1,204 +1,172 @@
 #ifndef ATSG_SIGS_H
 #define ATSG_SIGS_H
 
+#include <array>
 #include <cstdint>
 #include <cstddef>
 #include <initializer_list>
 #include <utility>
 #include <memory>
 #include <vector>
+#include <concepts>
+#include <cstring>
 
-#pragma pack(push, 1)
+constexpr uint16_t ATSG_VERSION = 5u;
 
-#define ATSG_MAGIC 0x47535441u
-#define ATSG_VERSION 4u
-
-#define ATSG_SECTION __attribute__((section(".at.sigs"), used))
-
-#define ATSG_T_PRIM     0
-#define ATSG_T_NAMED    1
-#define ATSG_T_FUNC     2
-#define ATSG_T_ARRAY    3
-#define ATSG_T_PTR      4
-#define ATSG_T_REF      5
-#define ATSG_T_TMPL     6
-
-#define ATSG_P_INT      0
-#define ATSG_P_DECIMAL  1
-#define ATSG_P_STRING   2
-#define ATSG_P_VOID     3
-#define ATSG_P_PTR      4
-#define ATSG_P_UNKNOWN  5
-
-#define ATSG_KIND_FN    0
-#define ATSG_KIND_CLASS 1
-#define ATSG_KIND_ALIAS 2
-#define ATSG_KIND_META  3
-
-#define ATSG_FLAG_CONST     1u   /* method/field is const/read-only */
-#define ATSG_FLAG_PUBLIC    2u   /* public visibility */
-#define ATSG_FLAG_PRIVATE   4u   /* private visibility */
-
-#define ATSG_MAX_BASES      8
-#define ATSG_MAX_FIELDS     32
-#define ATSG_MAX_PARAMS     16
-#define ATSG_MAX_TMPL       8
-
-/*
- * Section header.  Placed at the start of the .at.sigs section.
- * 16 bytes: magic + version + num_types + num_decls.
- */
-struct ATSigSection {
-    uint32_t magic;     /* ATSG_MAGIC */
-    uint32_t version;   /* ATSG_VERSION */
-    uint32_t num_types; /* number of type table entries */
-    uint32_t num_decls; /* number of declaration table entries */
+struct __attribute__((packed, aligned(4)))  ATSigHeader {
+	uint16_t magic;
+	uint16_t version;
+	uint32_t decl_length;
 };
 
-/*
- * Type table entry.  Describes a type (primitive, named, class, function
- * pointer, etc.).  For class types, parent_ids/parent_offsets describe the
- * inheritance chain and field_offset describes the in-memory layout.
- *
- * All fields and methods are stored uniformly in the field table: a method is
- * simply a field whose type is a function pointer.
- */
-struct ATSigType {
-    uint8_t  tag;              /* ATSG_T_* */
-    uint8_t  prim_kind;        /* ATSG_P_* if Prim */
-    uint32_t name_off;         /* string table offset */
-    uint32_t size;             /* object size in bytes */
-    uint32_t alignment;        /* alignment requirement */
-    uint32_t parent_count;     /* number of base types */
-    uint32_t parent_ids[ATSG_MAX_BASES];        /* base type indices */
-    uint32_t parent_offsets[ATSG_MAX_BASES];  /* byte offset of each parent */
-    uint32_t field_count;      /* number of fields (data + methods) */
-    uint32_t field_name_off[ATSG_MAX_FIELDS];   /* string offsets */
-    uint16_t field_type_idx[ATSG_MAX_FIELDS];   /* type table indices */
-    uint32_t field_offset[ATSG_MAX_FIELDS];     /* byte offset within object */
-    uint8_t  field_flags[ATSG_MAX_FIELDS];      /* const/! + visibility */
-
-    /* For Func / Tmpl */
-    uint8_t  param_count;      /* number of parameters (Func) or args (Tmpl) */
-    uint16_t ret_type_idx;     /* return type index (Func) */
-    uint16_t param_type_idx[ATSG_MAX_PARAMS];  /* parameter type indices */
-    uint8_t  tmpl_arg_count;   /* template arg count (Tmpl) */
-    uint16_t tmpl_arg_type_idx[ATSG_MAX_TMPL];  /* template arg type indices */
-
-    /* For Ptr / Ref / Array */
-    uint16_t elem_type_idx;    /* element type index */
+enum class ATSigTag : uint32_t {
+	PRIM_VOID = 0u,
+	PRIM_INT,
+	PRIM_DECIMAL,
+	PRIM_STRING,
+	FUNC,
+	ARRAY,
+	POINTER,
+	CLASS,
 };
 
-/*
- * Decl table entry.  Describes a top-level declaration (function, class,
- * alias, meta/template function).
- *
- * Fn/Meta entries describe function signatures.  Class entries reference
- * a type table entry for layout (typeIdx).
- */
-struct ATSigDecl {
-    uint8_t  kind;               /* ATSG_KIND_* */
-    uint32_t name_off;           /* string table offset */
-
-    /* Fn / Meta fields */
-    uint8_t  tmpl_param_count;   /* number of template parameters */
-    uint32_t tmpl_param_name_off[ATSG_MAX_TMPL];  /* string offsets */
-    uint8_t  flags;              /* const/! + visibility */
-    uint8_t  param_count;        /* number of parameters */
-    uint32_t param_name_off[ATSG_MAX_PARAMS];   /* string offsets */
-    uint16_t param_type_idx[ATSG_MAX_PARAMS];   /* type table indices */
-    uint16_t ret_type_idx;       /* type table index for return type */
-
-    /* For Class: index into type table for layout */
-    uint16_t typeIdx;            /* type table index */
-
-    /* Alias field */
-    uint16_t target_type_idx;    /* type table index */
-
-    uint8_t  pad[18];
+struct __attribute__((packed, aligned(4))) ATSigType {
+	ATSigTag tag;
 };
 
-constexpr uint32_t at_sigs_str(uint32_t i) noexcept { return i; }
-constexpr uint16_t at_sigs_tidx(uint16_t i) noexcept { return i; }
+struct __attribute__((packed, aligned(4))) ATSigTypePrim {
+	ATSigTag tag;
+};
 
-// Compute byte offset of string at given index in a concatenated null-terminated table.
-constexpr size_t at_sigs_string_offset(const char* const* strs, size_t index) noexcept {
-    size_t off = 0;
-    for (size_t i = 0; i < index; ++i) {
-        const char* s = strs[i];
-        while (*s) { ++off; ++s; }
-        ++off; // null terminator
-    }
-    return off;
+constexpr ATSigTypePrim at_type_prim(ATSigTag tag) noexcept {
+	return ATSigTypePrim{tag};
 }
 
-// Compute total size of concatenated null-terminated string table.
-constexpr size_t at_sigs_string_table_size(const char* const* strs, size_t count) noexcept {
-    size_t total = 0;
-    for (size_t i = 0; i < count; ++i) {
-        const char* s = strs[i];
-        while (*s) { ++total; ++s; }
-        ++total; // null terminator
-    }
-    return total;
+template <uint32_t N> 
+struct __attribute__((packed, aligned(4))) ATSigTypeFunc {
+	ATSigTag tag = ATSigTag::FUNC;
+	uint32_t return_type_off;
+	uint32_t param_count = N;
+	uint32_t param_type_off[N];
+};
+
+template <std::convertible_to<uint32_t>... Indices>
+constexpr auto at_type_func(uint32_t return_type_idx, Indices... param_type_idx) {
+	constexpr uint32_t N = static_cast<uint32_t>(sizeof...(Indices));
+	return ATSigTypeFunc<N>{
+		.tag = ATSigTag::FUNC,
+		.return_type_off = return_type_idx,
+		.param_count = N,
+		.param_type_off = {static_cast<uint32_t>(param_type_idx)...}
+	};
 }
 
-constexpr ATSigType at_sigs_type_prim(uint8_t kind) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_PRIM; t.prim_kind = kind; return t;
-}
-constexpr ATSigType at_sigs_type_named(uint32_t name_off) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_NAMED; t.name_off = name_off; return t;
-}
-template <typename... Params>
-constexpr ATSigType at_sigs_type_func(uint16_t ret_idx, Params... params) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_FUNC; t.ret_type_idx = ret_idx;
-    uint16_t arr[] = { static_cast<uint16_t>(params)... };
-    t.param_count = static_cast<uint8_t>(sizeof...(Params));
-    for (size_t i = 0; i < sizeof...(Params) && i < ATSG_MAX_PARAMS; ++i) t.param_type_idx[i] = arr[i];
-    return t;
-}
-constexpr ATSigType at_sigs_type_ptr(uint16_t elem_idx) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_PTR; t.elem_type_idx = elem_idx; return t;
-}
-constexpr ATSigType at_sigs_type_ref(uint16_t elem_idx) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_REF; t.elem_type_idx = elem_idx; return t;
-}
-constexpr ATSigType at_sigs_type_array(uint16_t elem_idx) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_ARRAY; t.elem_type_idx = elem_idx; return t;
-}
-constexpr ATSigType at_sigs_type_tmpl(uint16_t name_off, auto&&... type_indices) noexcept {
-    ATSigType t{}; t.tag = ATSG_T_TMPL; t.name_off = name_off;
-    uint16_t arr[] = { static_cast<uint16_t>(type_indices)... };
-    t.tmpl_arg_count = static_cast<uint8_t>(sizeof...(type_indices));
-    for (size_t i = 0; i < sizeof...(type_indices) && i < ATSG_MAX_TMPL; ++i) t.tmpl_arg_type_idx[i] = arr[i];
-    return t;
+struct __attribute__((packed, aligned(4))) ATSigTypeArray {
+	ATSigTag tag = ATSigTag::ARRAY;
+	uint32_t member_type_off;
+};
+
+constexpr auto at_type_array(uint32_t member_type_idx) noexcept {
+	return ATSigTypeArray{ATSigTag::ARRAY, member_type_idx};
 }
 
-constexpr ATSigDecl at_sigs_fn(uint32_t name_off, uint16_t ret_idx, auto&&... type_indices) noexcept {
-    ATSigDecl d{}; d.kind = ATSG_KIND_FN; d.name_off = name_off;
-    d.ret_type_idx = ret_idx;
-    uint16_t arr[] = { static_cast<uint16_t>(type_indices)... };
-    d.param_count = static_cast<uint8_t>(sizeof...(type_indices));
-    for (size_t i = 0; i < sizeof...(type_indices) && i < ATSG_MAX_PARAMS; ++i) d.param_type_idx[i] = arr[i];
-    return d;
+struct __attribute__((packed, aligned(4))) ATSigTypePointer {
+	ATSigTag tag = ATSigTag::POINTER;
+	uint32_t underlying_type_off;
+};
+
+constexpr ATSigTypePointer at_type_pointer(uint32_t underlying_type_idx) noexcept {
+	return ATSigTypePointer{ATSigTag::POINTER, underlying_type_idx};
 }
 
-constexpr ATSigDecl at_sigs_meta(uint32_t name_off, uint16_t ret_idx, auto&&... type_indices) noexcept {
-    ATSigDecl d{}; d.kind = ATSG_KIND_META; d.name_off = name_off;
-    d.ret_type_idx = ret_idx;
-    uint16_t arr[] = { static_cast<uint16_t>(type_indices)... };
-    d.param_count = static_cast<uint8_t>(sizeof...(type_indices));
-    for (size_t i = 0; i < sizeof...(type_indices) && i < ATSG_MAX_PARAMS; ++i) d.param_type_idx[i] = arr[i];
-    return d;
+enum class ATSigFlag : uint16_t {
+	PUBLIC = 0u,
+	CONST = 1u,
+	PROTECTED = 2u,
+	PRIVATE = 4u
+};
+
+constexpr ATSigFlag operator|(ATSigFlag a, ATSigFlag b) noexcept {
+    return static_cast<ATSigFlag>(static_cast<uint16_t>(a) | static_cast<uint16_t>(b));
 }
 
-constexpr ATSigDecl at_sigs_class(uint32_t name_off) noexcept {
-    ATSigDecl d{}; d.kind = ATSG_KIND_CLASS; d.name_off = name_off; return d;
+// Member: [type_off:4][flags:2][name_len:2][name:N bytes]
+// Constructor takes const char(&)[N+1] where N is string length (excluding null)
+template <uint32_t N>
+struct __attribute__((packed, aligned(4))) ATSigTypeMember {
+	uint32_t type_off;
+	ATSigFlag flags;
+	uint16_t name_len = N;
+	uint8_t name_literal[N];
+
+	constexpr ATSigTypeMember(uint32_t type_idx, ATSigFlag flags, const char (&name)[N+1]) {
+		this->type_off = type_idx;
+		this->flags = flags;
+		this->name_len = static_cast<uint16_t>(N);
+		for (uint32_t i = 0; i < N; ++i) {
+			this->name_literal[i] = static_cast<uint8_t>(name[i]);
+		}
+	}
+};
+
+// Deduction guide: "foo" is const char[4], M=4, maps to ATSigTypeMember<3> (N=M-1=3)
+template <uint32_t M>
+ATSigTypeMember(uint32_t, ATSigFlag, const char (&)[M]) -> ATSigTypeMember<M - 1>;
+
+// Class type: [tag:4][ctor_type_off:4][parent_count:4][parent_ids...][field_count:4][fields_data...]
+template <uint32_t ParentCount, uint32_t FieldCount, std::size_t MembersBytes>
+struct __attribute__((packed, aligned(4))) ATSigTypeClass {
+    ATSigTag tag = ATSigTag::CLASS;
+    uint32_t constructor_type_off;
+    uint32_t parent_count = ParentCount;
+    uint32_t parent_type_off[ParentCount];
+    uint32_t field_count = FieldCount;
+    uint8_t fields_data[MembersBytes];
+};
+
+// Copy a POD object's bytes into a byte array (replacement for std::bit_cast with array target)
+template <typename T, std::size_t N>
+constexpr void copy_pod_to_bytes(const T& src, uint8_t (&dst)[N]) {
+    static_assert(sizeof(T) <= N, "destination too small");
+    static_assert(std::is_trivially_copyable_v<T>, "T must be trivially copyable");
+    std::memcpy(dst, &src, sizeof(T));
 }
 
-constexpr ATSigDecl at_sigs_alias(uint32_t name_off, uint16_t target_type_idx) noexcept {
-    ATSigDecl d{}; d.kind = ATSG_KIND_ALIAS; d.name_off = name_off; d.target_type_idx = target_type_idx; return d;
+template <std::size_t ParentCount, uint32_t... MemberLens>
+constexpr auto at_type_class(
+	uint32_t ctor_type_idx,
+	const std::array<uint32_t, ParentCount>& parent_idx,
+	ATSigTypeMember<MemberLens>... members) noexcept {
+	constexpr uint32_t FieldCount = sizeof...(MemberLens);
+	constexpr std::size_t MembersBytes = (sizeof(ATSigTypeMember<MemberLens>) + ... + 0);
+	ATSigTypeClass<static_cast<uint32_t>(ParentCount), FieldCount, MembersBytes> out{
+		.tag = ATSigTag::CLASS,
+		.constructor_type_off = ctor_type_idx,
+		.parent_count = static_cast<uint32_t>(ParentCount),
+		.parent_type_off = {},
+		.field_count = FieldCount,
+		.fields_data = {}
+	};
+	
+	// Copy parent indices
+	for (std::size_t i = 0; i < ParentCount; ++i) {
+		out.parent_type_off[i] = parent_idx[i];
+	}
+	
+	// Copy each member into fields_data using memcpy
+	std::size_t cursor = 0;
+	auto append_member = [&](const auto& m) {
+		copy_pod_to_bytes(m, out.fields_data);
+		cursor += sizeof(m);
+	};
+	(append_member(members), ...);
+	return out;
 }
 
-#pragma pack(pop)
-#endif
+// Overload when there are no parent classes
+template <uint32_t... MemberLens>
+constexpr auto at_type_class(uint32_t ctor_idx, ATSigTypeMember<MemberLens>... members) noexcept {
+    return at_type_class<0>(ctor_idx, std::array<uint32_t, 0>{}, members...);
+}
+
+#endif //ATSG_SIeGS_H
