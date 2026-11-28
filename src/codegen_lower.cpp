@@ -34,17 +34,21 @@ llvm::AllocaInst* CodeGenLower::createEntryBlockAlloca(llvm::Function* function,
     return tmpBuilder.CreateAlloca(type, nullptr, varName);
 }
 
-void CodeGenLower::declareRuntimeOps() {
+void CodeGenLower::declareRuntimeOps(bool isMainModule) {
     llvm::FunctionType* mallocType = llvm::FunctionType::get(
         builder_.getPtrTy(), {builder_.getInt64Ty()}, false);
     module_->getOrInsertFunction("at_malloc", mallocType);
 
     // Global to hold the last expression value (for interpreter compatibility)
-    new llvm::GlobalVariable(
-        *module_, builder_.getInt64Ty(), false,
-        llvm::GlobalValue::ExternalLinkage,
-        llvm::ConstantInt::get(module_->getContext(), llvm::APInt(64, 0)),
-        "__at_last_value");
+    // ExternalLinkage for main module so getGlobalVariable can find it;
+    // omitted for imported modules to avoid duplicate symbols.
+    if (isMainModule) {
+        new llvm::GlobalVariable(
+            *module_, builder_.getInt64Ty(), false,
+            llvm::GlobalValue::ExternalLinkage,
+            llvm::ConstantInt::get(module_->getContext(), llvm::APInt(64, 0)),
+            "__at_last_value");
+    }
 
     llvm::FunctionType* freeType = llvm::FunctionType::get(
         builder_.getVoidTy(), {builder_.getPtrTy()}, false);
@@ -61,20 +65,6 @@ void CodeGenLower::declareRuntimeOps() {
     llvm::FunctionType* printStrType = llvm::FunctionType::get(
         builder_.getVoidTy(), {builder_.getInt8PtrTy()}, false);
     module_->getOrInsertFunction("at_print_str", printStrType);
-
-    // In JIT mode, declare at_native_dispatch for native function calls
-    if (cfg_.jitMode) {
-        llvm::FunctionType* dispatchType = llvm::FunctionType::get(
-            builder_.getInt64Ty(),
-            {builder_.getInt64Ty(),  // fnIndex
-             builder_.getInt64Ty(),  // a0
-             builder_.getInt64Ty(),  // a1
-             builder_.getInt64Ty(),  // a2
-             builder_.getInt64Ty(),  // a3
-             builder_.getInt64Ty()}, // a4
-            false);
-        module_->getOrInsertFunction("at_native_dispatch", dispatchType);
-    }
 }
 
 void CodeGenLower::pushScope() {
@@ -132,7 +122,7 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
     module_ = std::make_unique<llvm::Module>(cfg_.moduleName, context_);
     templateShapes_.clear();
     rtti_ = std::make_unique<RttiManager>(module_.get());
-    declareRuntimeOps();
+    declareRuntimeOps(isMainModule);
 
     std::vector<AstPtr> allStmts;
     collectStmts(root, allStmts);
@@ -368,6 +358,25 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
         llvm::Value* strPtr = builder_.CreateGlobalStringPtr(s, "str");
         return builder_.CreatePtrToInt(strPtr, builder_.getInt64Ty(), "strint");
     }
+
+    // Import: 'path.at'  -> returns module descriptor pointer as i64
+    if (node->kind == "IMPORT") {
+        std::string path = node->text;
+        if (path.size() >= 2 && (path.front() == '"' || path.front() == '\'')) {
+            path = path.substr(1, path.size() - 2);
+        }
+        size_t slash = path.find_last_of("/\\");
+        std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+        size_t dot = modName.find_last_of('.');
+        if (dot != std::string::npos) modName = modName.substr(0, dot);
+
+        auto* descGV = getOrCreateModuleDescriptor(modName);
+        if (!descGV) return builder_.getInt64(0);
+
+        llvm::Value* descPtr = builder_.CreateBitCast(descGV, builder_.getInt8PtrTy(), "importdesc");
+        return builder_.CreatePtrToInt(descPtr, builder_.getInt64Ty(), "importint");
+    }
+
     if (node->kind == "IDENTIFIER") {
         auto pit = pinnedAddrs_.find(node->text);
         if (pit != pinnedAddrs_.end()) {
@@ -469,15 +478,30 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
 
                 if (baseNode && importedModules_.count(baseNode->children[0]->text)) {
                     std::string modName = importedModules_[baseNode->children[0]->text];
-                    if (auto* fn = module_->getFunction(memberName)) {
-                        std::vector<llvm::Value*> args;
-                        for (const auto& c : node->children) {
-                            if (c && c->kind == "expr" && c != baseNode) {
-                                llvm::Value* v = lowerExpr(c);
-                                if (v) args.push_back(v);
+                    auto* descGV = getOrCreateModuleDescriptor(modName);
+                    if (descGV) {
+                        // Find field index for this member in the module's exports
+                        auto eit = importedModuleExports_.find(modName);
+                        if (eit != importedModuleExports_.end()) {
+                            const auto& fns = eit->second;
+                            size_t fieldIdx = 0;
+                            bool found = false;
+                            for (size_t i = 0; i < fns.size(); ++i) {
+                                if (fns[i] == memberName) {
+                                    fieldIdx = i;
+                                    found = true;
+                                    break;
+                                }
+                            }
+                            if (found) {
+                                // GEP into descriptor, load function pointer, return as i64
+                                llvm::Value* descPtr = builder_.CreateBitCast(descGV, builder_.getInt8PtrTy(), "moddesc");
+                                llvm::Value* fieldPtr = builder_.CreateGEP(builder_.getInt8PtrTy(), descPtr, builder_.getInt64((int64_t)fieldIdx), "modfield");
+                                llvm::Value* fnPtr = builder_.CreateLoad(builder_.getInt8PtrTy(), fieldPtr, "modfn");
+                                llvm::Value* fnInt = builder_.CreatePtrToInt(fnPtr, builder_.getInt64Ty(), "modfnint");
+                                return fnInt;
                             }
                         }
-                        return builder_.CreateCall(fn, args, memberName);
                     }
                 }
                 return builder_.getInt64(0);
@@ -528,7 +552,44 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     }
                     auto it = importedModules_.find(moduleName);
                     if (it != importedModules_.end() && !funcName.empty()) {
-                        calleeName = funcName;
+                        // Call imported module function via external declaration
+                        // (JIT resolves the symbol at runtime from imported module IR)
+                        std::string extName = moduleName + "_" + funcName;
+                        std::vector<llvm::Type*> callArgTys;
+                        for (const auto& c : node->children) {
+                            if (c && c->kind == "expr") {
+                                if (c == node->children[0]) continue;
+                                callArgTys.push_back(builder_.getInt64Ty());
+                            }
+                            if (c && c->kind == "expr_list") {
+                                for (const auto& a : c->children) {
+                                    if (a && a->kind == "expr") {
+                                        callArgTys.push_back(builder_.getInt64Ty());
+                                    }
+                                }
+                            }
+                        }
+                        llvm::FunctionType* callFnTy = llvm::FunctionType::get(builder_.getInt64Ty(), callArgTys, false);
+                        llvm::Function* extFn = llvm::Function::Create(callFnTy, llvm::Function::ExternalLinkage, extName, module_.get());
+
+                        // Collect call args
+                        std::vector<llvm::Value*> callArgs;
+                        for (const auto& c : node->children) {
+                            if (c && c->kind == "expr") {
+                                if (c == node->children[0]) continue;
+                                llvm::Value* v = lowerExpr(c);
+                                if (v) callArgs.push_back(v);
+                            }
+                            if (c && c->kind == "expr_list") {
+                                for (const auto& a : c->children) {
+                                    if (a && a->kind == "expr") {
+                                        llvm::Value* v = lowerExpr(a);
+                                        if (v) callArgs.push_back(v);
+                                    }
+                                }
+                            }
+                        }
+                        return builder_.CreateCall(extFn, llvm::makeArrayRef(callArgs), "modcall");
                     }
                 }
             }
@@ -570,39 +631,12 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     return builder_.CreateCall(fn, args, "call");
                 }
             }
-            // In JIT mode, call native functions via at_native_dispatch trampoline
-            if (cfg_.jitMode) {
-                auto it = cfg_.nativeFnIndices.find(calleeName);
-                if (it != cfg_.nativeFnIndices.end()) {
-                    int64_t fnIndex = it->second;
-                    std::vector<llvm::Value*> dispatchArgs;
-                    dispatchArgs.push_back(builder_.getInt64(fnIndex));
-                    // Pad args to 5 (a0..a4), zero-extend each to i64
-                    for (size_t i = 0; i < 5; ++i) {
-                        if (i < args.size()) {
-                            dispatchArgs.push_back(args[i]);
-                        } else {
-                            dispatchArgs.push_back(builder_.getInt64(0));
-                        }
-                    }
-                    llvm::FunctionType* dispatchType = llvm::FunctionType::get(
-                        builder_.getInt64Ty(),
-                        {builder_.getInt64Ty(), builder_.getInt64Ty(), builder_.getInt64Ty(),
-                         builder_.getInt64Ty(), builder_.getInt64Ty(), builder_.getInt64Ty()},
-                        false);
-                    llvm::Function* dispatchFn = module_->getFunction("at_native_dispatch");
-                    if (!dispatchFn) {
-                        dispatchFn = llvm::Function::Create(dispatchType,
-                            llvm::Function::ExternalLinkage, "at_native_dispatch", module_.get());
-                    }
-                    return builder_.CreateCall(dispatchFn, dispatchArgs, "native_call");
-                }
-            }
-            if (!calleeName.empty()) {
-                std::string mangled = mangleName(calleeName);
-                llvm::FunctionType* ft = llvm::FunctionType::get(builder_.getInt64Ty(), true);
-                llvm::Function* fn = llvm::Function::Create(ft, llvm::Function::ExternalLinkage, mangled, module_.get());
-                return builder_.CreateCall(fn, args, "call");
+            // Declare external function and call directly (JIT resolves symbol at runtime)
+            {
+                std::vector<llvm::Type*> argTys(args.size(), builder_.getInt64Ty());
+                llvm::FunctionType* fnTy = llvm::FunctionType::get(builder_.getInt64Ty(), argTys, false);
+                llvm::Function* extFn = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, calleeName, module_.get());
+                return builder_.CreateCall(extFn, args, "extcall");
             }
         }
     }
@@ -830,10 +864,20 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 if (dot != std::string::npos) modName = modName.substr(0, dot);
                 importedModules_[varName] = modName;
 
+                // Create/get module descriptor global for this imported module
+                auto* descGV = getOrCreateModuleDescriptor(modName);
+                if (!descGV) {
+                    std::cerr << "codegen: no exports for imported module '" << modName << "'\n";
+                    return;
+                }
+
+                // Import expression returns ptrtoint(descriptor, i64)
+                llvm::Value* descPtr = builder_.CreateBitCast(descGV, builder_.getInt8PtrTy(), "importdesc");
+                llvm::Value* descInt = builder_.CreatePtrToInt(descPtr, builder_.getInt64Ty(), "importint");
+
                 llvm::Function* fn = builder_.GetInsertBlock()->getParent();
                 llvm::AllocaInst* alloca = createEntryBlockAlloca(fn, varName, builder_.getInt64Ty());
-                llvm::Value* pathVal = builder_.CreateGlobalStringPtr(path, "importstr");
-                builder_.CreateStore(pathVal, alloca);
+                builder_.CreateStore(descInt, alloca);
                 namedValues_[varName] = alloca;
             } else {
                 AstPtr rhsExpr = node->children[2];
@@ -1356,6 +1400,55 @@ llvm::Type* CodeGenLower::llvmTypeForAst(const AstPtr& typeNode) {
 llvm::Constant* CodeGenLower::getRttiForType(const AstPtr& typeNode) {
     (void)typeNode;
     return nullptr;
+}
+
+void CodeGenLower::addImportedModuleExports(const std::string& modName,
+                                             const std::vector<std::string>& fnNames) {
+    importedModuleExports_[modName] = fnNames;
+}
+
+llvm::GlobalVariable* CodeGenLower::emitModuleDescriptor(
+        const std::string& modName, const std::vector<std::string>& fnNames) {
+    // Check if descriptor already exists
+    auto it = moduleDescriptorGlobals_.find(modName);
+    if (it != moduleDescriptorGlobals_.end()) return it->second;
+
+    std::string descName = "@module_" + modName + "_desc";
+
+    // Build struct type: { i64*, i64*, ... } - one pointer per exported function
+    std::vector<llvm::Type*> memberTys;
+    for (size_t i = 0; i < fnNames.size(); ++i) {
+        memberTys.push_back(builder_.getInt8PtrTy());
+    }
+    llvm::StructType* descStructTy = llvm::StructType::get(context_, memberTys);
+
+    // Build initializer: struct of function pointers
+    std::vector<llvm::Constant*> ptrConsts;
+    for (const auto& fnName : fnNames) {
+        // Declare the function as external (will be resolved by JIT at runtime)
+        llvm::FunctionType* fnTy = llvm::FunctionType::get(builder_.getInt64Ty(), false);
+        llvm::Function* fn = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, fnName, module_.get());
+        ptrConsts.push_back(static_cast<llvm::Constant*>(fn));
+    }
+
+    llvm::Constant* init = llvm::ConstantStruct::get(descStructTy, ptrConsts);
+
+    auto* gv = new llvm::GlobalVariable(*module_, descStructTy, true,
+        llvm::GlobalValue::PrivateLinkage, init, descName);
+    gv->setAlignment(llvm::Align(8));
+
+    moduleDescriptorGlobals_[modName] = gv;
+    return gv;
+}
+
+llvm::GlobalVariable* CodeGenLower::getOrCreateModuleDescriptor(const std::string& modName) {
+    auto it = moduleDescriptorGlobals_.find(modName);
+    if (it != moduleDescriptorGlobals_.end()) return it->second;
+
+    auto eit = importedModuleExports_.find(modName);
+    if (eit == importedModuleExports_.end()) return nullptr;
+
+    return emitModuleDescriptor(modName, eit->second);
 }
 
 } // namespace at

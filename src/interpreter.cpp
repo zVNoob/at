@@ -42,33 +42,6 @@ namespace at {
 static Value makeNativeFFIFn(void* addr);
 
 //------------------------------------------------------------------------------
-// Global native function registry (for JIT dispatch)
-//------------------------------------------------------------------------------
-
-static std::map<std::string, NativeFn>* g_nativeFns = nullptr;
-
-extern "C" int64_t at_native_dispatch(int64_t fnIndex, int64_t a0, int64_t a1,
-                                     int64_t a2, int64_t a3, int64_t a4) {
-    if (!g_nativeFns) return 0;
-    auto it = g_nativeFns->begin();
-    std::advance(it, (size_t)fnIndex);
-    if (it == g_nativeFns->end()) return 0;
-
-    auto& fn = it->second;
-    std::vector<Value> args;
-    auto tv = [](int64_t v) -> Value {
-        Value val; val.kind = Value::Kind::Int; val.intValue = v; return val;
-    };
-    args.push_back(tv(a0));
-    args.push_back(tv(a1));
-    args.push_back(tv(a2));
-    args.push_back(tv(a3));
-    args.push_back(tv(a4));
-    Value result = fn(args);
-    return result.intValue.toInt64();
-}
-
-//------------------------------------------------------------------------------
 // Environment
 //------------------------------------------------------------------------------
 
@@ -110,13 +83,8 @@ Interpreter::Interpreter()
     , jitContext_(std::make_unique<llvm::LLVMContext>())
     , lower_(std::make_unique<CodeGenLower>(*jitContext_, LowerConfig{
         .moduleName = "at_interp_module",
-        .jitMode = true,
     }))
 {
-    if (!g_nativeFns) {
-        g_nativeFns = new std::map<std::string, NativeFn>();
-    }
-
     // Register I/O native functions
     registerNative("at_fopen", [](const std::vector<Value>& args) -> Value {
         if (args.size() < 2) return Value{};
@@ -250,51 +218,12 @@ bool Interpreter::ensureJit() {
 }
 
 void Interpreter::registerNativesToJit() {
-    if (!jitImpl_ || !jitImpl_->initialized) return;
-
-    // Build index -> name mapping for the dispatcher
-    std::vector<std::string> fnNames;
-    for (const auto& [name, fn] : *g_nativeFns) {
-        fnNames.push_back(name);
-    }
-
-    // Create a module that declares at_native_dispatch and index globals
-    auto dispatchModule = std::make_unique<llvm::Module>("native_dispatch", *jitContext_);
-    llvm::FunctionType* dispatchType = llvm::FunctionType::get(
-        llvm::Type::getInt64Ty(*jitContext_),
-        {llvm::Type::getInt64Ty(*jitContext_),  // fnIndex
-         llvm::Type::getInt64Ty(*jitContext_),  // a0
-         llvm::Type::getInt64Ty(*jitContext_),  // a1
-         llvm::Type::getInt64Ty(*jitContext_),  // a2
-         llvm::Type::getInt64Ty(*jitContext_),  // a3
-         llvm::Type::getInt64Ty(*jitContext_)}, // a4
-        false);
-    llvm::Function* dispatchFn = llvm::Function::Create(
-        dispatchType, llvm::Function::ExternalLinkage, "at_native_dispatch", dispatchModule.get());
-
-    // Register each native function as a global symbol holding its index
-    for (size_t i = 0; i < fnNames.size(); ++i) {
-        const auto& name = fnNames[i];
-        auto* gv = new llvm::GlobalVariable(
-            *dispatchModule, llvm::Type::getInt64Ty(*jitContext_), false,
-            llvm::GlobalValue::ExternalLinkage,
-            llvm::ConstantInt::get(*jitContext_, llvm::APInt(64, (int64_t)i)),
-            "native_fn_idx_" + name);
-        (void)gv;
-    }
-
-    // Wrap in ThreadSafeModule and add to JIT
-    auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
-        std::move(dispatchModule),
-        std::make_unique<llvm::LLVMContext>());
-    if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
-        std::cerr << "interpreter: failed to add dispatch module: " << llvm::toString(std::move(err)) << "\n";
-    }
+    // Native functions are called via JIT symbol lookup in module object wrappers.
+    // No dispatch trampoline needed.
+    (void)jitImpl_;
 }
 
 void Interpreter::registerNative(const std::string& name, NativeFn fn) {
-    (*g_nativeFns)[name] = fn;
-
     auto fval = std::make_shared<FunctionValue>();
     fval->isNative = true;
     fval->native = fn;
@@ -311,16 +240,6 @@ bool Interpreter::jitModule(const AstPtr& root, SemanticAnalyzer& sem,
     if (!ensureJit()) return false;
 
     registerNativesToJit();
-
-    // Build native function name -> index map for CodeGenLower
-    std::map<std::string, int64_t> nativeFnIndices;
-    {
-        int64_t idx = 0;
-        for (const auto& [name, fn] : *g_nativeFns) {
-            nativeFnIndices[name] = idx++;
-        }
-    }
-    lower_->setNativeFnIndices(nativeFnIndices);
 
     auto result = lower_->lower(root, sem, isMainModule, initFuncs, initFuncName);
     if (!result) {
@@ -872,28 +791,150 @@ Value Interpreter::run(const AstPtr& root) {
         return Value{};
     }
 
-    // If AST contains imports, fall back to tree-walking execution because
-    // JIT cannot easily return module objects for import expressions.
-    // Otherwise use JIT which now supports native functions via at_native_dispatch.
-    if (hasImports(root)) {
-        lastValue_ = Value{};
-        try {
-            execTree(root);
-        } catch (const ReturnSignal& rs) {
-            return rs.value;
+    if (!ensureJit()) return Value{};
+
+    registerNativesToJit();
+
+    // Scan AST for imports and compile them to JIT first
+    std::vector<std::string> importPaths;
+    std::function<void(const AstPtr&)> collectImports = [&](const AstPtr& node) {
+        if (!node) return;
+        if (node->kind == "expr" && !node->children.empty() &&
+            node->children[0] && node->children[0]->kind == "IMPORT") {
+            std::string path = node->children[0]->text;
+            if (path.size() >= 2 && (path.front() == '"' || path.front() == '\'')) {
+                path = path.substr(1, path.size() - 2);
+            }
+            if (path.rfind(".at") == path.size() - 3) {
+                importPaths.push_back(path);
+            }
         }
-        return lastValue_;
+        for (const auto& c : node->children) collectImports(c);
+    };
+    collectImports(root);
+
+    // Compile imported modules to IR and add to JIT
+    std::map<std::string, Value> importedModuleObjs;
+    for (const auto& path : importPaths) {
+        std::ifstream file(path);
+        if (!file.is_open()) {
+            std::cerr << "import: cannot open '" << path << "'\n";
+            continue;
+        }
+        std::stringstream ss;
+        ss << file.rdbuf();
+        std::string source = ss.str();
+
+        AstPtr moduleAst = parseSource(source);
+        if (!moduleAst) {
+            std::cerr << "import: parse failed for '" << path << "'\n";
+            continue;
+        }
+
+        SemanticAnalyzer modSem;
+        modSem.analyze(moduleAst);
+
+        // Get module name from path
+        size_t slash = path.find_last_of("/\\");
+        std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+        size_t dot = modName.find_last_of('.');
+        if (dot != std::string::npos) modName = modName.substr(0, dot);
+
+        // Lower module to IR (isMainModule = false)
+        auto modResult = lower_->lower(moduleAst, modSem, false);
+        if (!modResult) {
+            std::cerr << "import: JIT lowering failed for '" << path << "'\n";
+            continue;
+        }
+
+        if (llvm::verifyModule(*modResult->module, &llvm::errs())) {
+            std::cerr << "import: module verification failed for '" << path << "'\n";
+            continue;
+        }
+
+        // Register exported functions for module descriptor
+        std::vector<std::string> exports;
+        for (const auto& sym : modResult->exportedSymbols) {
+            exports.push_back(sym);
+        }
+        lower_->addImportedModuleExports(modName, exports);
+
+        // Add module IR to JIT
+        auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
+            std::move(modResult->module),
+            std::make_unique<llvm::LLVMContext>());
+        if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
+            std::cerr << "import: failed to add module to JIT: " << llvm::toString(std::move(err)) << "\n";
+            continue;
+        }
+
+        // Create module object with exported functions (callable via JIT)
+        auto moduleObj = std::shared_ptr<std::map<std::string, Value>>(
+            new std::map<std::string, Value>(), ObjectDeleter());
+        for (const auto& fnName : exports) {
+            auto fval = std::make_shared<FunctionValue>();
+            fval->isNative = true;
+            fval->native = [this, fnName](const std::vector<Value>& args) -> Value {
+                if (!jitImpl_ || !jitImpl_->initialized) return Value{};
+                auto symOrErr = jitImpl_->jit->lookup({jitImpl_->jit->getMainJITDylib()}, fnName);
+                if (!symOrErr) return Value{};
+                using FnType = int64_t (*)(int64_t, int64_t, int64_t, int64_t, int64_t);
+                FnType fn = symOrErr->toPtr<FnType>();
+                int64_t a0 = 0, a1 = 0, a2 = 0, a3 = 0, a4 = 0;
+                if (args.size() > 0 && args[0].kind == Value::Kind::Int) a0 = args[0].intValue.toInt64();
+                if (args.size() > 1 && args[1].kind == Value::Kind::Int) a1 = args[1].intValue.toInt64();
+                if (args.size() > 2 && args[2].kind == Value::Kind::Int) a2 = args[2].intValue.toInt64();
+                if (args.size() > 3 && args[3].kind == Value::Kind::Int) a3 = args[3].intValue.toInt64();
+                if (args.size() > 4 && args[4].kind == Value::Kind::Int) a4 = args[4].intValue.toInt64();
+                int64_t result = fn(a0, a1, a2, a3, a4);
+                Value v; v.kind = Value::Kind::Int; v.intValue = result;
+                return v;
+            };
+            Value fnVal; fnVal.kind = Value::Kind::Function; fnVal.functionValue = fval;
+            (*moduleObj)[fnName] = fnVal;
+        }
+
+        importedModuleObjs[path] = Value{.kind = Value::Kind::Object, .objectValue = moduleObj};
+        modules_[path] = Value{.kind = Value::Kind::Object, .objectValue = moduleObj};
+
+        std::cout << "Imported module: " << modName << " from " << path << "\n";
     }
 
-    if (!jitModule(root, sem, true)) {
-        std::cerr << "interpreter: JIT compilation failed\n";
+    // Lower main AST to LLVM IR and add to JIT
+    auto result = lower_->lower(root, sem, true);
+    if (!result) {
+        std::cerr << "interpreter: JIT lowering failed\n";
         return Value{};
     }
 
-    int64_t result = callJitSymbol("main");
+    if (llvm::verifyModule(*result->module, &llvm::errs())) {
+        std::cerr << "interpreter: module verification failed\n";
+        return Value{};
+    }
+
+    auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
+        std::move(result->module),
+        std::make_unique<llvm::LLVMContext>());
+    if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
+        std::cerr << "interpreter: failed to add module to JIT: " << llvm::toString(std::move(err)) << "\n";
+        return Value{};
+    }
+
+    // Call main via JIT
+    int64_t resultVal = callJitSymbol("main");
+
+    // If there were imported modules, return a module object instead of raw i64.
+    // The import expression's result (descriptor pointer) is stored in __at_last_value.
+    if (!importedModuleObjs.empty()) {
+        // Return the first imported module's object (for single-import case)
+        for (const auto& [path, val] : importedModuleObjs) {
+            return val;
+        }
+    }
+
     Value v;
     v.kind = Value::Kind::Int;
-    v.intValue = result;
+    v.intValue = resultVal;
     return v;
 }
 

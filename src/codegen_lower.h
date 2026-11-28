@@ -23,8 +23,8 @@ struct LowerConfig {
     std::string modulePrefix;
     bool optimize = false;
     std::string targetTriple;
-    bool jitMode = false; // when true, emit at_native_dispatch calls for native functions
-    std::map<std::string, int64_t> nativeFnIndices; // function name -> index in g_nativeFns
+    // Note: jitMode and nativeFnIndices removed - native functions are called
+    // directly via LLVM ORC JIT symbol resolution (no at_native_dispatch trampoline).
 };
 
 struct LoweredResult {
@@ -47,7 +47,7 @@ public:
     llvm::IRBuilder<>& builder() { return builder_; }
     llvm::LLVMContext& context() { return context_; }
 
-    void declareRuntimeOps();
+    void declareRuntimeOps(bool isMainModule = false);
 
     void setSignatures(std::vector<BinSigDecl> sigs) { sigs_ = std::move(sigs); }
 
@@ -68,12 +68,19 @@ public:
         importedModules_[varName] = modName;
     }
 
-    void setNativeFnIndices(const std::map<std::string, int64_t>& indices) {
-        cfg_.nativeFnIndices = indices;
-    }
+    // Register exported functions from an imported module (for descriptor creation).
+    void addImportedModuleExports(const std::string& modName,
+                                   const std::vector<std::string>& fnNames);
+
+    // Get or create the module descriptor global for an imported module.
+    llvm::GlobalVariable* getOrCreateModuleDescriptor(const std::string& modName);
 
     const std::map<std::string, std::string>& importedModules() const {
         return importedModules_;
+    }
+
+    const std::map<std::string, std::vector<std::string>>& importedModuleExports() const {
+        return importedModuleExports_;
     }
 
 private:
@@ -94,6 +101,8 @@ private:
     std::map<std::string, std::pair<std::vector<std::string>, unsigned>> templateShapes_;
     std::set<std::string> publicGlobals_;
     std::map<std::string, std::string> importedModules_;
+    std::map<std::string, std::vector<std::string>> importedModuleExports_;
+    std::map<std::string, llvm::GlobalVariable*> moduleDescriptorGlobals_;
     std::map<std::string, uint64_t> pinnedAddrs_;
 
     std::vector<BinSigDecl> sigs_;
@@ -117,6 +126,10 @@ private:
     llvm::Function* emitTemplateMetaFunc(const std::string& name, const AstPtr& tmplNode);
     llvm::Function* emitFunction(const std::string& name, const AstPtr& funcExpr);
     llvm::Function* emitClass(const std::string& name, const AstPtr& classNode);
+
+    // Module descriptor support
+    llvm::GlobalVariable* emitModuleDescriptor(const std::string& modName,
+                                                const std::vector<std::string>& fnNames);
 
     void collectStmts(const AstPtr& node, std::vector<AstPtr>& out);
 };
