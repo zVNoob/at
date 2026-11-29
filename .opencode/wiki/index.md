@@ -1,49 +1,27 @@
----
-title: Wiki Index
-tags: [catalog]
-sourceRefs: []
-lastReviewed: 2026-11-25
----
+# Wiki Index — `at` Compiler
 
-# Wiki Index — Project `at`
+## Entity Pages
 
-## Project overview
+- [[entities/codegen_lower]] — AST-to-LLVM IR lowering; emits `<modname>_main` for all modules; `main()` trampoline for main module
+- [[entities/codegen_main]] — High-level CodeGen wrapper; passes module name to CodeGenLower
+- [[entities/main]] — Compiler entry point; import scanning, `.o`/`.so` linking, `<modname>_main` verification
+- [[entities/object_importer]] — Reads `.at.sigs` from imported `.o`/`.so` files
+- [[entities/interpreter]] — Tree-walking interpreter with JIT support; calls `main` symbol via JIT
+- [[entities/semantic]] — Semantic analysis; `importModule()`, `lookupTemplate()`, import-as-variable
+- [[entities/sig_handler]] — `ATSigReader`/`ATSigWriter` for v5 packed binary format
+- [[entities/io_module]] — `std_modules/io/io.cpp`; exports `io_main`, `io_println`, `io_stdout_write`, `io_stdout_flush`
 
-- [[overview]] — Project overview: a C++ compiler ("at") using LLVM 17, with lexer/parser, semantic analysis, LLVM codegen, ELF object importing, and a runtime. *(to be created)*
-- [[concepts/security-audit-scope]] — Scope and methodology of this security audit.
-- [[findings]] — Consolidated list of destructive security findings (user input with silent secondary effects only).
+## Concept Pages
 
-## Concepts
+- [[concepts/modname_main]] — `<modname>_main` symbol convention for Lua-style module importing
+- [[concepts/atsigs_v5]] — Packed v5 binary signature format (TLV records, little-endian)
+- [[concepts/module_import]] — Import semantics: `.at` source compilation, `.o`/`.so` linking, `<modname>_main` requirement
+- [[concepts/linking]] — Link flow: `cc -no-pie -flto`, `src/at_runtime.cpp`, `__at_last_value`
 
-- [[concepts/command-injection]] — Command injection via `std::system()` in `src/main.cpp` (Critical).
-- [[concepts/path-traversal-arbitrary-file]] — Path traversal and arbitrary file read/write via import paths and `-o`/`-B` (High).
-- [[concepts/ffi-object-import]] — Arbitrary code execution via linked/dlopened imported ELF objects and FFI (High).
-- [[concepts/memory-safety]] — Memory safety and input parsing (at_fread overflow, sig_binary unaligned reads). *Out of scope for destructive audit — normal compiler/runtime behavior.*
-- [[concepts/runtime-sandbox]] — Missing sandboxing, `-no-pie`, PATH reliance, unrestricted interpreter file I/O. *Out of scope for destructive audit — hardening, not a user-input secondary effect.*
-- [[concepts/CompilerArchitecture]] — Multi-pass compiler architecture (lexer, parser, semantic, codegen, interpreter).
-- [[concepts/LanguageFeatures]] — AT language syntax and features. Supports C/C++ style comments (`//` line, `/* */` block) in lexer.cpp.
-- [[concepts/StdModuleSigs]] — `.at.sigs` binary signature format and `at_sigs.h` builders. Version 3 TLV format; reader/writer fixed for type deduplication and class method resolution.
+## Source Pages
 
-## Entities (components)
+- [[sources/io_test_at]] — Test: `tests/io_test.at` imports `std_modules/io/io.o`, calls `io_println`, `io_stdout_write`, `io_stdout_flush`
 
-- [[entities/AT-language]] — AT programming language overview.
-- [[entities/AST]] — Abstract Syntax Tree structure.
-- [[entities/Parser]] — Parser (Bison/Yacc grammar `src/syntax.ast.y`).
-- [[entities/SemanticAnalyzer]] — Semantic analysis / type checking.
-- [[entities/CodeGen]] — LLVM-based code generation.
-- [[entities/Interpreter]] — In-memory interpreter and module/FFI loading.
-- [[entities/StdModules]] — math, string, io standard modules.
+## Tags
 
-## Sources
-
-- [[sources/AT-language-spec]] — AT language specification (derived from `src/syntax.ast.y`).
-
-## Security audit (new)
-
-- [[concepts/security-audit-scope]]
-- [[concepts/command-injection]]
-- [[concepts/path-traversal-arbitrary-file]]
-- [[concepts/ffi-object-import]]
-- [[concepts/memory-safety]]
-- [[concepts/runtime-sandbox]]
-- [[findings]]
+- `#compiler` `#codegen` `#linking` `#import` `#atsigs` `#modname-main` `#interpreter`

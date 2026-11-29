@@ -105,11 +105,27 @@ extern "C" __attribute__((used)) void io_stdout_flush() {
     fflush(stdout);
 }
 
+// Module object: holds function pointers for the io module's API.
+// Returned by io_main() so importers can access functions via the object,
+// similar to Lua's module table pattern.
+typedef struct {
+    void (*println)(const char* s);
+    void (*stdout_write)(const char* s);
+    void (*stdout_flush)();
+} io_module_t;
+
+static io_module_t io_module = {
+    io_println,
+    io_stdout_write,
+    io_stdout_flush,
+};
+
 // Module entry point: io_main
-// Required by the <modname>_main import mechanism.
-// The io module has no top-level code, so this is a no-op.
+// Returns a pointer to the io module object (as int64_t).
+// Importers can call io_main() to get the module object, then access
+// functions through its fields (Lua-style module table).
 extern "C" __attribute__((used)) int64_t io_main() {
-    return 0;
+    return (int64_t)(uintptr_t)&io_module;
 }
 
 ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
@@ -190,41 +206,9 @@ ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
       ATSigFlag::PUBLIC,
       reg.add_type(at_type_func(stream_ptr_t))
   );
-  reg.add_decl(
-      "at_print_int",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, int_t))
-  );
-  reg.add_decl(
-      "at_print_decimal",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, dec_t))
-  );
-  reg.add_decl(
-      "at_print_str",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, str_t))
-  );
-  reg.add_decl(
-      "println",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, str_t))
-  );
-  reg.add_decl(
-      "io_println",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, str_t))
-  );
-  reg.add_decl(
-      "io_stdout_write",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t, str_t))
-  );
-  reg.add_decl(
-      "io_stdout_flush",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(void_t))
-  );
+  // Only <modname>_main is exported as a symbol.
+  // Individual functions are accessed through the module object returned
+  // by io_main() (Lua-style module table pattern).
   reg.add_decl(
       "io_main",
       ATSigFlag::PUBLIC,
