@@ -22,8 +22,8 @@ GEN_SRCS := src/generated/ast_parser.cpp
 OBJS := $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o) $(BUILD_DIR)/generated/ast_parser.o
 DEPS := $(OBJS:.o=.d)
 
-# Every library source except the CLI entry point, for linking tests.
-TEST_SRCS := $(filter-out ./src/main.cpp, $(SRCS)) $(GEN_SRCS)
+# Every library object except main.o, for linking tests.
+TEST_OBJS := $(filter-out $(BUILD_DIR)/main.o,$(OBJS))
 
 BUILD_DIRS := $(SRC_DIRS:$(SRC_DIR)/%=$(BUILD_DIR)/%/)
 
@@ -50,10 +50,12 @@ clean:
 
 -include $(DEPS)
 
-test: $(NAME)
-	@for f in tests/*.cpp; do \
+test: $(OBJS)
+	@mkdir -p /tmp/opencode
+	for f in tests/*.cpp; do \
 		base=$$(basename $$f .cpp); \
-		$(CXX) $(CXXFLAGS) -I src -I src/generated $$f $(TEST_SRCS) $(LDLIBS) -o /tmp/opencode/$$base 2>&1 || exit 1; \
+		$(CXX) $(CXXFLAGS) -I src -I src/generated -c $$f -o /tmp/opencode/$$base.o 2>&1 || exit 1; \
+		$(CXX) $(CXXFLAGS) /tmp/opencode/$$base.o $(TEST_OBJS) $(LDLIBS) -o /tmp/opencode/$$base 2>&1 || exit 1; \
 		/tmp/opencode/$$base || exit 1; \
 	done
 	@echo "All tests passed"
