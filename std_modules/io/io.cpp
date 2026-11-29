@@ -153,10 +153,5 @@ ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
       ATSigFlag::PUBLIC,
       reg.add_type(at_type_func(stream_ptr_t))
   );
-  reg.add_decl(
-      "at_fopen",
-      ATSigFlag::PUBLIC,
-      reg.add_type(at_type_func(int_t, str_t, str_t))
-  );
     return reg.finalize();
 });
