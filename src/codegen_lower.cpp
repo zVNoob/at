@@ -27,6 +27,28 @@ CodeGenLower::CodeGenLower(llvm::LLVMContext& ctx, const LowerConfig& cfg)
 
 CodeGenLower::~CodeGenLower() = default;
 
+void CodeGenLower::resetModuleState() {
+    // Clear all per-module state so CodeGenLower can be safely reused across
+    // module compilations (e.g. imported modules then main module).
+    // This prevents LLVM object pointers from leaking between modules.
+
+    classStructTypes_.clear();
+    classFieldNames_.clear();
+    functions_.clear();
+    templateFunctions_.clear();
+    templateShapes_.clear();
+    moduleDescriptorGlobals_.clear();
+    publicGlobals_.clear();
+    namedValues_.clear();
+    scopeStack_.clear();
+    breakStack_.clear();
+    continueStack_.clear();
+    pinnedAddrs_.clear();
+    currentFunction_ = nullptr;
+
+    // module_ and rtti_ are recreated in lower()
+}
+
 llvm::AllocaInst* CodeGenLower::createEntryBlockAlloca(llvm::Function* function,
                                                        const std::string& varName,
                                                        llvm::Type* type) {
@@ -120,6 +142,7 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                                                     const std::vector<std::string>& initFuncs,
                                                     const std::string& initFuncName) {
     sem_ = &sem;
+    resetModuleState();
     module_ = std::make_unique<llvm::Module>(cfg_.moduleName, context_);
     templateShapes_.clear();
     rtti_ = std::make_unique<RttiManager>(module_.get());

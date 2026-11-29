@@ -51,6 +51,12 @@ public:
 
     void setSignatures(std::vector<BinSigDecl> sigs) { sigs_ = std::move(sigs); }
 
+    // Reset all per-module state so CodeGenLower can be safely reused across
+    // module compilations (e.g. imported modules then main module).
+    // Called at the start of lower() to prevent LLVM object pointers from
+    // leaking between modules.
+    void resetModuleState();
+
     std::string mangleName(const std::string& name) const {
         if (publicGlobals_.count(name)) return name;
         if (!modulePrefix_.empty()) return modulePrefix_ + "_" + name;
