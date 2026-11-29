@@ -170,7 +170,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
             case ATSigTag::CLASS: {
                 // [tag:1B][ctor_off:4B][parent_count:4B][parents:4B*P]
                 // [field_count:4B][fields...]
-                if (p + 5 > type_end) {
+                if (p + 8 > type_end) {
                     std::cerr << "sig_handler: truncated CLASS header\n";
                     return false;
                 }
