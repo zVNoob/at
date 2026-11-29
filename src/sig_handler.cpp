@@ -394,4 +394,437 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     return true;
 }
 
+//------------------------------------------------------------------------------
+// ATSigWriter implementation
+//------------------------------------------------------------------------------
+
+void ATSigWriter::correct_offsets() {
+    for (uint32_t i = 0; i < type_entry_offsets_.size(); ++i) {
+        type_entry_offsets_[i] += static_cast<uint32_t>(sizeof(ATSigHeader) + decl_data_.size());
+    }
+}
+
+void ATSigWriter::patch_decl() {
+    uint32_t coff = 0;
+    while (coff < decl_data_.size()) {
+        write_u32(decl_data_, coff, type_entry_offsets_[read_u32(decl_data_.data() + coff)]);
+        coff += 4; // Patch offset
+        coff += 1; // Skip flag
+        uint16_t len = read_u16(decl_data_.data() + coff);
+        coff += 2;   // read str len
+        coff += len; // skip string
+    }
+}
+
+void ATSigWriter::patch_types() {
+    size_t coff = 0;
+    while (coff < type_data_.size()) {
+        auto tag = static_cast<ATSigTag>(read_u8(type_data_.data() + coff));
+        switch (tag) {
+        case ATSigTag::PRIM_VOID:
+        case ATSigTag::PRIM_INT:
+        case ATSigTag::PRIM_DECIMAL:
+        case ATSigTag::PRIM_STRING:
+            coff += 1;
+            break;
+
+        case ATSigTag::ARRAY:
+        case ATSigTag::POINTER:
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5;
+            break;
+
+        case ATSigTag::FUNC: {
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5;
+            uint32_t param_count = read_u32(type_data_.data() + coff);
+            coff += 4;
+            for (uint32_t i = 0; i < param_count; ++i) {
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                coff += 4;
+            }
+            break;
+        }
+
+        case ATSigTag::CLASS: {
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5; // constructor_type_off
+            uint32_t parent_count = read_u32(type_data_.data() + coff);
+            coff += 4;
+            for (uint32_t i = 0; i < parent_count; ++i) {
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                coff += 4;
+            }
+            uint32_t field_count = read_u32(type_data_.data() + coff);
+            coff += 4;
+            for (uint32_t i = 0; i < field_count; ++i) {
+                // ATSigTypeMember: [type_off:4B][flags:1B][name_len:2B][name...]
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                uint16_t name_len = read_u16(type_data_.data() + coff + 5);
+                coff += 7 + name_len;
+            }
+            break;
+        }
+
+        case ATSigTag::TEMPLATE:
+        case ATSigTag::INSTANTIATED_TEMPLATE: {
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5;
+            uint32_t count = read_u32(type_data_.data() + coff);
+            coff += 4;
+            for (uint32_t i = 0; i < count; ++i) {
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                coff += 4;
+            }
+            break;
+        }
+
+        case ATSigTag::TEMPLATE_PLACEHOLDER: {
+            uint32_t constraint_count = read_u32(type_data_.data() + coff + 1);
+            coff += 5;
+            for (uint32_t i = 0; i < constraint_count; ++i) {
+                uint8_t c_tag = read_u8(type_data_.data() + coff);
+                if (c_tag == 0) {
+                    write_u32(type_data_, coff + 1,
+                              type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+                    uint16_t name_len = read_u16(type_data_.data() + coff + 5);
+                    coff += 7 + name_len;
+                } else {
+                    write_u32(type_data_, coff + 1,
+                              type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+                    coff += 5;
+                }
+            }
+            break;
+        }
+        }
+    }
+}
+
+std::vector<uint8_t> ATSigWriter::finalize() {
+    correct_offsets();
+    patch_decl();
+    patch_types();
+
+    // Build header
+    std::vector<uint8_t> header(sizeof(ATSigHeader));
+    ATSigHeader hdr{};
+    hdr.magic = 0x47535441u; // ATSIG_MAGIC
+    hdr.version = 5u;        // ATSIG_VERSION
+    hdr.decl_length = static_cast<uint32_t>(decl_data_.size());
+    memcpy(header.data(), &hdr, sizeof(hdr));
+
+    std::vector<uint8_t> out;
+    out.reserve(header.size() + decl_data_.size() + type_data_.size());
+    out.insert(out.end(), header.begin(), header.end());
+    out.insert(out.end(), decl_data_.begin(), decl_data_.end());
+    out.insert(out.end(), type_data_.begin(), type_data_.end());
+    return out;
+}
+
+//------------------------------------------------------------------------------
+// ATSigWriter raw byte builders
+//------------------------------------------------------------------------------
+
+uint32_t ATSigWriter::addPrimType(std::string_view name, ATSigTag tag) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    type_data_.push_back(static_cast<uint8_t>(tag));
+    return idx;
+}
+
+uint32_t ATSigWriter::addFuncType(std::string_view name,
+                                   uint32_t returnTypeIdx,
+                                   std::span<const uint32_t> paramTypeIdxs) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    // [tag:1B][ret_off:4B][param_count:4B][param_offs:4B*N]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::FUNC));
+    // ret_off placeholder (will be patched)
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0);
+    // param_count
+    uint32_t paramCount = static_cast<uint32_t>(paramTypeIdxs.size());
+    type_data_.push_back(paramCount & 0xFF);
+    type_data_.push_back((paramCount >> 8) & 0xFF);
+    type_data_.push_back((paramCount >> 16) & 0xFF);
+    type_data_.push_back((paramCount >> 24) & 0xFF);
+    // param_offs placeholders
+    for (uint32_t i = 0; i < paramCount; ++i) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0);
+    }
+
+    // Store the real indices for patching - we use type_entry_offsets_
+    // which maps type index -> byte offset in type_data_.
+    // But the ret_off and param_offs are stored as absolute offsets in the
+    // final blob, not type indices. We need to record them for patching.
+    // For now, store them as type indices in type_entry_offsets_ and patch
+    // in patch_types() by looking at the raw bytes.
+    // Simpler approach: store returnTypeIdx and paramTypeIdxs as type indices,
+    // and patch_types will convert them to absolute offsets.
+
+    // We need to track which type indices to patch. Store them in a side table.
+    // Actually, patch_types reads the raw bytes and patches u32 values using
+    // type_entry_offsets_. So the bytes at ret_off position and param_off
+    // positions should contain TYPE INDICES (not absolute offsets), and
+    // patch_types will look up type_entry_offsets_[index] to get the absolute
+    // offset.
+    // But we wrote zeros above. We need to write the type indices instead.
+
+    // Go back and write the type indices
+    size_t retOffPos = type_data_.size() - 4 - paramCount * 4 - 8; // back to ret_off
+    // Actually let's just rewrite: we know the layout
+    // [tag][ret_off:4][param_count:4][params:4*N]
+    // We already wrote tag + 4 zeros (ret_off) + param_count + 4*N zeros
+    // We need to overwrite the ret_off and param positions with type indices
+
+    // Calculate positions in type_data_
+    size_t base = type_entry_offsets_[idx]; // start of this type record
+    // ret_off is at base + 1
+    // param_count is at base + 5
+    // params start at base + 9
+    // But we've already appended more data after this record, so we can't
+    // easily go back. Let's restructure: write type indices directly.
+
+    // Actually the simplest fix: write the type indices as the raw u32 values
+    // at the right positions. Since type_data_ is a vector, we can overwrite.
+    // But we already appended zeros. Let's overwrite them.
+
+    // ret_off position
+    size_t retPos = base + 1;
+    write_u32(type_data_, retPos, returnTypeIdx);
+
+    // param positions
+    for (uint32_t i = 0; i < paramCount; ++i) {
+        size_t paramPos = base + 9 + i * 4;
+        write_u32(type_data_, paramPos, paramTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addArrayType(std::string_view name, uint32_t elemTypeIdx) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::ARRAY));
+    // elem_off placeholder
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0);
+
+    size_t base = type_entry_offsets_[idx];
+    write_u32(type_data_, base + 1, elemTypeIdx);
+    return idx;
+}
+
+uint32_t ATSigWriter::addPointerType(std::string_view name, uint32_t elemTypeIdx) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::POINTER));
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0);
+
+    size_t base = type_entry_offsets_[idx];
+    write_u32(type_data_, base + 1, elemTypeIdx);
+    return idx;
+}
+
+uint32_t ATSigWriter::addClassType(std::string_view name,
+                                    uint32_t ctorTypeIdx,
+                                    std::span<const uint32_t> parentTypeIdxs,
+                                    std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> fields) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    size_t base = type_entry_offsets_[idx];
+    uint32_t parentCount = static_cast<uint32_t>(parentTypeIdxs.size());
+    uint32_t fieldCount = static_cast<uint32_t>(fields.size());
+
+    // [tag:1B][ctor_off:4B][parent_count:4B][parents:4B*P]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::CLASS));
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0); // ctor_off placeholder
+    type_data_.push_back(parentCount & 0xFF);
+    type_data_.push_back((parentCount >> 8) & 0xFF);
+    type_data_.push_back((parentCount >> 16) & 0xFF);
+    type_data_.push_back((parentCount >> 24) & 0xFF);
+    for (uint32_t i = 0; i < parentCount; ++i) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // parent off placeholder
+    }
+
+    // [field_count:4B]
+    type_data_.push_back(fieldCount & 0xFF);
+    type_data_.push_back((fieldCount >> 8) & 0xFF);
+    type_data_.push_back((fieldCount >> 16) & 0xFF);
+    type_data_.push_back((fieldCount >> 24) & 0xFF);
+
+    // Fields: [type_off:4B][flags:1B][name_len:2B][name:N]
+    for (const auto& [typeIdx, flags, fieldName] : fields) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // type_off placeholder
+        type_data_.push_back(static_cast<uint8_t>(flags));
+        uint16_t nameLen = static_cast<uint16_t>(fieldName.size());
+        type_data_.push_back(nameLen & 0xFF);
+        type_data_.push_back((nameLen >> 8) & 0xFF);
+        for (char c : fieldName) type_data_.push_back(static_cast<uint8_t>(c));
+    }
+
+    // Patch ctor_off and parent offsets
+    write_u32(type_data_, base + 1, ctorTypeIdx);
+    for (uint32_t i = 0; i < parentCount; ++i) {
+        write_u32(type_data_, base + 9 + i * 4, parentTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addPlaceholderType(std::string_view name,
+                                          std::vector<std::tuple<uint8_t, uint32_t, std::string>> constraints) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    size_t base = type_entry_offsets_[idx];
+    uint32_t constraintCount = static_cast<uint32_t>(constraints.size());
+
+    // [tag:1B][constraint_count:4B]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::TEMPLATE_PLACEHOLDER));
+    type_data_.push_back(constraintCount & 0xFF);
+    type_data_.push_back((constraintCount >> 8) & 0xFF);
+    type_data_.push_back((constraintCount >> 16) & 0xFF);
+    type_data_.push_back((constraintCount >> 24) & 0xFF);
+
+    // Constraints
+    for (const auto& [cTag, targetIdx, cName] : constraints) {
+        type_data_.push_back(cTag);
+        if (cTag == 0) {
+            // ConstraintMember: [tag:1B][sig_off:4B][name_len:2B][name:N]
+            type_data_.push_back(0); type_data_.push_back(0);
+            type_data_.push_back(0); type_data_.push_back(0); // sig_off placeholder
+            uint16_t nameLen = static_cast<uint16_t>(cName.size());
+            type_data_.push_back(nameLen & 0xFF);
+            type_data_.push_back((nameLen >> 8) & 0xFF);
+            for (char c : cName) type_data_.push_back(static_cast<uint8_t>(c));
+        } else {
+            // ConstraintTrait: [tag:1B][trait_off:4B]
+            type_data_.push_back(0); type_data_.push_back(0);
+            type_data_.push_back(0); type_data_.push_back(0); // trait_off placeholder
+        }
+    }
+
+    // Patch target offsets
+    size_t pos = base + 5;
+    for (const auto& [cTag, targetIdx, cName] : constraints) {
+        write_u32(type_data_, pos + 1, targetIdx); // +1 to skip constraint tag
+        if (cTag == 0) {
+            pos += 1 + 4 + 2 + cName.size(); // tag + sig_off + name_len + name
+        } else {
+            pos += 1 + 4; // tag + trait_off
+        }
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addTemplateType(std::string_view name,
+                                       uint32_t templatedTypeIdx,
+                                       std::span<const uint32_t> tmplParamTypeIdxs,
+                                       std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> fields) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    size_t base = type_entry_offsets_[idx];
+    uint32_t paramCount = static_cast<uint32_t>(tmplParamTypeIdxs.size());
+    uint32_t fieldCount = static_cast<uint32_t>(fields.size());
+
+    // [tag:1B][target_off:4B][param_count:4B][param_offs:4B*M]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::TEMPLATE));
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0); // target_off placeholder
+    type_data_.push_back(paramCount & 0xFF);
+    type_data_.push_back((paramCount >> 8) & 0xFF);
+    type_data_.push_back((paramCount >> 16) & 0xFF);
+    type_data_.push_back((paramCount >> 24) & 0xFF);
+    for (uint32_t i = 0; i < paramCount; ++i) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // param off placeholder
+    }
+
+    // [field_count:4B]
+    type_data_.push_back(fieldCount & 0xFF);
+    type_data_.push_back((fieldCount >> 8) & 0xFF);
+    type_data_.push_back((fieldCount >> 16) & 0xFF);
+    type_data_.push_back((fieldCount >> 24) & 0xFF);
+
+    // Fields
+    for (const auto& [typeIdx, flags, fieldName] : fields) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // type_off placeholder
+        type_data_.push_back(static_cast<uint8_t>(flags));
+        uint16_t nameLen = static_cast<uint16_t>(fieldName.size());
+        type_data_.push_back(nameLen & 0xFF);
+        type_data_.push_back((nameLen >> 8) & 0xFF);
+        for (char c : fieldName) type_data_.push_back(static_cast<uint8_t>(c));
+    }
+
+    // Patch target_off and param offsets
+    write_u32(type_data_, base + 1, templatedTypeIdx);
+    for (uint32_t i = 0; i < paramCount; ++i) {
+        write_u32(type_data_, base + 9 + i * 4, tmplParamTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addInstantiatedTemplateType(std::string_view name,
+                                                   uint32_t templateIdx,
+                                                   std::span<const uint32_t> tmplTypeIdxs) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    size_t base = type_entry_offsets_[idx];
+    uint32_t argCount = static_cast<uint32_t>(tmplTypeIdxs.size());
+
+    // [tag:1B][template_off:4B][arg_count:4B][arg_offs:4B*M]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::INSTANTIATED_TEMPLATE));
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0); // template_off placeholder
+    type_data_.push_back(argCount & 0xFF);
+    type_data_.push_back((argCount >> 8) & 0xFF);
+    type_data_.push_back((argCount >> 16) & 0xFF);
+    type_data_.push_back((argCount >> 24) & 0xFF);
+    for (uint32_t i = 0; i < argCount; ++i) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // arg off placeholder
+    }
+
+    // Patch template_off and arg offsets
+    write_u32(type_data_, base + 1, templateIdx);
+    for (uint32_t i = 0; i < argCount; ++i) {
+        write_u32(type_data_, base + 9 + i * 4, tmplTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
 } // namespace at

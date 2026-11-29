@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <iostream>
+#include <span>
 #include <string>
 #include <vector>
 #include <map>
@@ -86,6 +88,128 @@ public:
     // Parse a .at.sigs binary blob into ATSigModule.
     // Returns true on success, false on malformed data.
     static bool read(const std::vector<uint8_t>& data, ATSigModule& out);
+};
+
+// Writer for the new packed .at.sigs binary format (version 5).
+// Builds the blob at runtime (unlike emit_atsig_section which is consteval).
+class ATSigWriter {
+public:
+    ATSigWriter() = default;
+
+    // Register a type entry. Returns the type index for later references.
+    // name is empty for anonymous types.
+    template <typename T>
+    uint32_t add_type(std::string_view name, const T& type_obj) {
+        for (uint32_t i = 0; i < names_.size(); ++i) {
+            if (names_[i] == "") continue;
+            if (names_[i] == name) {
+                std::cerr << "sig_handler: duplicate type name '" << name << "'\n";
+                return static_cast<uint32_t>(-1);
+            }
+        }
+        names_.push_back(std::string(name));
+        type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+        auto bytes = type_to_bytes(type_obj);
+        for (uint32_t i = 0; i < sizeof(T); ++i) {
+            type_data_.push_back(bytes[i]);
+        }
+        return static_cast<uint32_t>(names_.size() - 1);
+    }
+
+    // Shorthand for anonymous types.
+    template <typename T>
+    uint32_t add_type(const T& type_obj) {
+        return add_type("", type_obj);
+    }
+
+    // Register a declaration.
+    template <uint32_t N>
+    void add_decl(const char (&name)[N], ATSigFlag flag, uint32_t type_idx) {
+        std::string_view name_str(name, N);
+        for (uint32_t i = 0; i < decl_names_.size(); ++i) {
+            if (name_str == decl_names_[i]) {
+                std::cerr << "sig_handler: duplicate decl name '" << name_str << "'\n";
+                return;
+            }
+        }
+        decl_names_.push_back(std::string(name_str));
+        auto blob = type_to_bytes(ATSigDecl<N - 1>{type_idx, flag, name});
+        for (uint32_t i = 0; i < blob.size(); ++i) {
+            decl_data_.push_back(blob[i]);
+        }
+    }
+
+    // --- Raw byte builders for dynamic sizes (runtime codegen) ---
+
+    // Append a primitive type record: [tag:1B]
+    uint32_t addPrimType(std::string_view name, ATSigTag tag);
+
+    // Append a function type record:
+    // [tag:1B][ret_off:4B][param_count:4B][param_offs:4B*N]
+    uint32_t addFuncType(std::string_view name,
+                         uint32_t returnTypeIdx,
+                         std::span<const uint32_t> paramTypeIdxs);
+
+    // Append an array type record: [tag:1B][elem_off:4B]
+    uint32_t addArrayType(std::string_view name, uint32_t elemTypeIdx);
+
+    // Append a pointer type record: [tag:1B][elem_off:4B]
+    uint32_t addPointerType(std::string_view name, uint32_t elemTypeIdx);
+
+    // Append a class type record:
+    // [tag:1B][ctor_off:4B][parent_count:4B][parents:4B*P]
+    // [field_count:4B][fields...]
+    // Each field: [type_off:4B][flags:1B][name_len:2B][name:N]
+    uint32_t addClassType(std::string_view name,
+                          uint32_t ctorTypeIdx,
+                          std::span<const uint32_t> parentTypeIdxs,
+                          std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> fields);
+
+    // Append a template placeholder: [tag:1B][constraint_count:4B][constraints...]
+    uint32_t addPlaceholderType(std::string_view name,
+                                std::vector<std::tuple<uint8_t, uint32_t, std::string>> constraints);
+
+    // Append a template declaration:
+    // [tag:1B][target_off:4B][param_count:4B][param_offs:4B*M]
+    // [field_count:4B][fields...]
+    uint32_t addTemplateType(std::string_view name,
+                             uint32_t templatedTypeIdx,
+                             std::span<const uint32_t> tmplParamTypeIdxs,
+                             std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> fields);
+
+    // Append an instantiated template:
+    // [tag:1B][template_off:4B][arg_count:4B][arg_offs:4B*M]
+    uint32_t addInstantiatedTemplateType(std::string_view name,
+                                         uint32_t templateIdx,
+                                         std::span<const uint32_t> tmplTypeIdxs);
+
+    // Patch offsets and assemble [ATSigHeader][decl_data][type_data].
+    std::vector<uint8_t> finalize();
+
+private:
+    std::vector<std::string> names_;
+    std::vector<uint8_t> type_data_;
+    std::vector<uint8_t> decl_data_;
+    std::vector<uint32_t> type_entry_offsets_;
+    std::vector<std::string> decl_names_;
+
+    static uint8_t read_u8(const uint8_t* p) { return *p; }
+    static uint16_t read_u16(const uint8_t* p) {
+        uint16_t v; memcpy(&v, p, 2); return v;
+    }
+    static uint32_t read_u32(const uint8_t* p) {
+        uint32_t v; memcpy(&v, p, 4); return v;
+    }
+    static void write_u32(std::vector<uint8_t>& blob, size_t offset, uint32_t val) {
+        blob[offset] = static_cast<uint8_t>(val & 0xFF);
+        blob[offset + 1] = static_cast<uint8_t>((val >> 8) & 0xFF);
+        blob[offset + 2] = static_cast<uint8_t>((val >> 16) & 0xFF);
+        blob[offset + 3] = static_cast<uint8_t>((val >> 24) & 0xFF);
+    }
+    void correct_offsets();
+    void patch_decl();
+    void patch_types();
 };
 
 } // namespace at
