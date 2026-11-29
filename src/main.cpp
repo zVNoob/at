@@ -201,6 +201,26 @@ bool circularImportDetected = false;
 
     std::function<void(const at::AstPtr&)> scanImports = [&](const at::AstPtr& node) {
         if (!node) return;
+
+        // Bare import statement: 'file.o' or 'file.so' (import object module for linking)
+        // AST: stmt > expr > IMPORT ['path']
+        if (node->kind == "stmt" && node->children.size() >= 1 &&
+            node->children[0] && node->children[0]->kind == "expr" &&
+            node->children[0]->children.size() == 1 &&
+            node->children[0]->children[0] && node->children[0]->children[0]->kind == "IMPORT") {
+            std::string path = node->children[0]->children[0]->text;
+            if (path.size() >= 2 && (path.front() == '"' || path.front() == '\'')) {
+                path = path.substr(1, path.size() - 2);
+            }
+            if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
+                importedObjFiles.push_back(path);
+                // Import symbols from the .o file into the semantic scope for type checking.
+                sem.importModule(path, sem.globalScope());
+                std::cout << "Imported object module: " << path << "\n";
+            }
+            return;
+        }
+
         if (node->kind == "stmt" && node->children.size() >= 3 &&
             node->children[0] && node->children[0]->kind == "expr" &&
             node->children[0]->children.size() >= 1 &&
@@ -257,6 +277,12 @@ bool circularImportDetected = false;
                 }
 
                 compilingModules.erase(path);
+            }
+            // .o / .so import: prebuilt object module, just link it
+            else if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
+                importedObjFiles.push_back(path);
+                sem.importModule(path, sem.globalScope());
+                std::cout << "Imported object module: " << path << "\n";
             }
         }
         for (const auto& c : node->children) scanImports(c);
