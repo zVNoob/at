@@ -797,6 +797,7 @@ Value Interpreter::run(const AstPtr& root) {
 
     // Scan AST for imports and compile them to JIT first
     std::vector<std::string> importPaths;
+    std::vector<std::string> importObjPaths;
     std::function<void(const AstPtr&)> collectImports = [&](const AstPtr& node) {
         if (!node) return;
         if (node->kind == "expr" && !node->children.empty() &&
@@ -807,13 +808,16 @@ Value Interpreter::run(const AstPtr& root) {
             }
             if (path.rfind(".at") == path.size() - 3) {
                 importPaths.push_back(path);
+            } else if (path.rfind(".o") == path.size() - 2 ||
+                       path.rfind(".so") == path.size() - 3) {
+                importObjPaths.push_back(path);
             }
         }
         for (const auto& c : node->children) collectImports(c);
     };
     collectImports(root);
 
-    // Compile imported modules to IR and add to JIT
+    // Compile imported .at modules to IR and add to JIT
     std::map<std::string, Value> importedModuleObjs;
     for (const auto& path : importPaths) {
         std::ifstream file(path);

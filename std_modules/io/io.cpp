@@ -76,12 +76,42 @@ at_io_stream* at_io_stdin_stream() { return wrap_std(stdin, "stdin"); }
 at_io_stream* at_io_stdout_stream() { return wrap_std(stdout, "stdout"); }
 at_io_stream* at_io_stderr_stream() { return wrap_std(stderr, "stderr"); }
 
+// Print functions used by codegen for printing values
+extern "C" void io_at_print_int(int64_t v) {
+    printf("%lld\n", (long long)v);
+}
+
+extern "C" void at_print_decimal(double v) {
+    printf("%g\n", v);
+}
+
+extern "C" void at_print_str(const char* s) {
+    if (s) printf("%s\n", s);
+}
+
+extern "C" __attribute__((used)) void io_println(const char* s) {
+    if (s) printf("%s\n", s);
+}
+
+extern "C" void println(const char* s) {
+    if (s) printf("%s\n", s);
+}
+
+extern "C" __attribute__((used)) void io_stdout_write(const char* s) {
+    if (s) printf("%s", s);
+}
+
+extern "C" __attribute__((used)) void io_stdout_flush() {
+    fflush(stdout);
+}
+
 ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
     ATSigRegistry reg;
 
 // Primitives
   auto void_t = reg.add_type("void", at_type_prim(ATSigTag::PRIM_VOID));
   auto int_t  = reg.add_type("int",  at_type_prim(ATSigTag::PRIM_INT));
+  auto dec_t  = reg.add_type("decimal", at_type_prim(ATSigTag::PRIM_DECIMAL));
   auto str_t  = reg.add_type("str",  at_type_prim(ATSigTag::PRIM_STRING));
 
   // Pointers & arrays used by at_io_stream and callbacks
@@ -152,6 +182,41 @@ ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
       "at_io_stderr_stream",
       ATSigFlag::PUBLIC,
       reg.add_type(at_type_func(stream_ptr_t))
+  );
+  reg.add_decl(
+      "at_print_int",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, int_t))
+  );
+  reg.add_decl(
+      "at_print_decimal",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, dec_t))
+  );
+  reg.add_decl(
+      "at_print_str",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, str_t))
+  );
+  reg.add_decl(
+      "println",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, str_t))
+  );
+  reg.add_decl(
+      "io_println",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, str_t))
+  );
+  reg.add_decl(
+      "io_stdout_write",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t, str_t))
+  );
+  reg.add_decl(
+      "io_stdout_flush",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(void_t))
   );
     return reg.finalize();
 });

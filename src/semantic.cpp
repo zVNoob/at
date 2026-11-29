@@ -342,6 +342,12 @@ TypePtr SemanticAnalyzer::resolveType(const AstPtr& node, SymbolTable* scope) {
             types_[node] = t;
             return t;
         }
+        // IO module functions are always declared
+        if (node->text.rfind("io_", 0) == 0) {
+            auto t = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+            types_[node] = t;
+            return t;
+        }
         if (scope) {
             if (auto sym = scope->lookup(node->text)) {
 
