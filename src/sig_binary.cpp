@@ -8,6 +8,24 @@
 
 #include "../std_modules/at_sigs.h"
 
+// Backward-compatible macros for the old v4 format reader.
+// These were defined in the previous at_sigs.h; the new header uses ATSigTag enum instead.
+#ifndef ATSG_T_PRIM
+#define ATSG_T_PRIM 0u
+#endif
+#ifndef ATSG_T_PTR
+#define ATSG_T_PTR 4u
+#endif
+#ifndef ATSG_T_REF
+#define ATSG_T_REF 5u
+#endif
+#ifndef ATSG_T_ARRAY
+#define ATSG_T_ARRAY 3u
+#endif
+#ifndef ATSG_T_TMPL
+#define ATSG_T_TMPL 6u
+#endif
+
 namespace at {
 
 // Serialize a type to a string key for content-based deduplication.

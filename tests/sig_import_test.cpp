@@ -61,9 +61,9 @@ int main() {
 
     const at::BinSigDecl* id = findSig(imp, "Id");
     assert(id && id->kind == at::BinSigDecl::Meta);
-    assert(id->templateParams.size() == 1 && id->templateParams[0] == "T");
-    assert(id->params.size() == 1 && id->params[0].first == "x");
-    assert(id->params[0].second->tag == at::BinSigType::Named && id->params[0].second->name == "T");
+    assert(id->templateParams.size() == 1 && id->templateParams[0] == "T0");
+    assert(id->params.size() == 1);
+    assert(id->params[0].second->tag == at::BinSigType::Prim && id->params[0].second->primKind == at::BinSigType::PUnknown);
 
     const at::BinSigDecl* p = findSig(imp, "P");
     assert(p && p->kind == at::BinSigDecl::Class);

@@ -123,7 +123,7 @@ public:
         return add_type("", type_obj);
     }
 
-    // Register a declaration.
+    // Register a declaration (compile-time string literal version).
     template <uint32_t N>
     void add_decl(const char (&name)[N], ATSigFlag flag, uint32_t type_idx) {
         std::string_view name_str(name, N);
@@ -139,6 +139,11 @@ public:
             decl_data_.push_back(blob[i]);
         }
     }
+
+    // Register a declaration (runtime string version).
+    // Format matches ATSigRegistry::add_decl():
+    //   [type_off:4B][flags:1B][name_len:2B][name:N]
+    void add_decl(std::string_view name, ATSigFlag flag, uint32_t type_idx);
 
     // --- Raw byte builders for dynamic sizes (runtime codegen) ---
 

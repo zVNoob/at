@@ -79,6 +79,8 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
         p += 4;
         ATSigFlag flags = static_cast<ATSigFlag>(read_u8(p));
         p += 1;
+        // Format matches ATSigRegistry::add_decl():
+        //   [type_off:4B][flags:1B][name_len:2B][name:N]
         uint16_t name_len = read_u16(p);
         p += 2;
 
@@ -825,6 +827,29 @@ uint32_t ATSigWriter::addInstantiatedTemplateType(std::string_view name,
     }
 
     return idx;
+}
+
+void ATSigWriter::add_decl(std::string_view name, ATSigFlag flag, uint32_t type_idx) {
+    for (uint32_t i = 0; i < decl_names_.size(); ++i) {
+        if (decl_names_[i] == name) {
+            std::cerr << "sig_handler: duplicate decl name '" << name << "'\n";
+            return;
+        }
+    }
+    decl_names_.push_back(std::string(name));
+
+    // Format matches ATSigRegistry::add_decl():
+    //   [type_off:4B][flags:1B][name_len:2B][name:N]
+    uint32_t typeOff = type_idx;
+    decl_data_.push_back(typeOff & 0xFF);
+    decl_data_.push_back((typeOff >> 8) & 0xFF);
+    decl_data_.push_back((typeOff >> 16) & 0xFF);
+    decl_data_.push_back((typeOff >> 24) & 0xFF);
+    decl_data_.push_back(static_cast<uint8_t>(flag));
+    uint16_t nameLen = static_cast<uint16_t>(name.size());
+    decl_data_.push_back(nameLen & 0xFF);
+    decl_data_.push_back((nameLen >> 8) & 0xFF);
+    for (char c : name) decl_data_.push_back(static_cast<uint8_t>(c));
 }
 
 } // namespace at

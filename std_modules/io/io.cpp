@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include "../at_sigs.h"
 
 static void io_destroy(at_io_stream* s) {
     if (!s) return;
@@ -75,4 +76,87 @@ at_io_stream* at_io_stdin_stream() { return wrap_std(stdin, "stdin"); }
 at_io_stream* at_io_stdout_stream() { return wrap_std(stdout, "stdout"); }
 at_io_stream* at_io_stderr_stream() { return wrap_std(stderr, "stderr"); }
 
+ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
+    ATSigRegistry reg;
 
+// Primitives
+  auto void_t = reg.add_type("void", at_type_prim(ATSigTag::PRIM_VOID));
+  auto int_t  = reg.add_type("int",  at_type_prim(ATSigTag::PRIM_INT));
+  auto str_t  = reg.add_type("str",  at_type_prim(ATSigTag::PRIM_STRING));
+
+  // Pointers & arrays used by at_io_stream and callbacks
+  auto void_ptr_t = reg.add_type("void*", at_type_pointer(void_t));
+  auto char_ptr_t = reg.add_type("char*", at_type_pointer(int_t));
+  auto name_arr_t = reg.add_type("char[64]", at_type_array(int_t));
+
+  // Because at_io_stream holds `const at_io_stream_vtable*` and
+  // at_io_stream_vtable callbacks take `at_io_stream*`, build `at_io_stream`
+  // first with a placeholder pointer index for `vtable`, then build the
+  // function/vtable types using `at_io_stream*`.
+  auto stream_t = reg.add_type(
+      "at_io_stream",
+      at_type_class(
+          void_t,
+          ATSigTypeMember{void_ptr_t, ATSigFlag::PUBLIC, "vtable"},
+          ATSigTypeMember{void_ptr_t, ATSigFlag::PUBLIC, "file"},
+          ATSigTypeMember{name_arr_t, ATSigFlag::PUBLIC, "name"}
+      )
+  );
+  auto stream_ptr_t = reg.add_type("at_io_stream*", at_type_pointer(stream_t));
+
+  // Vtable callback function & pointer types
+  auto fn_destroy_t = reg.add_type(at_type_func(void_t, stream_ptr_t));
+  auto fn_name_t    = reg.add_type(at_type_func(str_t, stream_ptr_t));
+  auto fn_read_t    = reg.add_type(at_type_func(int_t, stream_ptr_t, char_ptr_t, int_t));
+  auto fn_write_t   = reg.add_type(at_type_func(int_t, stream_ptr_t, void_ptr_t, int_t));
+  auto fn_close_t   = reg.add_type(at_type_func(int_t, stream_ptr_t));
+  auto fn_flush_t   = reg.add_type(at_type_func(int_t, stream_ptr_t));
+
+  auto vtable_t = reg.add_type(
+      "at_io_stream_vtable",
+      at_type_class(
+          void_t,
+          ATSigTypeMember{fn_destroy_t, ATSigFlag::PUBLIC, "destroy"},
+          ATSigTypeMember{fn_name_t,    ATSigFlag::PUBLIC, "name"},
+          ATSigTypeMember{fn_read_t,    ATSigFlag::PUBLIC, "read"},
+          ATSigTypeMember{fn_write_t,   ATSigFlag::PUBLIC, "write"},
+          ATSigTypeMember{fn_close_t,   ATSigFlag::PUBLIC, "close"},
+          ATSigTypeMember{fn_flush_t,   ATSigFlag::PUBLIC, "flush"}
+      )
+  );
+  auto vtable_ptr_t = reg.add_type("const at_io_stream_vtable*", at_type_pointer(vtable_t));
+  (void)vtable_ptr_t;
+
+  // Exported functions declared in io.h / defined in io.cpp
+  reg.add_decl(
+      "at_io_open",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(stream_ptr_t, str_t, int_t))
+  );
+  reg.add_decl(
+      "at_io_stream_vtable_ptr",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(vtable_ptr_t))
+  );
+  reg.add_decl(
+      "at_io_stdin_stream",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(stream_ptr_t))
+  );
+  reg.add_decl(
+      "at_io_stdout_stream",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(stream_ptr_t))
+  );
+  reg.add_decl(
+      "at_io_stderr_stream",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(stream_ptr_t))
+  );
+  reg.add_decl(
+      "at_fopen",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(int_t, str_t, str_t))
+  );
+    return reg.finalize();
+});

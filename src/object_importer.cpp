@@ -65,9 +65,24 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             break;
         }
         case ATSigTag::CLASS:
-        case ATSigTag::TEMPLATE:
+            // Class layout handled separately
+            t.tag = BinSigType::Named;
+            t.name = entry.fields.empty() ? "class" : entry.fields[0].name;
+            break;
         case ATSigTag::TEMPLATE_PLACEHOLDER:
+            // Template parameter placeholder — wildcard type that matches anything
+            t.tag = BinSigType::Prim;
+            t.primKind = BinSigType::PUnknown;
+            break;
+        case ATSigTag::TEMPLATE:
+            // Template declaration type — named type
+            t.tag = BinSigType::Named;
+            t.name = "template";
+            break;
         case ATSigTag::INSTANTIATED_TEMPLATE:
+            t.tag = BinSigType::Named;
+            t.name = "instantiated";
+            break;
         default:
             t.tag = BinSigType::Named;
             t.name = "unknown";
@@ -90,14 +105,24 @@ static BinSigDecl atsigDeclToBinSigDecl(const ATSigDeclEntry& decl,
         return d;
     }
 
+    // Determine kind from type entry tag and flags.
+    // ALIAS flag indicates an alias declaration regardless of type tag.
+    if (static_cast<uint8_t>(decl.flags) & static_cast<uint8_t>(ATSigFlag::ALIAS)) {
+        d.kind = BinSigDecl::Alias;
+        // Resolve the alias target type from the type table
+        if (decl.type_index < module.type_table.size()) {
+            d.aliasTarget = atsigEntryToBinSigType(module.type_table[decl.type_index], module);
+        } else {
+            d.aliasTarget = BinSigType::prim(BinSigType::PVoid);
+        }
+        return d;
+    }
     switch (typeEntry->tag) {
         case ATSigTag::CLASS:
             d.kind = BinSigDecl::Class;
-            d.templateParams.resize(typeEntry->tmpl_param_count);
             break;
         case ATSigTag::TEMPLATE:
             d.kind = BinSigDecl::Meta;
-            d.templateParams.resize(typeEntry->tmpl_param_count);
             break;
         default:
             d.kind = BinSigDecl::Fn;
@@ -119,7 +144,34 @@ static BinSigDecl atsigDeclToBinSigDecl(const ATSigDeclEntry& decl,
             d.returnType = atsigEntryToBinSigType(
                 module.type_table[typeEntry->return_type_index], module);
         }
+    } else if (typeEntry->tag == ATSigTag::TEMPLATE) {
+        // Template declaration: follow templated_type_off to the FUNC type
+        // for function params and return type.
+        uint32_t funcTypeIdx = typeEntry->templated_type_index;
+        if (funcTypeIdx < module.type_table.size()) {
+            const ATSigTypeEntry* funcEntry = module.getType(funcTypeIdx);
+            if (funcEntry && funcEntry->tag == ATSigTag::FUNC) {
+                for (uint32_t pi : funcEntry->param_type_indices) {
+                    if (pi < module.type_table.size()) {
+                        d.params.push_back({
+                            "",
+                            std::make_shared<BinSigType>(
+                                atsigEntryToBinSigType(module.type_table[pi], module))
+                        });
+                    }
+                }
+                if (funcEntry->return_type_index < module.type_table.size()) {
+                    d.returnType = atsigEntryToBinSigType(
+                        module.type_table[funcEntry->return_type_index], module);
+                }
+            }
+        }
+        // Synthesize template param names: "T0", "T1", ...
+        for (uint32_t i = 0; i < typeEntry->tmpl_param_count; ++i) {
+            d.templateParams.push_back("T" + std::to_string(i));
+        }
     } else {
+        // Non-FUNC, non-TEMPLATE types (e.g. CLASS with no specific kind)
         d.returnType = BinSigType::prim(BinSigType::PVoid);
     }
 
