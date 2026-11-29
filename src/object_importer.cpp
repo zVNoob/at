@@ -1,6 +1,7 @@
 #include "object_importer.h"
 
 #include "sig_bridge.h"
+#include "sig_handler.h"
 
 #include <iostream>
 #include <map>
@@ -11,6 +12,120 @@ namespace at {
 
 ObjectImporter::ObjectImporter() = default;
 
+// Convert an ATSigTypeEntry to a BinSigType (recursive, resolves type
+// references within the module).
+static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
+                                          const ATSigModule& module) {
+    BinSigType t;
+    switch (entry.tag) {
+        case ATSigTag::PRIM_VOID:
+            t.tag = BinSigType::Prim;
+            t.primKind = BinSigType::PVoid;
+            break;
+        case ATSigTag::PRIM_INT:
+            t.tag = BinSigType::Prim;
+            t.primKind = BinSigType::PInt;
+            break;
+        case ATSigTag::PRIM_DECIMAL:
+            t.tag = BinSigType::Prim;
+            t.primKind = BinSigType::PDecimal;
+            break;
+        case ATSigTag::PRIM_STRING:
+            t.tag = BinSigType::Prim;
+            t.primKind = BinSigType::PString;
+            break;
+        case ATSigTag::ARRAY: {
+            t.tag = BinSigType::Array;
+            if (entry.target_type_index < module.type_table.size()) {
+                t.elementType = std::make_shared<BinSigType>(
+                    atsigEntryToBinSigType(module.type_table[entry.target_type_index], module));
+            }
+            break;
+        }
+        case ATSigTag::POINTER: {
+            t.tag = BinSigType::Ptr;
+            if (entry.target_type_index < module.type_table.size()) {
+                t.elementType = std::make_shared<BinSigType>(
+                    atsigEntryToBinSigType(module.type_table[entry.target_type_index], module));
+            }
+            break;
+        }
+        case ATSigTag::FUNC: {
+            t.tag = BinSigType::Func;
+            if (entry.return_type_index < module.type_table.size()) {
+                t.returnType = std::make_shared<BinSigType>(
+                    atsigEntryToBinSigType(module.type_table[entry.return_type_index], module));
+            }
+            for (uint32_t pi : entry.param_type_indices) {
+                if (pi < module.type_table.size()) {
+                    t.params.push_back(std::make_shared<BinSigType>(
+                        atsigEntryToBinSigType(module.type_table[pi], module)));
+                }
+            }
+            break;
+        }
+        case ATSigTag::CLASS:
+        case ATSigTag::TEMPLATE:
+        case ATSigTag::TEMPLATE_PLACEHOLDER:
+        case ATSigTag::INSTANTIATED_TEMPLATE:
+        default:
+            t.tag = BinSigType::Named;
+            t.name = "unknown";
+            break;
+    }
+    return t;
+}
+
+// Convert an ATSigDeclEntry + module into a BinSigDecl.
+static BinSigDecl atsigDeclToBinSigDecl(const ATSigDeclEntry& decl,
+                                         const ATSigModule& module) {
+    BinSigDecl d;
+    d.name = decl.name;
+    d.flags = static_cast<uint8_t>(decl.flags);
+
+    const ATSigTypeEntry* typeEntry = module.getType(decl.type_index);
+    if (!typeEntry) {
+        d.kind = BinSigDecl::Fn;
+        d.returnType = BinSigType::prim(BinSigType::PVoid);
+        return d;
+    }
+
+    switch (typeEntry->tag) {
+        case ATSigTag::CLASS:
+            d.kind = BinSigDecl::Class;
+            d.templateParams.resize(typeEntry->tmpl_param_count);
+            break;
+        case ATSigTag::TEMPLATE:
+            d.kind = BinSigDecl::Meta;
+            d.templateParams.resize(typeEntry->tmpl_param_count);
+            break;
+        default:
+            d.kind = BinSigDecl::Fn;
+            break;
+    }
+
+    // Build function signature from the type entry.
+    if (typeEntry->tag == ATSigTag::FUNC) {
+        for (uint32_t pi : typeEntry->param_type_indices) {
+            if (pi < module.type_table.size()) {
+                d.params.push_back({
+                    "",
+                    std::make_shared<BinSigType>(
+                        atsigEntryToBinSigType(module.type_table[pi], module))
+                });
+            }
+        }
+        if (typeEntry->return_type_index < module.type_table.size()) {
+            d.returnType = atsigEntryToBinSigType(
+                module.type_table[typeEntry->return_type_index], module);
+        }
+    } else {
+        d.returnType = BinSigType::prim(BinSigType::PVoid);
+    }
+
+    return d;
+}
+
 size_t ObjectImporter::importObjectFile(const std::string& path) {
     if (!reader_.open(path)) return 0;
 
@@ -18,13 +133,46 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
     importedObjs_.clear();
     sigs_.clear();
 
-    // Decode .at.sigs: binary "ATSG" format, or legacy one-line-per-function text.
+    // Decode .at.sigs: binary "ATSG" format (v4 TLV or v5 packed),
+    // or legacy one-line-per-function text.
     std::vector<uint8_t> raw = reader_.sectionData(".at.sigs");
-    if (raw.size() >= 4 && raw[0] == 'A' && raw[1] == 'T' && raw[2] == 'S' && raw[3] == 'G') {
-        BinSigReader br;
-        if (br.read(raw)) sigs_ = br.decls();
-        else std::cerr << "ObjectImporter: malformed .at.sigs in " << path << "\n";
-    } else {
+    bool sigsParsed = false;
+
+    if (raw.size() >= 6 && raw[0] == 'A' && raw[1] == 'T' &&
+        raw[2] == 'S' && raw[3] == 'G') {
+        uint16_t version = static_cast<uint16_t>(raw[4]) |
+                           (static_cast<uint16_t>(raw[5]) << 8);
+
+        if (version == 5) {
+            // New packed format (at_sigs.h / sig_handler).
+            ATSigModule module;
+            if (ATSigReader::read(raw, module)) {
+                for (const auto& decl : module.decl_table) {
+                    sigs_.push_back(atsigDeclToBinSigDecl(decl, module));
+                }
+                sigsParsed = true;
+            } else {
+                std::cerr << "ObjectImporter: malformed v5 .at.sigs in "
+                          << path << "\n";
+            }
+        } else if (version == 4) {
+            // Old TLV format (sig_binary).
+            BinSigReader br;
+            if (br.read(raw)) {
+                sigs_ = br.decls();
+                sigsParsed = true;
+            } else {
+                std::cerr << "ObjectImporter: malformed v4 .at.sigs in "
+                          << path << "\n";
+            }
+        } else {
+            std::cerr << "ObjectImporter: unsupported .at.sigs version "
+                      << version << " in " << path << "\n";
+        }
+    }
+
+    if (!sigsParsed) {
+        // Legacy text format
         for (const auto& line : reader_.signatures()) {
             BinSigDecl d;
             if (parseLegacySigLine(line, d)) sigs_.push_back(std::move(d));
