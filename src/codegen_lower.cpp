@@ -1277,21 +1277,22 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
             llvm::Function* fn = builder_.GetInsertBlock()->getParent();
             llvm::BasicBlock* loopBB = llvm::BasicBlock::Create(context_, "loop", fn);
             llvm::BasicBlock* loopEndBB = llvm::BasicBlock::Create(context_, "loopend", fn);
-            llvm::Value* cond = nullptr;
+            // Identify condition expression (don't evaluate yet — evaluate inside loopBB).
+            AstPtr condExpr = nullptr;
             for (const auto& c : node->children) {
-                if (c && c->kind == "expr") { cond = lowerExpr(c); break; }
+                if (c && c->kind == "expr") { condExpr = c; break; }
             }
-            if (!cond) cond = builder_.getInt64(1);
-            // cond may already be i1 (from comparison like i < 5) or i64 (from variable)
             builder_.CreateBr(loopBB);
             builder_.SetInsertPoint(loopBB);
-            llvm::BasicBlock* bodyBB = llvm::BasicBlock::Create(context_, "loopbody", fn);
-            if (cond->getType()->isIntegerTy(1)) {
-                builder_.CreateCondBr(cond, bodyBB, loopEndBB);
-            } else {
-                cond = builder_.CreateICmpNE(cond, builder_.getInt64(0), "loopcond");
-                builder_.CreateCondBr(cond, bodyBB, loopEndBB);
-            }
+                // Re-evaluate condition fresh every iteration inside condition block.
+                llvm::Value* loopCond = condExpr ? lowerExpr(condExpr) : builder_.getInt64(1);
+                if (loopCond->getType()->isIntegerTy(1)) {
+                    // already i1 from comparison operators
+                } else {
+                    loopCond = builder_.CreateICmpNE(loopCond, builder_.getInt64(0), "loopcond");
+                }
+                llvm::BasicBlock* bodyBB = llvm::BasicBlock::Create(context_, "loopbody", fn);
+                builder_.CreateCondBr(loopCond, bodyBB, loopEndBB);
             builder_.SetInsertPoint(bodyBB);
             llvm::BasicBlock* contBB = bodyBB;
             llvm::BasicBlock* breakBB = loopEndBB;
