@@ -1282,10 +1282,21 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 if (c && c->kind == "expr") { cond = lowerExpr(c); break; }
             }
             if (!cond) cond = builder_.getInt64(1);
-            cond = builder_.CreateICmpNE(cond, builder_.getInt64(0), "loopcond");
+            // cond may already be i1 (from comparison like i < 5) or i64 (from variable)
+            builder_.CreateBr(loopBB);
+            builder_.SetInsertPoint(loopBB);
             llvm::BasicBlock* bodyBB = llvm::BasicBlock::Create(context_, "loopbody", fn);
-            builder_.CreateCondBr(cond, bodyBB, loopEndBB);
+            if (cond->getType()->isIntegerTy(1)) {
+                builder_.CreateCondBr(cond, bodyBB, loopEndBB);
+            } else {
+                cond = builder_.CreateICmpNE(cond, builder_.getInt64(0), "loopcond");
+                builder_.CreateCondBr(cond, bodyBB, loopEndBB);
+            }
             builder_.SetInsertPoint(bodyBB);
+            llvm::BasicBlock* contBB = bodyBB;
+            llvm::BasicBlock* breakBB = loopEndBB;
+            breakStack_.push_back(breakBB);
+            continueStack_.push_back(contBB);
             for (const auto& c : node->children) {
                 if (c && c->kind == "scope") lowerStmt(c);
             }
