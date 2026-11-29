@@ -183,22 +183,16 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
 
     llvm::BasicBlock* savedBB = builder_.GetInsertBlock();
 
-    if (isMainModule) {
-        llvm::FunctionType* mainType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
-        llvm::Function* mainFn = llvm::Function::Create(mainType, llvm::Function::ExternalLinkage, "main", module_.get());
-        llvm::BasicBlock* mainEntry = llvm::BasicBlock::Create(context_, "entry", mainFn);
-        builder_.SetInsertPoint(mainEntry);
-        currentFunction_ = mainFn;
+    // Derive <modname>_main symbol name from module name.
+    std::string modMainName = cfg_.moduleName + "_main";
 
-        for (const auto& initName : initFuncs) {
-            if (auto* initFn = module_->getFunction(initName)) {
-                builder_.CreateCall(initFn, {}, initName + "_call");
-            } else {
-                llvm::FunctionType* initType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
-                llvm::Function* extFn = llvm::Function::Create(initType, llvm::Function::ExternalLinkage, initName, module_.get());
-                builder_.CreateCall(extFn, {}, initName + "_call");
-            }
-        }
+    if (isMainModule) {
+        // First: emit <modname>_main containing all top-level statements.
+        llvm::FunctionType* modMainType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
+        llvm::Function* modMainFn = llvm::Function::Create(modMainType, llvm::Function::ExternalLinkage, modMainName, module_.get());
+        llvm::BasicBlock* modMainEntry = llvm::BasicBlock::Create(context_, "entry", modMainFn);
+        builder_.SetInsertPoint(modMainEntry);
+        currentFunction_ = modMainFn;
 
         for (const auto& c : root->children) {
             if (c && c->kind == "scope") {
@@ -215,14 +209,37 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
             }
         }
         currentFunction_ = nullptr;
+
+        // Second: emit main() trampoline that calls imported module mains,
+        // then calls <modname>_main and returns.
+        llvm::FunctionType* mainType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
+        llvm::Function* mainFn = llvm::Function::Create(mainType, llvm::Function::ExternalLinkage, "main", module_.get());
+        llvm::BasicBlock* mainEntry = llvm::BasicBlock::Create(context_, "entry", mainFn);
+        builder_.SetInsertPoint(mainEntry);
+        currentFunction_ = mainFn;
+
+        for (const auto& initName : initFuncs) {
+            if (auto* initFn = module_->getFunction(initName)) {
+                builder_.CreateCall(initFn, {}, initName + "_call");
+            } else {
+                llvm::FunctionType* initType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
+                llvm::Function* extFn = llvm::Function::Create(initType, llvm::Function::ExternalLinkage, initName, module_.get());
+                builder_.CreateCall(extFn, {}, initName + "_call");
+            }
+        }
+
+        builder_.CreateRet(builder_.CreateCall(modMainFn, {}, modMainName + "_call"));
+        currentFunction_ = nullptr;
     } else {
         currentFunction_ = nullptr;
 
-        llvm::FunctionType* initType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
-        llvm::Function* initFn = llvm::Function::Create(initType, llvm::Function::ExternalLinkage, initFuncName, module_.get());
-        llvm::BasicBlock* initEntry = llvm::BasicBlock::Create(context_, "entry", initFn);
-        builder_.SetInsertPoint(initEntry);
-        currentFunction_ = initFn;
+        // Non-main module: emit <modname>_main (initFuncName is already
+        // set to "<modName>_main" by the caller).
+        llvm::FunctionType* modMainType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
+        llvm::Function* modMainFn = llvm::Function::Create(modMainType, llvm::Function::ExternalLinkage, initFuncName, module_.get());
+        llvm::BasicBlock* modMainEntry = llvm::BasicBlock::Create(context_, "entry", modMainFn);
+        builder_.SetInsertPoint(modMainEntry);
+        currentFunction_ = modMainFn;
 
         for (const auto& c : root->children) {
             if (c && c->kind == "scope") {

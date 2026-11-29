@@ -105,6 +105,13 @@ extern "C" __attribute__((used)) void io_stdout_flush() {
     fflush(stdout);
 }
 
+// Module entry point: io_main
+// Required by the <modname>_main import mechanism.
+// The io module has no top-level code, so this is a no-op.
+extern "C" __attribute__((used)) int64_t io_main() {
+    return 0;
+}
+
 ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
     ATSigRegistry reg;
 
@@ -217,6 +224,11 @@ ATSIG_SECTION auto at_sigs_section = emit_atsig_section([](){
       "io_stdout_flush",
       ATSigFlag::PUBLIC,
       reg.add_type(at_type_func(void_t))
+  );
+  reg.add_decl(
+      "io_main",
+      ATSigFlag::PUBLIC,
+      reg.add_type(at_type_func(int_t))
   );
     return reg.finalize();
 });

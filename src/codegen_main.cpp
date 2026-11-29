@@ -23,12 +23,15 @@ CodeGen::CodeGen() : lower_(nullptr) {}
 CodeGen::~CodeGen() = default;
 
 bool CodeGen::compile(const AstPtr& root, const std::string& outputPath, bool isMainModule,
-                     const std::vector<std::string>& initFuncs, const std::string& initFuncName) {
+                     const std::vector<std::string>& initFuncs, const std::string& initFuncName,
+                     const std::string& moduleName) {
     if (!lower_) {
         lower_ = std::make_unique<CodeGenLower>(context_, LowerConfig{
-            .moduleName = "at_module",
+            .moduleName = moduleName,
             .modulePrefix = modulePrefix_,
         });
+    } else {
+        lower_->resetModuleState();
     }
 
     // Import registered modules into the lower

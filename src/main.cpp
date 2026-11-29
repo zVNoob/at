@@ -4,6 +4,7 @@
 #include "semantic.h"
 #include "sig_bridge.h"
 #include "incremental_builder.h"
+#include "elf_reader.h"
 
 #include <filesystem>
 #include <fstream>
@@ -30,7 +31,8 @@ void dump(const at::AstPtr& node, int indent = 0) {
 // Compile an imported .at file in-process (no subprocess, no shell injection).
 // If outAst is non-null, the parsed AST is returned for recursive import scanning.
 bool compileImportedModule(const std::string& path, const std::string& outputPath,
-                          const std::string& initFuncName, at::AstPtr* outAst = nullptr) {
+                          const std::string& initFuncName, const std::string& modName,
+                          at::AstPtr* outAst = nullptr) {
     std::ifstream f(path);
     if (!f) {
         std::cerr << "Warning: cannot open imported module: " << path << "\n";
@@ -56,7 +58,7 @@ bool compileImportedModule(const std::string& path, const std::string& outputPat
 
     at::CodeGen cg;
     cg.setSignatures(at::declsFromScope(*sem.globalScope()));
-    if (!cg.compile(ast, outputPath, false, {}, initFuncName)) {
+    if (!cg.compile(ast, outputPath, false, {}, initFuncName, modName)) {
         std::cerr << "Warning: codegen failed for imported module: " << path << "\n";
         return false;
     }
@@ -254,7 +256,7 @@ bool circularImportDetected = false;
 
                 if (!builder.needsRecompile(path, importedObj)) {
                     importedObjFiles.push_back(importedObj);
-                    importedInitFuncs.push_back(modName + "_init");
+                    importedInitFuncs.push_back(modName + "_main");
                     std::cout << "Imported module (cached): " << modName << " from " << path << "\n";
                     return;
                 }
@@ -262,10 +264,10 @@ bool circularImportDetected = false;
                 compilingModules.insert(path);
 
                 at::AstPtr importedAst;
-                if (compileImportedModule(path, importedObj, modName + "_init", &importedAst)) {
+                if (compileImportedModule(path, importedObj, modName + "_main", modName, &importedAst)) {
                     builder.markCompiled(path, importedObj);
                     importedObjFiles.push_back(importedObj);
-                    importedInitFuncs.push_back(modName + "_init");
+                    importedInitFuncs.push_back(modName + "_main");
                     std::cout << "Imported module: " << modName << " from " << path << "\n";
 
                     // Recursively scan the imported module's own imports.
@@ -280,7 +282,35 @@ bool circularImportDetected = false;
             }
             // .o / .so import: prebuilt object module, just link it
             else if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
+                // Derive module name from filename
+                size_t slash = path.find_last_of("/\\");
+                std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+                size_t dot = modName.find_last_of('.');
+                if (dot != std::string::npos) modName = modName.substr(0, dot);
+
+                // Verify the .o exports <modname>_main
+                at::ElfReader reader;
+                if (reader.open(path)) {
+                    auto syms = reader.symbols();
+                    std::string requiredSym = modName + "_main";
+                    bool found = false;
+                    for (const auto& s : syms) {
+                        if (s.name == requiredSym) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    reader.close();
+                    if (!found) {
+                        std::cerr << "Error: imported module '" << path
+                                  << "' does not export '" << requiredSym << "'\n";
+                        std::cerr << "  Every imported module must define a '" << requiredSym << "' symbol\n";
+                        return;
+                    }
+                }
+
                 importedObjFiles.push_back(path);
+                importedInitFuncs.push_back(modName + "_main");
                 sem.importModule(path, sem.globalScope());
                 std::cout << "Imported object module: " << path << "\n";
             }
@@ -327,7 +357,7 @@ bool circularImportDetected = false;
         if (builder.needsRecompile(inputFile, objFile)) {
             at::CodeGen cg;
             cg.setSignatures(at::declsFromScope(*sem.globalScope()));
-            if (!cg.compile(ast, objFile, emitMain, importedInitFuncs)) {
+            if (!cg.compile(ast, objFile, emitMain, importedInitFuncs, "", baseName)) {
                 std::cerr << "codegen failed\n";
                 return 1;
             }
