@@ -40,6 +40,36 @@ Each module's `.at.sigs` section contains a FUNC decl for `<modname>_main`:
 - Type: `func() -> int`
 - Visibility: PUBLIC
 
+Only `<modname>_main` is declared in `.at.sigs`. Individual module functions
+are accessed through the module object returned by `<modname>_main` (Lua-style
+module table pattern).
+
+## Module Object Pattern
+
+`<modname>_main` returns a pointer to a module struct containing function
+pointers. For example, `io_main()` returns `io_module_t*`:
+
+```c
+typedef struct {
+    void (*println)(const char* s);
+    void (*stdout_write)(const char* s);
+    void (*stdout_flush)();
+} io_module_t;
+```
+
+## Member Access
+
+`.at` code uses dot notation to access module functions:
+```at
+io : 'std_modules/io/io.o';
+io.println("Hello!");
+io.stdout.write("Direct\n");
+io.stdout.flush();
+```
+
+The codegen resolves `io.println(...)` to external symbol `io_println`,
+`io.stdout.write(...)` to `io_stdout_write`, etc.
+
 ## Rules
 
 1. Every imported `.at` module MUST define `<modname>_main`

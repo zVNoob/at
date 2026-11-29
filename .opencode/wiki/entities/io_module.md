@@ -38,6 +38,16 @@ Contains only one FUNC decl:
 Individual functions (`io_println`, `io_stdout_write`, `io_stdout_flush`) are
 still present as ELF symbols for direct calls but are not declared in `.at.sigs`.
 
+## Usage in `.at` Code
+
+```at
+io : 'std_modules/io/io.o';
+io.println("Hello from io module!");
+io.stdout.write("Direct stdout write\n");
+io.stdout.flush();
+io.println("Done");
+```
+
 ## See Also
 
 - [[concepts/modname_main]]
