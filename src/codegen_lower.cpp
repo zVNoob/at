@@ -511,7 +511,14 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
             }
         }
         s = result;
-        llvm::Value* strPtr = builder_.CreateGlobalStringPtr(s, "str");
+        static int strCounter = 0;
+        std::string strName = "str_" + std::to_string(strCounter++);
+        auto* strArray = llvm::ConstantDataArray::getString(context_, s);
+        auto* strGV = new llvm::GlobalVariable(
+            *module_, strArray->getType(), true,
+            llvm::GlobalValue::InternalLinkage, strArray, strName);
+        strGV->setAlignment(llvm::Align(1));
+        llvm::Value* strPtr = builder_.CreateBitCast(strGV, builder_.getInt8PtrTy(), "str");
         return builder_.CreatePtrToInt(strPtr, builder_.getInt64Ty(), "strint");
     }
 
@@ -687,24 +694,41 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                 if (hasDot) {
                     std::string moduleName;
                     std::string funcName;
-                    for (const auto& c : baseExpr->children) {
-                        if (c && c->kind == "expr") {
-                            for (const auto& bc : c->children) {
-                                if (bc && bc->kind == "IDENTIFIER") {
-                                    moduleName = bc->text;
-                                    break;
-                                }
-                            }
+
+                    // Walk the member access chain to extract module name and member path.
+                    // For io.stdout.write: moduleName="io", funcName="stdout_write"
+                    // For io.println: moduleName="io", funcName="println"
+                    AstPtr walkNode = baseExpr;
+                    // Find the leftmost IDENTIFIER (module name)
+                    while (walkNode) {
+                        if (walkNode->kind == "IDENTIFIER") {
+                            moduleName = walkNode->text;
+                            break;
+                        }
+                        if (walkNode->kind == "expr" && !walkNode->children.empty()) {
+                            walkNode = walkNode->children[0];
+                        } else {
                             break;
                         }
                     }
-                    bool foundDot = false;
-                    for (const auto& c : baseExpr->children) {
-                        if (c && c->text == ".") { foundDot = true; continue; }
-                        if (foundDot && c && c->kind == "IDENTIFIER") {
-                            funcName = c->text;
-                            break;
+
+                    // Collect all IDENTIFIERs after dots (the member path)
+                    std::vector<std::string> memberPath;
+                    std::function<void(const AstPtr&)> collectMembers = [&](const AstPtr& node) {
+                        if (!node) return;
+                        if (node->kind == "IDENTIFIER" && node->text != moduleName) {
+                            memberPath.push_back(node->text);
                         }
+                        for (const auto& c : node->children) {
+                            if (c && c->text == ".") continue;
+                            collectMembers(c);
+                        }
+                    };
+                    collectMembers(baseExpr);
+
+                    for (size_t i = 0; i < memberPath.size(); ++i) {
+                        if (i > 0) funcName += "_";
+                        funcName += memberPath[i];
                     }
                     auto it = importedModules_.find(moduleName);
                     if (it != importedModules_.end() && !funcName.empty()) {
@@ -726,7 +750,10 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                             }
                         }
                         llvm::FunctionType* callFnTy = llvm::FunctionType::get(builder_.getInt64Ty(), callArgTys, false);
-                        llvm::Function* extFn = llvm::Function::Create(callFnTy, llvm::Function::ExternalLinkage, extName, module_.get());
+                        llvm::Function* extFn = module_->getFunction(extName);
+                        if (!extFn) {
+                            extFn = llvm::Function::Create(callFnTy, llvm::Function::ExternalLinkage, extName, module_.get());
+                        }
 
                         // Collect call args
                         std::vector<llvm::Value*> callArgs;

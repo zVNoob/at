@@ -1,11 +1,5 @@
-'std_modules/io/io.o';
-
-// Call io_main() to get the module object (Lua-style module entry point).
-// io_main returns a pointer to the io_module_t struct containing function
-// pointers. Individual functions are still accessible as ELF symbols.
-io_main();
-
-io_println("Hello from io module!");
-io_stdout_write("Direct stdout write\n");
-io_stdout_flush();
-io_println("Done");
+io : 'std_modules/io/io.o';
+io.println("Hello from io module!");
+io.stdout.write("Direct stdout write\n");
+io.stdout.flush();
+io.println("Done");

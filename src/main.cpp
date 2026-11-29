@@ -201,7 +201,7 @@ y : \`0\` = x + 1;
 std::set<std::string> compilingModules;
 bool circularImportDetected = false;
 
-    std::function<void(const at::AstPtr&)> scanImports = [&](const at::AstPtr& node) {
+        std::function<void(const at::AstPtr&)> scanImports = [&](const at::AstPtr& node) {
         if (!node) return;
 
         // Bare import statement: 'file.o' or 'file.so' (import object module for linking)
@@ -216,7 +216,89 @@ bool circularImportDetected = false;
             }
             if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
                 importedObjFiles.push_back(path);
-                // Import symbols from the .o file into the semantic scope for type checking.
+                sem.importModule(path, sem.globalScope());
+                std::cout << "Imported object module: " << path << "\n";
+            }
+            return;
+        }
+
+        // Declaration: IDENTIFIER : import 'file'
+        // AST: stmt > IDENTIFIER > declare(CHAR(58)) > expr > IMPORT
+        if (node->kind == "stmt" && node->children.size() >= 3 &&
+            node->children[0] && node->children[0]->kind == "IDENTIFIER" &&
+            node->children[1] && node->children[1]->kind == "declare" &&
+            node->children[2] && node->children[2]->kind == "expr" &&
+            node->children[2]->children.size() == 1 &&
+            node->children[2]->children[0] && node->children[2]->children[0]->kind == "IMPORT") {
+            std::string varName = node->children[0]->text;
+            std::string path = node->children[2]->children[0]->text;
+            if (path.size() >= 2 && (path.front() == '"' || path.front() == '\'')) {
+                path = path.substr(1, path.size() - 2);
+            }
+            if (path.rfind(".at") == path.size() - 3) {
+                size_t slash = path.find_last_of("/\\");
+                std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+                size_t dot = modName.find_last_of('.');
+                if (dot != std::string::npos) modName = modName.substr(0, dot);
+                importedModules[varName] = modName;
+
+                if (compilingModules.count(path)) {
+                    std::cerr << "Error: circular import detected: " << path << "\n";
+                    circularImportDetected = true;
+                    return;
+                }
+
+                std::string importedObj = buildDir.empty() ? ("/tmp/" + modName + ".o") : (buildDir + "/" + modName + ".o");
+                builder.addFile(path, importedObj);
+                builder.addDependency(importedObj, path);
+
+                if (!builder.needsRecompile(path, importedObj)) {
+                    importedObjFiles.push_back(importedObj);
+                    importedInitFuncs.push_back(modName + "_main");
+                    std::cout << "Imported module (cached): " << modName << " from " << path << "\n";
+                    return;
+                }
+
+                compilingModules.insert(path);
+
+                at::AstPtr importedAst;
+                if (compileImportedModule(path, importedObj, modName + "_main", modName, &importedAst)) {
+                    builder.markCompiled(path, importedObj);
+                    importedObjFiles.push_back(importedObj);
+                    importedInitFuncs.push_back(modName + "_main");
+                    std::cout << "Imported module: " << modName << " from " << path << "\n";
+                    if (importedAst) scanImports(importedAst);
+                } else {
+                    std::cerr << "Warning: failed to compile imported module: " << path << "\n";
+                }
+                compilingModules.erase(path);
+            }
+            else if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
+                size_t slash = path.find_last_of("/\\");
+                std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+                size_t dot = modName.find_last_of('.');
+                if (dot != std::string::npos) modName = modName.substr(0, dot);
+
+                at::ElfReader reader;
+                if (reader.open(path)) {
+                    auto syms = reader.symbols();
+                    std::string requiredSym = modName + "_main";
+                    bool found = false;
+                    for (const auto& s : syms) {
+                        if (s.name == requiredSym) { found = true; break; }
+                    }
+                    reader.close();
+                    if (!found) {
+                        std::cerr << "Error: imported module '" << path
+                                  << "' does not export '" << requiredSym << "'\n";
+                        std::cerr << "  Every imported module must define a '" << requiredSym << "' symbol\n";
+                        return;
+                    }
+                }
+
+                importedObjFiles.push_back(path);
+                importedInitFuncs.push_back(modName + "_main");
+                importedModules[varName] = modName;
                 sem.importModule(path, sem.globalScope());
                 std::cout << "Imported object module: " << path << "\n";
             }
@@ -243,7 +325,6 @@ bool circularImportDetected = false;
                 if (dot != std::string::npos) modName = modName.substr(0, dot);
                 importedModules[varName] = modName;
 
-                // Circular import detection: if this module is already being compiled, it's a cycle.
                 if (compilingModules.count(path)) {
                     std::cerr << "Error: circular import detected: " << path << "\n";
                     circularImportDetected = true;
@@ -269,36 +350,25 @@ bool circularImportDetected = false;
                     importedObjFiles.push_back(importedObj);
                     importedInitFuncs.push_back(modName + "_main");
                     std::cout << "Imported module: " << modName << " from " << path << "\n";
-
-                    // Recursively scan the imported module's own imports.
-                    if (importedAst) {
-                        scanImports(importedAst);
-                    }
+                    if (importedAst) scanImports(importedAst);
                 } else {
                     std::cerr << "Warning: failed to compile imported module: " << path << "\n";
                 }
-
                 compilingModules.erase(path);
             }
-            // .o / .so import: prebuilt object module, just link it
             else if (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3) {
-                // Derive module name from filename
                 size_t slash = path.find_last_of("/\\");
                 std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
                 size_t dot = modName.find_last_of('.');
                 if (dot != std::string::npos) modName = modName.substr(0, dot);
 
-                // Verify the .o exports <modname>_main
                 at::ElfReader reader;
                 if (reader.open(path)) {
                     auto syms = reader.symbols();
                     std::string requiredSym = modName + "_main";
                     bool found = false;
                     for (const auto& s : syms) {
-                        if (s.name == requiredSym) {
-                            found = true;
-                            break;
-                        }
+                        if (s.name == requiredSym) { found = true; break; }
                     }
                     reader.close();
                     if (!found) {
@@ -311,10 +381,13 @@ bool circularImportDetected = false;
 
                 importedObjFiles.push_back(path);
                 importedInitFuncs.push_back(modName + "_main");
+                importedModules[varName] = modName;
                 sem.importModule(path, sem.globalScope());
                 std::cout << "Imported object module: " << path << "\n";
             }
+            return;
         }
+
         for (const auto& c : node->children) scanImports(c);
     };
     scanImports(ast);
@@ -357,6 +430,10 @@ bool circularImportDetected = false;
         if (builder.needsRecompile(inputFile, objFile)) {
             at::CodeGen cg;
             cg.setSignatures(at::declsFromScope(*sem.globalScope()));
+            // Register all imported modules for member access (io.println, etc.)
+            for (const auto& [varName, modName] : importedModules) {
+                cg.registerImportedModule(varName, modName);
+            }
             if (!cg.compile(ast, objFile, emitMain, importedInitFuncs, "", baseName)) {
                 std::cerr << "codegen failed\n";
                 return 1;
