@@ -2,6 +2,7 @@
 
 #include "ast.h"
 #include "object_importer.h"
+#include "sig_handler.h"
 #include "symbols.h"
 #include "types.h"
 
@@ -33,6 +34,10 @@ public:
     // semantic analysis so the type checker knows about FFI functions.
     size_t importModule(const std::string& path, SymbolTable* scope = nullptr);
 
+    // Look up a template declaration by name across all imported modules.
+    // Returns the type index of the TEMPLATE record, or nullopt if not found.
+    std::optional<uint32_t> lookupTemplate(const std::string& name) const;
+
     const std::vector<SemanticError>& errors() const { return errors_; }
     SymbolTable* globalScope() const { return globalScope_.get(); }
 
@@ -48,6 +53,9 @@ private:
     std::map<AstPtr, SymbolPtr> symbols_;
     std::map<AstPtr, std::shared_ptr<SymbolTable>> scopes_;
     std::map<void*, std::shared_ptr<SymbolTable>> classScopes_;
+
+    // Imported module .at.sigs data: module name -> parsed signatures.
+    std::map<std::string, ATSigModule> importedSigModules_;
 
     // Type substitution for template instantiation.
     std::map<std::string, TypePtr> typeSubstitution_;

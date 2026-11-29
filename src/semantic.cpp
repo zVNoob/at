@@ -70,7 +70,43 @@ size_t SemanticAnalyzer::importModule(const std::string& path, SymbolTable* scop
     for (const auto& sym : importer.allSymbols()) {
         if (sym && target->insert(sym)) ++n;
     }
+
+    // Also parse and store the .at.sigs section for template/type lookups.
+    ElfReader reader;
+    if (reader.open(path)) {
+        std::vector<uint8_t> raw = reader.sectionData(".at.sigs");
+        if (!raw.empty() && raw.size() >= 4 &&
+            raw[0] == 'A' && raw[1] == 'T' && raw[2] == 'S' && raw[3] == 'G') {
+            ATSigModule module;
+            if (ATSigReader::read(raw, module)) {
+                // Derive module name from path.
+                std::string modName = path;
+                size_t slash = modName.find_last_of("/\\");
+                if (slash != std::string::npos)
+                    modName = modName.substr(slash + 1);
+                size_t dot = modName.find_last_of('.');
+                if (dot != std::string::npos)
+                    modName = modName.substr(0, dot);
+                importedSigModules_[modName] = std::move(module);
+            }
+        }
+        reader.close();
+    }
+
     return n;
+}
+
+std::optional<uint32_t> SemanticAnalyzer::lookupTemplate(
+    const std::string& name) const {
+    for (const auto& [modName, module] : importedSigModules_) {
+        if (auto idx = module.findDeclTypeIndex(name)) {
+            const ATSigTypeEntry* entry = module.getType(*idx);
+            if (entry && entry->tag == ATSigTag::TEMPLATE) {
+                return *idx;
+            }
+        }
+    }
+    return std::nullopt;
 }
 
 void SemanticAnalyzer::pushScope(SymbolTable* scope) {
@@ -225,18 +261,50 @@ TypePtr SemanticAnalyzer::resolveType(const AstPtr& node, SymbolTable* scope) {
                 }
             }
             // arity check
-            if (baseType && baseType->templateParams > 0 && (int)args.size() != baseType->templateParams) {
-                error(node, "template '" + baseType->name + "' expects " + std::to_string(baseType->templateParams) +
-                            " template argument(s), got " + std::to_string(args.size()));
-            }
-            // Also if base is a symbol with templateParams
+            int expectedArity = 0;
+            bool arityFromSig = false;
+
+            // Check local symbol first
             if (baseNode && baseNode->kind == "IDENTIFIER" && scope) {
                 if (auto sym = scope->lookup(baseNode->text)) {
-                    if (sym->type && sym->type->templateParams > 0 && (int)args.size() != sym->type->templateParams) {
-                        error(node, "template '" + sym->name + "' expects " + std::to_string(sym->type->templateParams) +
-                                    " template argument(s), got " + std::to_string(args.size()));
+                    if (sym->type && sym->type->templateParams > 0) {
+                        expectedArity = sym->type->templateParams;
+                        arityFromSig = true;
                     }
                 }
+            }
+
+            // Fall back to imported .at.sigs TEMPLATE record
+            if (!arityFromSig && baseNode && baseNode->kind == "IDENTIFIER") {
+                if (auto tmplIdx = lookupTemplate(baseNode->text)) {
+                    const ATSigTypeEntry* entry =
+                        importedSigModules_.begin()->second.getType(*tmplIdx);
+                    // Find which module owns this template
+                    for (const auto& [modName, module] : importedSigModules_) {
+                        const ATSigTypeEntry* e = module.getType(*tmplIdx);
+                        if (e && e->tag == ATSigTag::TEMPLATE) {
+                            entry = e;
+                            break;
+                        }
+                    }
+                    if (entry) {
+                        expectedArity = static_cast<int>(entry->tmpl_param_count);
+                        arityFromSig = true;
+                    }
+                }
+            }
+
+            // Also check baseType->templateParams (from anonymous_template)
+            if (!arityFromSig && baseType && baseType->templateParams > 0) {
+                expectedArity = baseType->templateParams;
+                arityFromSig = true;
+            }
+
+            if (arityFromSig && (int)args.size() != expectedArity) {
+                error(node, "template '" + baseType->name + "' expects " +
+                            std::to_string(expectedArity) +
+                            " template argument(s), got " +
+                            std::to_string(args.size()));
             }
             if (baseType) {
                 // Create an instantiated type alias
