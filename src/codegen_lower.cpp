@@ -218,15 +218,11 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
         builder_.SetInsertPoint(mainEntry);
         currentFunction_ = mainFn;
 
-        for (const auto& initName : initFuncs) {
-            if (auto* initFn = module_->getFunction(initName)) {
-                builder_.CreateCall(initFn, {}, initName + "_call");
-            } else {
-                llvm::FunctionType* initType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
-                llvm::Function* extFn = llvm::Function::Create(initType, llvm::Function::ExternalLinkage, initName, module_.get());
-                builder_.CreateCall(extFn, {}, initName + "_call");
-            }
-        }
+        // Do NOT call imported <modname>_main functions here. Imported modules
+        // are initialized on-demand when their variable declarations execute
+        // <modname>_main() to obtain the module object. Calling them again from
+        // main() would execute top-level statements twice.
+        (void)initFuncs;
 
         builder_.CreateRet(builder_.CreateCall(modMainFn, {}, modMainName + "_call"));
         currentFunction_ = nullptr;
