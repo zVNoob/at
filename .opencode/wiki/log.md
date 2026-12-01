@@ -30,3 +30,14 @@ module object, as expected by the Lua-style module table pattern and `.$` syntax
   `<modName>_<fieldName>`, e.g. `io_println`) with proper function signature.
 - Removed leftover `DEBUG READER` stderr output from `sig_handler.cpp`.
 - All 14 tests pass via `make test`; `io_test.at` end-to-end works.
+
+## [2026-12-01] fix | v6 reader bounds-check main_name before reading
+`ATSigReader::read()` checked that at least `sizeof(ATSigHeader<0>)` bytes
+were present (covering magic through `main_name_len`), but did not verify
+that `main_name_len` bytes remained before constructing
+`std::string(p, main_name_len)`. A blob with a valid fixed-size header but
+a `main_name_len` extending past the input caused an out-of-bounds read.
+
+Add an explicit bounds check before reading `main_name`, returning false
+with a diagnostic if the name is truncated.
+
