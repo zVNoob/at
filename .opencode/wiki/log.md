@@ -101,5 +101,23 @@ Now catches type errors:
 
 All 14 tests pass via `make test`; `io_test.at` end-to-end works.
 
+## [2026-12-02] fix | P2: ATSigWriter::finalize() translates type index to byte offset
+`ATSigWriter::finalize()` was writing the type-table INDEX directly into
+the v6 header `main_type_off` field, but that field is an absolute byte
+offset. The reader's `resolveAbsOffset()` maps byte offsets back to type
+table indices, so a nonzero index (e.g. 2) wouldn't match any entry and
+fell back to type index zero — silently breaking entry-point metadata
+whenever the entry-point type wasn't first in the type table.
+
+Fix: In `finalize()`, translate `main_type_index_arg` through
+`type_entry_offsets_[main_type_index_arg]` (which `correct_offsets()` has
+already converted to absolute byte offsets) before writing to the header.
+
+Add `tests/sig_v6_roundtrip_test.cpp`: builds a `.at.sigs` blob where the
+entry-point type is deliberately at index 2 (not 0), reads it back, and
+verifies `main_type_index` correctly resolves to index 2.
+
+All 15 tests pass via `make test`.
+
 
 
