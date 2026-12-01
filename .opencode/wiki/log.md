@@ -133,6 +133,22 @@ once, on-demand when their variable declaration executes
 
 All 15 tests pass via `make test`; `io_test.at` end-to-end works.
 
+## [2026-12-02] fix | P1: Diamond imports link the same object file twice
+When `left.at` and `right.at` both import `leaf.at`, `scanImports()` in
+`main.cpp` pushed `leaf.o` to `importedObjFiles` (and `leaf_main` to
+`importedInitFuncs`) twice — once when first discovered, once as a cache
+hit from the second importer. The linker then received `leaf.o` twice,
+producing `multiple definition of 'import_dia_leaf_main'` errors for
+leaf's exported symbols.
 
+Fix: After `scanImports()` completes, dedupe `importedObjFiles` and
+`importedInitFuncs` in parallel by obj path (same path always maps to the
+same modName/init func), preserving order and alignment. Both vectors
+feed codegen (`cg.compile`) and linking (`linkExecutable`), so deduping
+once covers both.
 
+Verified: fresh compile of `import_dia_main.at` (left→leaf, right→leaf)
+fails before fix with `multiple definition of import_dia_leaf_main`,
+succeeds after fix.
 
+All 15 tests pass via `make test`.
