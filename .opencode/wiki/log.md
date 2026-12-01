@@ -152,3 +152,19 @@ fails before fix with `multiple definition of import_dia_leaf_main`,
 succeeds after fix.
 
 All 15 tests pass via `make test`.
+
+## [2026-12-02] fix | P1 B: <modname>_main made init-once to prevent double runtime initialization
+Even with link-time dedup (Fix A), `leaf_main()` could still run twice at
+runtime: once from `left_main()`'s import declaration and once from
+`right_main()`'s import declaration in a diamond import graph.
+
+Fix: In `codegen_lower.cpp` `lower()`, the non-main module path now wraps
+`<modname>_main` with an init-once guard. Two internal globals are emitted
+(`<modname>_init_flag` i1, `<modname>_init_cache` i64) plus entry/init/cached
+basic blocks. The first call runs the module body, caches the module object
+pointer, and sets the flag; subsequent calls return the cached pointer
+without re-executing top-level statements. No call-site changes needed —
+import declarations in `lowerStmt()` already call `<modname>_main()`.
+
+Verified: `nm` shows `<modname>_main_init_flag` and `<modname>_main_init_cache`
+globals in compiled modules. All 15 tests pass via `make test`.
