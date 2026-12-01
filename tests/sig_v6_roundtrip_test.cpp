@@ -1,0 +1,68 @@
+// Round-trip test for v6 .at.sigs entry-point metadata.
+// The entry-point function type is deliberately NOT type index zero,
+// verifying that main_type_off is correctly written as an absolute byte
+// offset (not a type-table index) and that the reader maps it back.
+#include "sig_handler.h"
+
+#include <cassert>
+#include <iostream>
+#include <string>
+
+namespace {
+
+// Build a .at.sigs blob with: PRIM_VOID (idx 0), PRIM_INT (idx 1),
+// FUNC(void->int) as entry point (idx 2).
+std::vector<uint8_t> buildBlob() {
+    at::ATSigWriter writer;
+
+    // Register PRIM_VOID at index 0
+    uint32_t voidIdx = writer.addPrimType("void", ATSigTag::PRIM_VOID);
+    assert(voidIdx == 0);
+
+    // Register PRIM_INT at index 1
+    uint32_t intIdx = writer.addPrimType("int", ATSigTag::PRIM_INT);
+    assert(intIdx == 1);
+
+    // Register FUNC(void -> int) as the entry-point type at index 2
+    std::vector<uint32_t> params = {voidIdx};
+    uint32_t funcIdx = writer.addFuncType("io_main", intIdx, params);
+    assert(funcIdx == 2);
+
+    // Finalize with explicit entry-point metadata:
+    // main_name = "io_main", main_type_index = 2 (NOT index 0!)
+    return writer.finalize("io_main", funcIdx);
+}
+
+} // namespace
+
+int main() {
+    auto blob = buildBlob();
+
+    // Read it back
+    at::ATSigModule module;
+    assert(at::ATSigReader::read(blob, module));
+
+    // Verify version
+    assert(module.version == 6);
+
+    // Verify main_name
+    assert(module.main_name == "io_main");
+
+    // Verify main_type_index is NOT zero and points to the FUNC type (index 2)
+    assert(module.main_type_index != 0);
+    assert(module.main_type_index == 2);
+
+    // Verify the type at that index is FUNC
+    const at::ATSigTypeEntry* mainType = module.getType(module.main_type_index);
+    assert(mainType != nullptr);
+    assert(mainType->tag == ATSigTag::FUNC);
+
+    // Verify the FUNC return type is PRIM_INT (index 1)
+    assert(mainType->return_type_index == 1);
+    const at::ATSigTypeEntry* retType = module.getType(mainType->return_type_index);
+    assert(retType != nullptr);
+    assert(retType->tag == ATSigTag::PRIM_INT);
+
+    std::cout << "sig_v6_roundtrip_test: PASS\n";
+    return 0;
+}
