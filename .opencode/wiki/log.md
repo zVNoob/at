@@ -75,5 +75,31 @@ Fix:
   import loop, `run()` main module) now use `*jitContext_` instead of
   creating a new context.
 
+## [2026-12-02] fix | P1: Semantic type-checking for imported module calls using .at.sigs data
+The semantic analyzer now uses `.at.sigs` data to type-check calls to
+imported module functions, closing a gap where all imported module calls
+passed without type validation.
+
+Changes:
+- Added `moduleVarToModName_` map to track variable→module name mapping
+  during declaration of `io : 'std_modules/io/io.o';`
+- Added `resolveImportedModuleMember()` which follows v6 header metadata
+  (`main_type_index` → FUNC → return type → CLASS) to find a module
+  member's function type from .at.sigs CLASS data
+- Added `binSigTypeToAstType()` helper to convert ATSigTypeEntry to AST
+  TypePtr recursively
+- Dot member access: when base type is "module" (imported), resolves the
+  member from .at.sigs and returns its function type
+- `.$` desugaring: doesn't add self as first arg (the .at.sigs function
+  type doesn't include self)
+
+Now catches type errors:
+- `io.println(42)` → argument 1: expected 'string', got 'int'
+- `io.println()` → function expects 1 argument(s), got 0
+- `io.println("a","b")` → function expects 1 argument(s), got 2
+- `math.add("hello", 42)` → argument 1: expected 'int', got 'string'
+
+All 14 tests pass via `make test`; `io_test.at` end-to-end works.
+
 
 
