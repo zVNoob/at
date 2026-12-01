@@ -66,7 +66,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     p += 4;
     uint16_t main_name_len = read_u16(p);
     p += 2;
-    std::string main_name(reinterpret_cast<const char*>(p), main_name_len);
+    std::string main_name_str(reinterpret_cast<const char*>(p), main_name_len);
     p += main_name_len;
 
     size_t header_size = p - data.data();
@@ -103,8 +103,8 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
     p = decl_end;
 
-    (void)main_type_off;   // reserved for future use
-    (void)main_name;       // reserved for future use
+    out.main_name = main_name_str;
+    out.main_type_index = main_type_off; // temporary absolute offset, remapped below
 
     // --- Parse type_data ---
     const uint8_t* type_start = p;
@@ -352,7 +352,6 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
         }
 
         out.type_table.push_back(std::move(entry));
-        std::cerr << "DEBUG READER: type[" << (out.type_table.size()-1) << "] tag=" << (int)entry.tag << " index=" << entry.index << std::endl;
     }
 
     // --- Remap absolute offsets → type indices ---
@@ -408,6 +407,9 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     for (auto& d : out.decl_table) {
         d.type_index = resolveAbsOffset(d.type_index);
     }
+
+    // Remap main_type_off (absolute byte offset) → type-table index.
+    out.main_type_index = resolveAbsOffset(out.main_type_index);
 
     return true;
 }

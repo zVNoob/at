@@ -72,6 +72,11 @@ struct ATSigDeclEntry {
 // A complete parsed .at.sigs module.
 struct ATSigModule {
     uint16_t version = 0;
+    // Type index into type_table of the module entry point's FUNC type
+    // (parsed from v6 header main_type_off, remapped to type-table index).
+    uint32_t main_type_index = 0;
+    // Entry point name parsed from v6 header main_name.
+    std::string main_name;
     std::vector<ATSigTypeEntry> type_table;
     std::vector<ATSigDeclEntry> decl_table;
 

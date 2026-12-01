@@ -205,6 +205,49 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
                 for (const auto& decl : module.decl_table) {
                     sigs_.push_back(atsigDeclToBinSigDecl(decl, module));
                 }
+                // Use v6 header metadata to expose the module object's CLASS
+                // fields as imported symbols. main_type_off → FUNC type → return type → CLASS type.
+                if (module.main_type_index < module.type_table.size()) {
+                    const ATSigTypeEntry* mainType = module.getType(module.main_type_index);
+                    if (mainType && mainType->tag == ATSigTag::FUNC) {
+                        if (mainType->return_type_index < module.type_table.size()) {
+                            const ATSigTypeEntry* classType = module.getType(mainType->return_type_index);
+                            if (classType && classType->tag == ATSigTag::CLASS) {
+                                // Derive module name from path for ELF symbol prefixing.
+                                size_t slash = path.find_last_of("/\\");
+                                std::string modName = (slash != std::string::npos)
+                                    ? path.substr(slash + 1) : path;
+                                size_t dot = modName.find_last_of('.');
+                                if (dot != std::string::npos) modName = modName.substr(0, dot);
+
+                                for (const auto& field : classType->fields) {
+                                    if (field.type_index >= module.type_table.size()) continue;
+                                    const ATSigTypeEntry* funcType = module.getType(field.type_index);
+                                    if (!funcType || funcType->tag != ATSigTag::FUNC) continue;
+
+                                    BinSigDecl d;
+                                    d.name = modName + "_" + field.name;
+                                    d.kind = BinSigDecl::Fn;
+                                    d.flags = static_cast<uint8_t>(field.flags);
+                                    for (uint32_t pi : funcType->param_type_indices) {
+                                        if (pi < module.type_table.size()) {
+                                            d.params.push_back({
+                                                "",
+                                                std::make_shared<BinSigType>(
+                                                    atsigEntryToBinSigType(module.type_table[pi], module))
+                                            });
+                                        }
+                                    }
+                                    if (funcType->return_type_index < module.type_table.size()) {
+                                        d.returnType = atsigEntryToBinSigType(
+                                            module.type_table[funcType->return_type_index], module);
+                                    }
+                                    sigs_.push_back(std::move(d));
+                                }
+                            }
+                        }
+                    }
+                }
                 sigsParsed = true;
             } else {
                 std::cerr << "ObjectImporter: malformed v6 .at.sigs in "

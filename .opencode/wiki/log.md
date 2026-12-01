@@ -14,3 +14,19 @@ Updated io_module entity and modname_main concept to document Lua-style module
 object pattern: io_main() returns io_module_t struct with function pointers.
 Member access (io.println, io.stdout.write, io.stdout.flush) resolved to
 external symbols io_println, io_stdout_write, io_stdout_flush.
+
+## [2026-12-01] fix | P1: Import now calls <modname>_main() instead of taking its address
+In `codegen_lower.cpp` lowerStmt(), the `IDENTIFIER : import 'file.o'` path now
+calls `<modname>_main()` and stores its return value (the module object pointer)
+into the variable's alloca, instead of storing `ptrtoint(@<modname>_main, i64)`
+(the function's own address). This makes the imported variable contain the
+module object, as expected by the Lua-style module table pattern and `.$` syntax.
+
+## [2026-12-01] fix | P1: v6 module type metadata retained and exposed on import
+- `ATSigModule` gained `main_type_index` and `main_name` fields to retain
+  v6 header values previously discarded by `ATSigReader::read()`.
+- `ObjectImporter` v6 branch now follows `main_type_index` → FUNC type → return
+  type → CLASS type, and exposes each CLASS field as a `BinSigDecl` (named
+  `<modName>_<fieldName>`, e.g. `io_println`) with proper function signature.
+- Removed leftover `DEBUG READER` stderr output from `sig_handler.cpp`.
+- All 14 tests pass via `make test`; `io_test.at` end-to-end works.

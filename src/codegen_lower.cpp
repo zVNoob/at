@@ -1050,9 +1050,10 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                                     mainSym, module_.get());
                 }
 
-                // Store ptrtoint(@<modname>_main, i64) into the variable's alloca
-                llvm::Value* mainInt = builder_.CreatePtrToInt(mainFn, builder_.getInt64Ty(), "mainptr");
-                builder_.CreateStore(mainInt, alloca);
+                // Call <modname>_main() to get the module object pointer,
+                // store into the variable's alloca.
+                llvm::Value* callResult = builder_.CreateCall(mainFn, {}, "main_call");
+                builder_.CreateStore(callResult, alloca);
 
                 // Register module for dot-member access
                 importedModules_[varName] = modName;

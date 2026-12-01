@@ -57,6 +57,11 @@ typedef struct {
 } io_module_t;
 ```
 
+When importing via `io : 'std_modules/io/io.o';`, codegen now calls `io_main()`
+and stores its return value (the module object pointer) into the `io` variable,
+rather than storing the address of `io_main` itself. This makes `io` hold the
+module object, as expected by the Lua-style module table pattern and `.$` syntax.
+
 ## Member Access
 
 `.at` code uses dot notation to access module functions:
@@ -69,6 +74,9 @@ io.stdout.flush();
 
 The codegen resolves `io.println(...)` to external symbol `io_println`,
 `io.stdout.write(...)` to `io_stdout_write`, etc.
+
+The `.$` syntax desugars `io.$println("hello")` to `io.println(io, "hello")`,
+passing the module object as `self`.
 
 ## Rules
 

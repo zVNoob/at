@@ -1,16 +1,15 @@
 ---
 title: io_module
-tags: [stdlib, io, modname-main, lua-style]
+tags: [stdlib, io, modname-main, lua-style, v6]
 sourceRefs: [std_modules/io/io.cpp, std_modules/io/io.h]
-lastReviewed: 2026-11-30
+lastReviewed: 2026-12-01
 ---
 
 # io Module (`std_modules/io/io.cpp`)
 
 Standard I/O module for the `at` language. Follows Lua-style module pattern:
 `io_main()` returns a pointer to an `io_module_t` struct containing function
-pointers. Individual functions are not exported as separate `.at.sigs`
-declarations — only `io_main` is exported.
+pointers.
 
 ## Exported Symbols
 
@@ -24,19 +23,24 @@ declarations — only `io_main` is exported.
 
 ```c
 typedef struct {
-    void (*println)(const char* s);
-    void (*stdout_write)(const char* s);
-    void (*stdout_flush)();
+    void (*println)(void* self, const char* s);
+    void (*stdout_write)(void* self, const char* s);
+    void (*stdout_flush)(void* self);
 } io_module_t;
 ```
 
-## `.at.sigs` Section
+## `.at.sigs` Section (v6)
 
 Contains only one FUNC decl:
-- `io_main` — `func() -> int`, PUBLIC
+- `io_main` — `func() -> io_module`, PUBLIC
+
+The v6 header's `main_type_off` points to the `io_main` FUNC type, whose
+return type is the `io_module` CLASS type with fields `println`, `stdout_write`,
+`stdout_flush`. The ObjectImporter uses this metadata to expose each field as a
+`BinSigDecl` (e.g. `io_println`) with proper signature.
 
 Individual functions (`io_println`, `io_stdout_write`, `io_stdout_flush`) are
-still present as ELF symbols for direct calls but are not declared in `.at.sigs`.
+still present as ELF symbols for direct calls.
 
 ## Usage in `.at` Code
 
@@ -51,4 +55,4 @@ io.println("Done");
 ## See Also
 
 - [[concepts/modname_main]]
-- [[concepts/atsigs_v5]]
+- [[concepts/atsigs_v6]]
