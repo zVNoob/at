@@ -352,6 +352,9 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
         }
 
         // Register function/meta decls from sigs_
+        std::string mainSym = cfg_.moduleName + "_main";
+        uint32_t mainTypeIdx = 0;
+        bool mainFound = false;
         for (const auto& d : sigs_) {
             if (d.kind == BinSigDecl::Fn) {
                 // Build function type
@@ -367,6 +370,12 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
 
                 // Add decl
                 writer.add_decl(d.name, ATSigFlag::PUBLIC, funcTypeIdx);
+
+                // Capture entry-point type index for v6 header metadata
+                if (d.name == mainSym) {
+                    mainTypeIdx = funcTypeIdx;
+                    mainFound = true;
+                }
             } else if (d.kind == BinSigDecl::Meta) {
                 // Template declaration: create TEMPLATE_PLACEHOLDER for each
                 // template param, then a FUNC type for the function signature,
@@ -429,8 +438,16 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
             }
         }
 
-        // Emit the .at.sigs section
-        std::vector<uint8_t> bytes = writer.finalize();
+        // If <modname>_main was not in sigs_, register a default func() -> int
+        // type for it so the v6 header has correct entry-point metadata.
+        if (!mainFound) {
+            uint32_t intIdx = writer.addPrimType("", ATSigTag::PRIM_INT);
+            mainTypeIdx = writer.addFuncType(mainSym, intIdx, {});
+        }
+
+        // Emit the .at.sigs section with explicit entry-point metadata.
+        // main_name = <modname>_main, main_type_index = its FUNC type index.
+        std::vector<uint8_t> bytes = writer.finalize(mainSym, mainTypeIdx);
         if (!bytes.empty()) {
             auto* init = llvm::ConstantDataArray::get(context_, llvm::ArrayRef<uint8_t>(bytes));
             auto* gv = new llvm::GlobalVariable(*module_, init->getType(), true,

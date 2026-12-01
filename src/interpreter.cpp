@@ -844,8 +844,10 @@ Value Interpreter::run(const AstPtr& root) {
         size_t dot = modName.find_last_of('.');
         if (dot != std::string::npos) modName = modName.substr(0, dot);
 
-        // Lower module to IR (isMainModule = false)
-        auto modResult = lower_->lower(moduleAst, modSem, false);
+        // Lower module to IR (isMainModule = false).
+        // Pass <modname>_main explicitly as initFuncName so the entry-point
+        // symbol matches what the main module expects to call.
+        auto modResult = lower_->lower(moduleAst, modSem, false, {}, modName + "_main");
         if (!modResult) {
             std::cerr << "import: JIT lowering failed for '" << path << "'\n";
             continue;

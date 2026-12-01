@@ -533,8 +533,11 @@ void ATSigWriter::patch_types() {
     }
 }
 
-std::vector<uint8_t> ATSigWriter::finalize() {
-    std::string main_name = decl_names_.empty() ? "" : decl_names_[0];
+std::vector<uint8_t> ATSigWriter::finalize(std::string_view main_name_arg,
+                                           uint32_t main_type_index_arg) {
+    std::string main_name = main_name_arg.empty()
+        ? (decl_names_.empty() ? std::string() : decl_names_[0])
+        : std::string(main_name_arg);
     // v6 header size: magic(4) + version(2) + decl_length(4) + main_type_off(4) + main_name_len(2) + main_name(N)
     size_t header_size = 4 + 2 + 4 + 4 + 2 + main_name.size();
 
@@ -542,7 +545,10 @@ std::vector<uint8_t> ATSigWriter::finalize() {
     patch_decl();
     patch_types();
 
-    uint32_t main_type_off = type_entry_offsets_.empty() ? 0 : type_entry_offsets_[0];
+    uint32_t main_type_off = main_type_index_arg;
+    if (main_type_off == 0 && !type_entry_offsets_.empty()) {
+        main_type_off = type_entry_offsets_[0];
+    }
 
     // Build header: [magic:4B][version:2B][decl_length:4B][main_type_off:4B][main_name_len:2B][main_name_literal:N]
     std::vector<uint8_t> header;

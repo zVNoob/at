@@ -196,7 +196,10 @@ public:
                                          std::span<const uint32_t> tmplTypeIdxs);
 
     // Patch offsets and assemble [ATSigHeader][decl_data][type_data].
-    std::vector<uint8_t> finalize();
+    // main_name and main_type_index are the v6 header entry-point metadata;
+    // if empty/zero, they fall back to the first registered decl/type (old behavior).
+    std::vector<uint8_t> finalize(std::string_view main_name = "",
+                                  uint32_t main_type_index = 0);
 
 private:
     std::vector<std::string> names_;
