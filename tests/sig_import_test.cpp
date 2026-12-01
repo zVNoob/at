@@ -82,7 +82,7 @@ int main() {
     // Class/alias decls have no ELF symbol but are imported from .at.sigs.
     assert(imp.lookupLocal("P") && imp.lookupLocal("N") && imp.lookupLocal("S"));
 
-    for (const auto& d : imp.signatures()) std::cout << "  " << at::binDeclToString(d) << "\n";
+    for (const auto& d : imp.signatures()) std::cout << "  " << d.name << " (" << (int)d.kind << ")\n";
 
     auto imports = imp.allSymbols();
 

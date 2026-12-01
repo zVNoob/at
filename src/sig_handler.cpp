@@ -52,14 +52,14 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                   << std::dec << "\n";
         return false;
     }
-    if (version != 6) {
+    if (version != 1) {
         std::cerr << "sig_handler: unsupported version " << version << "\n";
         return false;
     }
 
     out.version = version;
 
-    // v6 header: [magic:4B][version:2B][decl_length:4B][main_type_off:4B][main_name_len:2B][main_name:N]
+    // v1 header: [magic:4B][version:2B][decl_length:4B][main_type_off:4B][main_name_len:2B][main_name:N]
     uint32_t decl_length = read_u32(p);
     p += 4;
     uint32_t main_type_off = read_u32(p);
@@ -538,7 +538,7 @@ std::vector<uint8_t> ATSigWriter::finalize(std::string_view main_name_arg,
     std::string main_name = main_name_arg.empty()
         ? (decl_names_.empty() ? std::string() : decl_names_[0])
         : std::string(main_name_arg);
-    // v6 header size: magic(4) + version(2) + decl_length(4) + main_type_off(4) + main_name_len(2) + main_name(N)
+    // v1 header size: magic(4) + version(2) + decl_length(4) + main_type_off(4) + main_name_len(2) + main_name(N)
     size_t header_size = 4 + 2 + 4 + 4 + 2 + main_name.size();
 
     correct_offsets(header_size);
@@ -559,8 +559,8 @@ std::vector<uint8_t> ATSigWriter::finalize(std::string_view main_name_arg,
     size_t hpos = 0;
     // magic (ATSIG_MAGIC = 0x47535441u, little-endian: 0x41 0x54 0x53 0x47)
     header[hpos++] = 0x41; header[hpos++] = 0x54; header[hpos++] = 0x53; header[hpos++] = 0x47;
-    // version = 6
-    header[hpos++] = 6; header[hpos++] = 0;
+    // version = 1
+    header[hpos++] = 1; header[hpos++] = 0;
     // decl_length
     uint32_t decl_length = static_cast<uint32_t>(decl_data_.size());
     header[hpos++] = decl_length & 0xFF; header[hpos++] = (decl_length >> 8) & 0xFF;

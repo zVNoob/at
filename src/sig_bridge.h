@@ -1,6 +1,6 @@
 #pragma once
 
-#include "sig_binary.h"
+#include "sig_types.h"
 #include "symbols.h"
 #include "types.h"
 

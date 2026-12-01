@@ -92,7 +92,7 @@ using le_u32 = le_val<uint32_t>;
 
 // Little-endian "ATSG" magic header and signature format version.
 constexpr le_u32 ATSIG_MAGIC = 0x47535441u;
-constexpr le_u16 ATSIG_VERSION = 6u;
+constexpr le_u16 ATSIG_VERSION = 1u;
 
 // Section header preceding decl_data and type_data:
 // [magic: 4B] [version: 2B] [decl_length: 4B] [main_type_off: 4B]

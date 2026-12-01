@@ -1,4 +1,4 @@
-// Round-trip test for v6 .at.sigs entry-point metadata.
+// Round-trip test for v1 .at.sigs entry-point metadata.
 // The entry-point function type is deliberately NOT type index zero,
 // verifying that main_type_off is correctly written as an absolute byte
 // offset (not a type-table index) and that the reader maps it back.
@@ -43,7 +43,7 @@ int main() {
     assert(at::ATSigReader::read(blob, module));
 
     // Verify version
-    assert(module.version == 6);
+    assert(module.version == 1);
 
     // Verify main_name
     assert(module.main_name == "io_main");
@@ -63,6 +63,6 @@ int main() {
     assert(retType != nullptr);
     assert(retType->tag == ATSigTag::PRIM_INT);
 
-    std::cout << "sig_v6_roundtrip_test: PASS\n";
+    std::cout << "sig_v1_roundtrip_test: PASS\n";
     return 0;
 }

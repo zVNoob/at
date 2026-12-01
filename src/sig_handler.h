@@ -73,9 +73,9 @@ struct ATSigDeclEntry {
 struct ATSigModule {
     uint16_t version = 0;
     // Type index into type_table of the module entry point's FUNC type
-    // (parsed from v6 header main_type_off, remapped to type-table index).
+    // (parsed from v1 header main_type_off, remapped to type-table index).
     uint32_t main_type_index = 0;
-    // Entry point name parsed from v6 header main_name.
+    // Entry point name parsed from v1 header main_name.
     std::string main_name;
     std::vector<ATSigTypeEntry> type_table;
     std::vector<ATSigDeclEntry> decl_table;
@@ -87,7 +87,7 @@ struct ATSigModule {
     const ATSigTypeEntry* getType(uint32_t index) const;
 };
 
-// Reader for the new packed .at.sigs binary format (version 5).
+// Reader for the new packed .at.sigs binary format (version 1).
 // Layout: [ATSigHeader][decl_data][type_data]
 class ATSigReader {
 public:
@@ -96,7 +96,7 @@ public:
     static bool read(const std::vector<uint8_t>& data, ATSigModule& out);
 };
 
-// Writer for the new packed .at.sigs binary format (version 5).
+// Writer for the new packed .at.sigs binary format (version 1).
 // Builds the blob at runtime (unlike emit_atsig_section which is consteval).
 class ATSigWriter {
 public:
@@ -196,7 +196,7 @@ public:
                                          std::span<const uint32_t> tmplTypeIdxs);
 
     // Patch offsets and assemble [ATSigHeader][decl_data][type_data].
-    // main_name and main_type_index are the v6 header entry-point metadata;
+    // main_name and main_type_index are the v1 header entry-point metadata;
     // if empty/zero, they fall back to the first registered decl/type (old behavior).
     std::vector<uint8_t> finalize(std::string_view main_name = "",
                                   uint32_t main_type_index = 0);

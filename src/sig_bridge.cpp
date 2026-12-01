@@ -152,7 +152,7 @@ SymbolPtr binSigDeclToSymbol(const BinSigDecl& d) {
             auto ft = std::static_pointer_cast<FunctionType>(makeFunction(std::move(params), binSigToType(d.returnType)));
             ft->paramNames = std::move(names);
             ft->templateParams = (int)d.templateParams.size();
-            // v5 format doesn't store template param names — synthesize from index
+            // v1 format doesn't store template param names — synthesize from index
             std::vector<std::string> tmplNames = d.templateParams;
             if (tmplNames.empty()) {
                 for (int i = 0; i < ft->templateParams; ++i)

@@ -291,7 +291,7 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
 
     if (savedBB) builder_.SetInsertPoint(savedBB);
 
-    // Emit .at.sigs section using ATSigWriter (new packed format v6)
+    // Emit .at.sigs section using ATSigWriter (new packed format v1)
     {
         ATSigWriter writer;
 
@@ -402,7 +402,7 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                 // Add decl
                 writer.add_decl(d.name, ATSigFlag::PUBLIC, funcTypeIdx);
 
-                // Capture entry-point type index for v6 header metadata
+                // Capture entry-point type index for v1 header metadata
                 if (d.name == mainSym) {
                     mainTypeIdx = funcTypeIdx;
                     mainFound = true;
@@ -470,7 +470,7 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
         }
 
         // If <modname>_main was not in sigs_, register a default func() -> int
-        // type for it so the v6 header has correct entry-point metadata.
+        // type for it so the v1 header has correct entry-point metadata.
         if (!mainFound) {
             uint32_t intIdx = writer.addPrimType("", ATSigTag::PRIM_INT);
             mainTypeIdx = writer.addFuncType(mainSym, intIdx, {});

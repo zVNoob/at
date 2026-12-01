@@ -64,7 +64,7 @@
 // 5. SIGNATURES (.at.sigs)
 //    Modules should embed a `.at.sigs` ELF section (binary ATSG format) so the
 //    compiler can read type signatures for cross-module type checking.
-//    Use BinSigWriter (src/sig_binary.h) to generate the section, or a
+//    Use ATSigWriter (src/sig_handler.h) to generate the section, or a
 //    generator tool (see tools/gen_sig.py if available).
 // =============================================================================
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "elf_reader.h"
-#include "sig_binary.h"
+#include "sig_types.h"
 #include "symbols.h"
 
 #include <memory>

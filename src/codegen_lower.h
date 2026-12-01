@@ -3,7 +3,7 @@
 #include "ast.h"
 #include "rtti.h"
 #include "semantic.h"
-#include "sig_binary.h"
+#include "sig_types.h"
 
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>

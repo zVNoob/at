@@ -185,7 +185,7 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
     importedObjs_.clear();
     sigs_.clear();
 
-    // Decode .at.sigs: binary "ATSG" format (v4 TLV or v5 packed),
+    // Decode .at.sigs: binary "ATSG" format (v1 packed),
     // or legacy one-line-per-function text.
     std::vector<uint8_t> raw = reader_.sectionData(".at.sigs");
     bool sigsParsed = false;
@@ -195,8 +195,8 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
         uint16_t version = static_cast<uint16_t>(raw[4]) |
                            (static_cast<uint16_t>(raw[5]) << 8);
 
-        if (version == 6) {
-            // v6 packed format (ATSigRegistry / emit_atsig_section).
+        if (version == 1) {
+            // v1 packed format (ATSigRegistry / emit_atsig_section / sig_handler).
             // Header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name:N]
             // Decl data is empty (ATSigRegistry produces no decl entries);
             // all function info comes from ELF symbols.
@@ -205,7 +205,7 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
                 for (const auto& decl : module.decl_table) {
                     sigs_.push_back(atsigDeclToBinSigDecl(decl, module));
                 }
-                // Use v6 header metadata to expose the module object's CLASS
+                // Use v1 header metadata to expose the module object's CLASS
                 // fields as imported symbols. main_type_off → FUNC type → return type → CLASS type.
                 if (module.main_type_index < module.type_table.size()) {
                     const ATSigTypeEntry* mainType = module.getType(module.main_type_index);
@@ -250,29 +250,7 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
                 }
                 sigsParsed = true;
             } else {
-                std::cerr << "ObjectImporter: malformed v6 .at.sigs in "
-                          << path << "\n";
-            }
-        } else if (version == 5) {
-            // New packed format (at_sigs.h / sig_handler).
-            ATSigModule module;
-            if (ATSigReader::read(raw, module)) {
-                for (const auto& decl : module.decl_table) {
-                    sigs_.push_back(atsigDeclToBinSigDecl(decl, module));
-                }
-                sigsParsed = true;
-            } else {
-                std::cerr << "ObjectImporter: malformed v5 .at.sigs in "
-                          << path << "\n";
-            }
-        } else if (version == 4) {
-            // Old TLV format (sig_binary).
-            BinSigReader br;
-            if (br.read(raw)) {
-                sigs_ = br.decls();
-                sigsParsed = true;
-            } else {
-                std::cerr << "ObjectImporter: malformed v4 .at.sigs in "
+                std::cerr << "ObjectImporter: malformed v1 .at.sigs in "
                           << path << "\n";
             }
         } else {
