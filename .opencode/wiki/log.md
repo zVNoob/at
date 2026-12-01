@@ -58,4 +58,22 @@ Previously the default empty string was used, so the entry-point
 function was named `""` and did not match what the main module expects
 to call (`<modname>_main`).
 
+## [2026-12-01] fix | P1: ThreadSafeModule uses interpreter's LLVM context
+`Interpreter` created `ThreadSafeModule` with a fresh
+`std::make_unique<llvm::LLVMContext>()` instead of its own
+`jitContext_`. Since `CodeGenLower` builds modules using `jitContext_`,
+the module's context and `ThreadSafeModule`'s context didn't match — a
+lifetime/ownership problem.
+
+Fix:
+- Changed `jitContext_` from `unique_ptr<LLVMContext>` to
+  `unique_ptr<orc::ThreadSafeContext>`, wrapping a single
+  `LLVMContext` shared between `CodeGenLower` and all
+  `ThreadSafeModule` wrappers.
+- `CodeGenLower` now receives `*jitContext_->getContext()`.
+- All three `ThreadSafeModule` creation sites (`jitModule`, `run()`
+  import loop, `run()` main module) now use `*jitContext_` instead of
+  creating a new context.
+
+
 
