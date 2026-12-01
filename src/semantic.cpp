@@ -543,7 +543,30 @@ void SemanticAnalyzer::collect(const AstPtr& node, SymbolTable* scope) {
         sym->visibility = parseVisibility(node->children[1]);
         sym->isConst = (!node->children[1]->children.empty() && node->children[1]->children[0]->text.rfind("!", 0) == 0);
         sym->span = first->span;
-        if (node->children.size() >= 3 && node->children[2] && node->children[2]->kind == "type") {
+
+        // IDENTIFIER : import 'file.o' -- import module object
+        if (node->children.size() >= 3 && node->children[2] &&
+            node->children[2]->kind == "expr" &&
+            node->children[2]->children.size() == 1 &&
+            node->children[2]->children[0] &&
+            node->children[2]->children[0]->kind == "IMPORT") {
+            std::string path = node->children[2]->children[0]->text;
+            if (path.size() >= 2 && (path.front() == '"' || path.front() == '\'')) {
+                path = path.substr(1, path.size() - 2);
+            }
+            if (!path.empty() && (path.rfind(".o") == path.size() - 2 || path.rfind(".so") == path.size() - 3)) {
+                importModule(path, scope);
+                // Derive module name from path
+                size_t slash = path.find_last_of("/\\");
+                std::string modName = (slash != std::string::npos) ? path.substr(slash + 1) : path;
+                size_t dot = modName.find_last_of('.');
+                if (dot != std::string::npos) modName = modName.substr(0, dot);
+                // Look up the imported sigs module to get the module type
+                if (importedSigModules_.find(modName) != importedSigModules_.end()) {
+                    sym->type = makePrimitive(PrimitiveType::Kind::Unknown, "module");
+                }
+            }
+        } else if (node->children.size() >= 3 && node->children[2] && node->children[2]->kind == "type") {
             sym->type = resolveType(node->children[2], scope);
         }
         if (!scope->insert(sym)) {
@@ -915,6 +938,50 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
     if (!node) return nullptr;
     if (node->kind == "expr" && node->children.size() == 1) {
         return checkExpr(node->children[0], scope);
+    }
+    // Desugar method call with self: expr .$ IDENTIFIER '(' expr_list ')'
+    // into: expr '.' IDENTIFIER '(' base expr_list ')'
+    // i.e. io.$println("hello") becomes io.println(io, "hello")
+    {
+        bool hasDotSelf = false;
+        for (const auto& c : node->children) {
+            if (c && c->text == ".$") { hasDotSelf = true; break; }
+        }
+        if (hasDotSelf &&
+            node->children.size() >= 6 &&
+            node->children[0] &&
+            (node->children[0]->kind == "expr" || node->children[0]->kind == "IDENTIFIER") &&
+            node->children[2] && node->children[2]->kind == "IDENTIFIER" &&
+            node->children[4] && node->children[4]->kind == "expr_list") {
+            AstPtr baseNode = node->children[0];
+            AstPtr methodName = node->children[2];
+            AstPtr argsNode = node->children[4];
+
+            // Build: base '.' methodName
+            AstPtr dotExpr = at::makeNode("expr", "", node->span);
+            dotExpr->children.push_back(baseNode);
+            dotExpr->children.push_back(at::makeNode("CHAR(46)", ".", node->span));
+            dotExpr->children.push_back(methodName);
+
+            // Build: '(' base args ')'
+            AstPtr callExpr = at::makeNode("expr", "", node->span);
+            callExpr->children.push_back(dotExpr);
+            callExpr->children.push_back(at::makeNode("CHAR(40)", "(", node->span));
+
+            // Build arg list: base (self), then user args
+            AstPtr exprList = at::makeNode("expr_list", "", node->span);
+            exprList->children.push_back(baseNode);  // self as first arg
+            if (argsNode) {
+                for (const auto& a : argsNode->children) {
+                    exprList->children.push_back(a);
+                }
+            }
+            callExpr->children.push_back(exprList);
+            callExpr->children.push_back(at::makeNode("CHAR(41)", ")", node->span));
+
+            // Recursively check the desugared node (normal . + call)
+            return checkExpr(callExpr, scope);
+        }
     }
     if (node->kind == "INTEGER") {
         auto t = makePrimitive(PrimitiveType::Kind::Int, "int");

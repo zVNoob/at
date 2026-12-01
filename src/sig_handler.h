@@ -41,6 +41,7 @@ struct ATSigTypeEntry {
     uint32_t field_count = 0;
     struct Field {
         uint32_t type_index;
+        uint32_t field_offset;  // byte offset in module object struct (for direct field access)
         ATSigFlag flags;
         std::string name;
     };
@@ -134,7 +135,7 @@ public:
             }
         }
         decl_names_.push_back(std::string(name_str));
-        auto blob = type_to_bytes(ATSigDecl<N - 1>{type_idx, flag, name});
+        auto blob = type_to_bytes(ATSigDeclEntry{type_idx, flag, std::string(name)});
         for (uint32_t i = 0; i < blob.size(); ++i) {
             decl_data_.push_back(blob[i]);
         }

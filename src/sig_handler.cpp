@@ -33,7 +33,7 @@ const ATSigTypeEntry* ATSigModule::getType(uint32_t index) const {
 bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     out = ATSigModule{};
 
-    if (data.size() < sizeof(ATSigHeader)) {
+    if (data.size() < sizeof(ATSigHeader<0>)) {
         std::cerr << "sig_handler: data too small for header\n";
         return false;
     }
@@ -46,52 +46,35 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     p += 4;
     uint16_t version = read_u16(p);
     p += 2;
-    uint32_t decl_length = read_u32(p);
-    p += 4;
 
     if (magic != 0x47535441u) {
         std::cerr << "sig_handler: bad magic 0x" << std::hex << magic
                   << std::dec << "\n";
         return false;
     }
-    if (version != 5) {
+    if (version != 6) {
         std::cerr << "sig_handler: unsupported version " << version << "\n";
         return false;
     }
 
     out.version = version;
 
-    // --- Parse decl_data ---
-    if (static_cast<size_t>(decl_length) >
-        static_cast<size_t>(end - p)) {
-        std::cerr << "sig_handler: decl_data truncated\n";
-        return false;
-    }
+    // v6 header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name:N]
+    uint32_t main_type_off = read_u32(p);
+    p += 4;
+    uint16_t main_name_len = read_u16(p);
+    p += 2;
+    std::string main_name(reinterpret_cast<const char*>(p), main_name_len);
+    p += main_name_len;
 
-    const uint8_t* decl_start = p;
-    const uint8_t* decl_end = p + decl_length;
+    size_t header_size = p - data.data();
 
-    while (p < decl_end) {
-        // Minimum entry: type_off(4) + flags(1) + name_len(2) = 7 bytes
-        if (p + 7 > decl_end) break;
+    // v6 decl_data is empty (ATSigRegistry does not produce decl entries;
+    // ATSigWriter-produced sections are only embedded in executables, never imported)
+    size_t decl_length = 0;
 
-        uint32_t type_off = read_u32(p);
-        p += 4;
-        ATSigFlag flags = static_cast<ATSigFlag>(read_u8(p));
-        p += 1;
-        // Format matches ATSigRegistry::add_decl():
-        //   [type_off:4B][flags:1B][name_len:2B][name:N]
-        uint16_t name_len = read_u16(p);
-        p += 2;
-
-        if (p + name_len > decl_end) break;
-        std::string name(reinterpret_cast<const char*>(p), name_len);
-        p += name_len;
-
-        out.decl_table.push_back({type_off, flags, name});
-    }
-
-    p = decl_end;
+    (void)main_type_off;   // reserved for future use
+    (void)main_name;       // reserved for future use
 
     // --- Parse type_data ---
     const uint8_t* type_start = p;
@@ -99,15 +82,13 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
     // Map from absolute byte offset in final blob → type index.
     // This is used to remap patched absolute offsets back to type indices.
-    // type_entry_offsets[i] = position_in_type_data[i] + sizeof(ATSigHeader) +
-    //                         decl_length
     std::map<uint32_t, uint32_t> absOffsetToTypeIndex;
 
     size_t typeDataCursor = 0;
     while (p < type_end) {
         uint32_t typeIndex = static_cast<uint32_t>(out.type_table.size());
         uint32_t absOffset =
-            sizeof(ATSigHeader) + decl_length +
+            static_cast<uint32_t>(header_size) +
             static_cast<uint32_t>(typeDataCursor);
         absOffsetToTypeIndex[absOffset] = typeIndex;
 
@@ -202,16 +183,20 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                 typeDataCursor += 4;
                 entry.field_count = field_count;
                 for (uint32_t i = 0; i < field_count; ++i) {
-                    // ATSigTypeMember: [type_off:4B][flags:1B][name_len:2B][name:N]
-                    if (p + 7 > type_end) {
+                    // ATSigTypeMember: [type_off:4B][field_off:4B][flags:1B][name_len:2B][name:N]
+                    if (p + 11 > type_end) {
                         std::cerr << "sig_handler: truncated CLASS field\n";
                         return false;
                     }
                     uint32_t field_type_abs = read_u32(p);
                     p += 4;
                     typeDataCursor += 4;
+                    uint32_t field_off = read_u32(p);
+                    p += 4;
+                    typeDataCursor += 4;
                     ATSigTypeEntry::Field f;
                     f.type_index = field_type_abs; // temporary
+                    f.field_offset = field_off;
                     f.flags = static_cast<ATSigFlag>(read_u8(p));
                     p += 1;
                     typeDataCursor += 1;
@@ -402,7 +387,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
 void ATSigWriter::correct_offsets() {
     for (uint32_t i = 0; i < type_entry_offsets_.size(); ++i) {
-        type_entry_offsets_[i] += static_cast<uint32_t>(sizeof(ATSigHeader) + decl_data_.size());
+        type_entry_offsets_[i] += static_cast<uint32_t>(sizeof(ATSigHeader<0>) + decl_data_.size());
     }
 }
 
@@ -516,13 +501,24 @@ std::vector<uint8_t> ATSigWriter::finalize() {
     patch_decl();
     patch_types();
 
-    // Build header
-    std::vector<uint8_t> header(sizeof(ATSigHeader));
-    ATSigHeader hdr{};
-    hdr.magic = 0x47535441u; // ATSIG_MAGIC
-    hdr.version = 5u;        // ATSIG_VERSION
-    hdr.decl_length = static_cast<uint32_t>(decl_data_.size());
-    memcpy(header.data(), &hdr, sizeof(hdr));
+    std::string main_name = decl_names_.empty() ? "" : decl_names_[0];
+    uint32_t main_type_off = type_entry_offsets_.empty() ? 0 : type_entry_offsets_[0];
+
+    // Build header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name_literal:N]
+    std::vector<uint8_t> header;
+    header.resize(4 + 2 + 4 + 2 + main_name.size());
+    size_t hpos = 0;
+    // magic
+    header[hpos++] = 0x41; header[hpos++] = 0x53; header[hpos++] = 0x54; header[hpos++] = 0x47;
+    // version = 6
+    header[hpos++] = 6; header[hpos++] = 0;
+    // main_type_off
+    header[hpos++] = main_type_off & 0xFF; header[hpos++] = (main_type_off >> 8) & 0xFF;
+    header[hpos++] = (main_type_off >> 16) & 0xFF; header[hpos++] = (main_type_off >> 24) & 0xFF;
+    // main_name_len
+    header[hpos++] = main_name.size() & 0xFF; header[hpos++] = (main_name.size() >> 8) & 0xFF;
+    // main_name_literal
+    memcpy(header.data() + hpos, main_name.data(), main_name.size());
 
     std::vector<uint8_t> out;
     out.reserve(header.size() + decl_data_.size() + type_data_.size());

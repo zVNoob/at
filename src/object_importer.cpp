@@ -195,7 +195,22 @@ size_t ObjectImporter::importObjectFile(const std::string& path) {
         uint16_t version = static_cast<uint16_t>(raw[4]) |
                            (static_cast<uint16_t>(raw[5]) << 8);
 
-        if (version == 5) {
+        if (version == 6) {
+            // v6 packed format (ATSigRegistry / emit_atsig_section).
+            // Header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name:N]
+            // Decl data is empty (ATSigRegistry produces no decl entries);
+            // all function info comes from ELF symbols.
+            ATSigModule module;
+            if (ATSigReader::read(raw, module)) {
+                for (const auto& decl : module.decl_table) {
+                    sigs_.push_back(atsigDeclToBinSigDecl(decl, module));
+                }
+                sigsParsed = true;
+            } else {
+                std::cerr << "ObjectImporter: malformed v6 .at.sigs in "
+                          << path << "\n";
+            }
+        } else if (version == 5) {
             // New packed format (at_sigs.h / sig_handler).
             ATSigModule module;
             if (ATSigReader::read(raw, module)) {
