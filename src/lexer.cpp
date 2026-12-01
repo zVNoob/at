@@ -42,6 +42,7 @@ int tokenForOperator(const std::string& op) {
         {"!:", Parser::token::CONST_PUB},
         {"!^:", Parser::token::CONST_PROT},
         {"!~:", Parser::token::CONST_PRIV},
+        {".$", Parser::token::DOT_SELF},
     };
     auto it = table.find(op);
     if (it != table.end()) return it->second;

@@ -30,7 +30,7 @@
 %left '+' '-'
 %left '*' '/' '%'
 %right UNARY
-%left '.'
+%left '.' ".$"
 
 %start start
 %%
@@ -63,6 +63,7 @@ expr: INTEGER // Literal
     | '(' expr ')'
     | expr '.' IDENTIFIER // Dot
     | expr '(' expr_list ')' // Call
+    | expr ".$" IDENTIFIER '(' expr_list ')' // Method call, same as call but pass self as 1st arg
     | expr '[' expr_list ']' // Index
     | '[' expr_list ']' // Array
     | IDENTIFIER "<{" expr_list "}>" // Construction

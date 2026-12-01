@@ -5,6 +5,9 @@
 %define api.parser.class {Parser}
 %define api.namespace {parser}
 
+%define parse.error detailed
+
+
 %locations
 
 %code provides { int yylex(parser::Parser::semantic_type*, parser::Parser::location_type*); }
@@ -42,6 +45,7 @@ namespace at { extern AstPtr g_parse_result; }
 %token <at::AstPtr> BREAK "$!"
 %token <at::AstPtr> SELF_FUNC "@$"
 %token <at::AstPtr> SELF_CLASS "#$"
+%token <at::AstPtr> DOT_SELF ".$"
 %token <at::AstPtr> PROT "^:"
 %token <at::AstPtr> PRIV "~:"
 %token <at::AstPtr> CONST_PUB "!:"
@@ -67,7 +71,7 @@ namespace at { extern AstPtr g_parse_result; }
 %left '+' '-'
 %left '*' '/' '%'
 %right UNARY
-%left '.'
+%left '.' ".$"
 
 %type <at::AstPtr> start scope stmt expr
 %type <at::AstPtr> func_arg_declare func_arg_declare_list expr_list
@@ -108,6 +112,7 @@ expr: INTEGER { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column});
     | expr "^^" expr { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
     | '(' expr ')' { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
     | expr '.' IDENTIFIER { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Dot
+    | expr ".$" IDENTIFIER '(' expr_list ')' { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); } // Method call with self (desugared in semantic)
     | expr '(' expr_list ')' { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); } // Call
     | expr '[' expr_list ']' { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); } // Index
     | '[' expr_list ']' { $$ = at::makeNode("expr", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Array

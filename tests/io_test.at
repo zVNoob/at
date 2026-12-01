@@ -1,5 +1,5 @@
 io : 'std_modules/io/io.o';
-io.println("Hello from io module!");
-io.stdout.write("Direct stdout write\n");
-io.stdout.flush();
-io.println("Done");
+io.$println("Hello from io module!");
+io.$stdout_write("Direct stdout write\n");
+io.$stdout_flush();
+io.$println("Done");

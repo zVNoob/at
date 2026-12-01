@@ -406,6 +406,7 @@ namespace parser {
       // "$!"
       // "@$"
       // "#$"
+      // ".$"
       // "^:"
       // "~:"
       // "!:"
@@ -536,16 +537,17 @@ namespace parser {
     BREAK = 279,                   // "$!"
     SELF_FUNC = 280,               // "@$"
     SELF_CLASS = 281,              // "#$"
-    PROT = 282,                    // "^:"
-    PRIV = 283,                    // "~:"
-    CONST_PUB = 284,               // "!:"
-    CONST_PROT = 285,              // "!^:"
-    CONST_PRIV = 286,              // "!~:"
-    ALIAS_PUBLIC = 287,            // ":="
-    ALIAS_PRIVATE = 288,           // "!:="
-    OVERLOAD = 289,                // "^="
-    TYPE_REDUCE = 290,             // TYPE_REDUCE
-    UNARY = 291                    // UNARY
+    DOT_SELF = 282,                // ".$"
+    PROT = 283,                    // "^:"
+    PRIV = 284,                    // "~:"
+    CONST_PUB = 285,               // "!:"
+    CONST_PROT = 286,              // "!^:"
+    CONST_PRIV = 287,              // "!~:"
+    ALIAS_PUBLIC = 288,            // ":="
+    ALIAS_PRIVATE = 289,           // "!:="
+    OVERLOAD = 290,                // "^="
+    TYPE_REDUCE = 291,             // TYPE_REDUCE
+    UNARY = 292                    // UNARY
       };
       /// Backward compatibility alias (Bison 3.6).
       typedef token_kind_type yytokentype;
@@ -562,7 +564,7 @@ namespace parser {
     {
       enum symbol_kind_type
       {
-        YYNTOKENS = 65, ///< Number of tokens.
+        YYNTOKENS = 66, ///< Number of tokens.
         S_YYEMPTY = -2,
         S_YYEOF = 0,                             // "end of file"
         S_YYerror = 1,                           // error
@@ -591,65 +593,66 @@ namespace parser {
         S_BREAK = 24,                            // "$!"
         S_SELF_FUNC = 25,                        // "@$"
         S_SELF_CLASS = 26,                       // "#$"
-        S_PROT = 27,                             // "^:"
-        S_PRIV = 28,                             // "~:"
-        S_CONST_PUB = 29,                        // "!:"
-        S_CONST_PROT = 30,                       // "!^:"
-        S_CONST_PRIV = 31,                       // "!~:"
-        S_ALIAS_PUBLIC = 32,                     // ":="
-        S_ALIAS_PRIVATE = 33,                    // "!:="
-        S_OVERLOAD = 34,                         // "^="
-        S_35_ = 35,                              // '+'
-        S_36_ = 36,                              // '-'
-        S_37_ = 37,                              // '*'
-        S_38_ = 38,                              // '/'
-        S_39_ = 39,                              // '%'
-        S_40_ = 40,                              // '^'
-        S_41_ = 41,                              // '|'
-        S_42_ = 42,                              // '&'
-        S_43_ = 43,                              // '<'
-        S_44_ = 44,                              // '>'
-        S_45_ = 45,                              // ':'
-        S_46_ = 46,                              // '='
-        S_47_ = 47,                              // '?'
-        S_48_ = 48,                              // '['
-        S_49_ = 49,                              // ']'
-        S_50_ = 50,                              // '('
-        S_51_ = 51,                              // ')'
-        S_52_ = 52,                              // '{'
-        S_53_ = 53,                              // '}'
-        S_54_ = 54,                              // '.'
-        S_55_ = 55,                              // '`'
-        S_56_ = 56,                              // '!'
-        S_57_ = 57,                              // '@'
-        S_58_ = 58,                              // '#'
-        S_59_ = 59,                              // '$'
-        S_60_ = 60,                              // '~'
-        S_61_ = 61,                              // ','
-        S_62_ = 62,                              // ';'
-        S_TYPE_REDUCE = 63,                      // TYPE_REDUCE
-        S_UNARY = 64,                            // UNARY
-        S_YYACCEPT = 65,                         // $accept
-        S_expr = 66,                             // expr
-        S_func_arg_declare = 67,                 // func_arg_declare
-        S_func_arg_declare_list = 68,            // func_arg_declare_list
-        S_expr_list = 69,                        // expr_list
-        S_type = 70,                             // type
-        S_base_type = 71,                        // base_type
-        S_complex_type = 72,                     // complex_type
-        S_type_list = 73,                        // type_list
-        S_class = 74,                            // class
-        S_template_arg_declare_list = 75,        // template_arg_declare_list
-        S_template_arg_list = 76,                // template_arg_list
-        S_anonymous_template = 77,               // anonymous_template
-        S_declare = 78,                          // declare
-        S_cast_stmt = 79,                        // cast_stmt
-        S_cast_stmt_list = 80,                   // cast_stmt_list
-        S_tuple = 81,                            // tuple
-        S_id_tuple_list = 82,                    // id_tuple_list
-        S_stmt = 83,                             // stmt
-        S_scope = 84,                            // scope
-        S_start = 85                             // start
+        S_DOT_SELF = 27,                         // ".$"
+        S_PROT = 28,                             // "^:"
+        S_PRIV = 29,                             // "~:"
+        S_CONST_PUB = 30,                        // "!:"
+        S_CONST_PROT = 31,                       // "!^:"
+        S_CONST_PRIV = 32,                       // "!~:"
+        S_ALIAS_PUBLIC = 33,                     // ":="
+        S_ALIAS_PRIVATE = 34,                    // "!:="
+        S_OVERLOAD = 35,                         // "^="
+        S_36_ = 36,                              // '+'
+        S_37_ = 37,                              // '-'
+        S_38_ = 38,                              // '*'
+        S_39_ = 39,                              // '/'
+        S_40_ = 40,                              // '%'
+        S_41_ = 41,                              // '^'
+        S_42_ = 42,                              // '|'
+        S_43_ = 43,                              // '&'
+        S_44_ = 44,                              // '<'
+        S_45_ = 45,                              // '>'
+        S_46_ = 46,                              // ':'
+        S_47_ = 47,                              // '='
+        S_48_ = 48,                              // '?'
+        S_49_ = 49,                              // '['
+        S_50_ = 50,                              // ']'
+        S_51_ = 51,                              // '('
+        S_52_ = 52,                              // ')'
+        S_53_ = 53,                              // '{'
+        S_54_ = 54,                              // '}'
+        S_55_ = 55,                              // '.'
+        S_56_ = 56,                              // '`'
+        S_57_ = 57,                              // '!'
+        S_58_ = 58,                              // '@'
+        S_59_ = 59,                              // '#'
+        S_60_ = 60,                              // '$'
+        S_61_ = 61,                              // '~'
+        S_62_ = 62,                              // ','
+        S_63_ = 63,                              // ';'
+        S_TYPE_REDUCE = 64,                      // TYPE_REDUCE
+        S_UNARY = 65,                            // UNARY
+        S_YYACCEPT = 66,                         // $accept
+        S_expr = 67,                             // expr
+        S_func_arg_declare = 68,                 // func_arg_declare
+        S_func_arg_declare_list = 69,            // func_arg_declare_list
+        S_expr_list = 70,                        // expr_list
+        S_type = 71,                             // type
+        S_base_type = 72,                        // base_type
+        S_complex_type = 73,                     // complex_type
+        S_type_list = 74,                        // type_list
+        S_class = 75,                            // class
+        S_template_arg_declare_list = 76,        // template_arg_declare_list
+        S_template_arg_list = 77,                // template_arg_list
+        S_anonymous_template = 78,               // anonymous_template
+        S_declare = 79,                          // declare
+        S_cast_stmt = 80,                        // cast_stmt
+        S_cast_stmt_list = 81,                   // cast_stmt_list
+        S_tuple = 82,                            // tuple
+        S_id_tuple_list = 83,                    // id_tuple_list
+        S_stmt = 84,                             // stmt
+        S_scope = 85,                            // scope
+        S_start = 86                             // start
       };
     };
 
@@ -710,6 +713,7 @@ namespace parser {
       case symbol_kind::S_BREAK: // "$!"
       case symbol_kind::S_SELF_FUNC: // "@$"
       case symbol_kind::S_SELF_CLASS: // "#$"
+      case symbol_kind::S_DOT_SELF: // ".$"
       case symbol_kind::S_PROT: // "^:"
       case symbol_kind::S_PRIV: // "~:"
       case symbol_kind::S_CONST_PUB: // "!:"
@@ -718,34 +722,34 @@ namespace parser {
       case symbol_kind::S_ALIAS_PUBLIC: // ":="
       case symbol_kind::S_ALIAS_PRIVATE: // "!:="
       case symbol_kind::S_OVERLOAD: // "^="
-      case symbol_kind::S_35_: // '+'
-      case symbol_kind::S_36_: // '-'
-      case symbol_kind::S_37_: // '*'
-      case symbol_kind::S_38_: // '/'
-      case symbol_kind::S_39_: // '%'
-      case symbol_kind::S_40_: // '^'
-      case symbol_kind::S_41_: // '|'
-      case symbol_kind::S_42_: // '&'
-      case symbol_kind::S_43_: // '<'
-      case symbol_kind::S_44_: // '>'
-      case symbol_kind::S_45_: // ':'
-      case symbol_kind::S_46_: // '='
-      case symbol_kind::S_47_: // '?'
-      case symbol_kind::S_48_: // '['
-      case symbol_kind::S_49_: // ']'
-      case symbol_kind::S_50_: // '('
-      case symbol_kind::S_51_: // ')'
-      case symbol_kind::S_52_: // '{'
-      case symbol_kind::S_53_: // '}'
-      case symbol_kind::S_54_: // '.'
-      case symbol_kind::S_55_: // '`'
-      case symbol_kind::S_56_: // '!'
-      case symbol_kind::S_57_: // '@'
-      case symbol_kind::S_58_: // '#'
-      case symbol_kind::S_59_: // '$'
-      case symbol_kind::S_60_: // '~'
-      case symbol_kind::S_61_: // ','
-      case symbol_kind::S_62_: // ';'
+      case symbol_kind::S_36_: // '+'
+      case symbol_kind::S_37_: // '-'
+      case symbol_kind::S_38_: // '*'
+      case symbol_kind::S_39_: // '/'
+      case symbol_kind::S_40_: // '%'
+      case symbol_kind::S_41_: // '^'
+      case symbol_kind::S_42_: // '|'
+      case symbol_kind::S_43_: // '&'
+      case symbol_kind::S_44_: // '<'
+      case symbol_kind::S_45_: // '>'
+      case symbol_kind::S_46_: // ':'
+      case symbol_kind::S_47_: // '='
+      case symbol_kind::S_48_: // '?'
+      case symbol_kind::S_49_: // '['
+      case symbol_kind::S_50_: // ']'
+      case symbol_kind::S_51_: // '('
+      case symbol_kind::S_52_: // ')'
+      case symbol_kind::S_53_: // '{'
+      case symbol_kind::S_54_: // '}'
+      case symbol_kind::S_55_: // '.'
+      case symbol_kind::S_56_: // '`'
+      case symbol_kind::S_57_: // '!'
+      case symbol_kind::S_58_: // '@'
+      case symbol_kind::S_59_: // '#'
+      case symbol_kind::S_60_: // '$'
+      case symbol_kind::S_61_: // '~'
+      case symbol_kind::S_62_: // ','
+      case symbol_kind::S_63_: // ';'
       case symbol_kind::S_expr: // expr
       case symbol_kind::S_func_arg_declare: // func_arg_declare
       case symbol_kind::S_func_arg_declare_list: // func_arg_declare_list
@@ -854,6 +858,7 @@ switch (yykind)
       case symbol_kind::S_BREAK: // "$!"
       case symbol_kind::S_SELF_FUNC: // "@$"
       case symbol_kind::S_SELF_CLASS: // "#$"
+      case symbol_kind::S_DOT_SELF: // ".$"
       case symbol_kind::S_PROT: // "^:"
       case symbol_kind::S_PRIV: // "~:"
       case symbol_kind::S_CONST_PUB: // "!:"
@@ -862,34 +867,34 @@ switch (yykind)
       case symbol_kind::S_ALIAS_PUBLIC: // ":="
       case symbol_kind::S_ALIAS_PRIVATE: // "!:="
       case symbol_kind::S_OVERLOAD: // "^="
-      case symbol_kind::S_35_: // '+'
-      case symbol_kind::S_36_: // '-'
-      case symbol_kind::S_37_: // '*'
-      case symbol_kind::S_38_: // '/'
-      case symbol_kind::S_39_: // '%'
-      case symbol_kind::S_40_: // '^'
-      case symbol_kind::S_41_: // '|'
-      case symbol_kind::S_42_: // '&'
-      case symbol_kind::S_43_: // '<'
-      case symbol_kind::S_44_: // '>'
-      case symbol_kind::S_45_: // ':'
-      case symbol_kind::S_46_: // '='
-      case symbol_kind::S_47_: // '?'
-      case symbol_kind::S_48_: // '['
-      case symbol_kind::S_49_: // ']'
-      case symbol_kind::S_50_: // '('
-      case symbol_kind::S_51_: // ')'
-      case symbol_kind::S_52_: // '{'
-      case symbol_kind::S_53_: // '}'
-      case symbol_kind::S_54_: // '.'
-      case symbol_kind::S_55_: // '`'
-      case symbol_kind::S_56_: // '!'
-      case symbol_kind::S_57_: // '@'
-      case symbol_kind::S_58_: // '#'
-      case symbol_kind::S_59_: // '$'
-      case symbol_kind::S_60_: // '~'
-      case symbol_kind::S_61_: // ','
-      case symbol_kind::S_62_: // ';'
+      case symbol_kind::S_36_: // '+'
+      case symbol_kind::S_37_: // '-'
+      case symbol_kind::S_38_: // '*'
+      case symbol_kind::S_39_: // '/'
+      case symbol_kind::S_40_: // '%'
+      case symbol_kind::S_41_: // '^'
+      case symbol_kind::S_42_: // '|'
+      case symbol_kind::S_43_: // '&'
+      case symbol_kind::S_44_: // '<'
+      case symbol_kind::S_45_: // '>'
+      case symbol_kind::S_46_: // ':'
+      case symbol_kind::S_47_: // '='
+      case symbol_kind::S_48_: // '?'
+      case symbol_kind::S_49_: // '['
+      case symbol_kind::S_50_: // ']'
+      case symbol_kind::S_51_: // '('
+      case symbol_kind::S_52_: // ')'
+      case symbol_kind::S_53_: // '{'
+      case symbol_kind::S_54_: // '}'
+      case symbol_kind::S_55_: // '.'
+      case symbol_kind::S_56_: // '`'
+      case symbol_kind::S_57_: // '!'
+      case symbol_kind::S_58_: // '@'
+      case symbol_kind::S_59_: // '#'
+      case symbol_kind::S_60_: // '$'
+      case symbol_kind::S_61_: // '~'
+      case symbol_kind::S_62_: // ','
+      case symbol_kind::S_63_: // ';'
       case symbol_kind::S_expr: // expr
       case symbol_kind::S_func_arg_declare: // func_arg_declare
       case symbol_kind::S_func_arg_declare_list: // func_arg_declare_list
@@ -1479,6 +1484,21 @@ switch (yykind)
 #if 201103L <= YY_CPLUSPLUS
       static
       symbol_type
+      make_DOT_SELF (at::AstPtr v, location_type l)
+      {
+        return symbol_type (token::DOT_SELF, std::move (v), std::move (l));
+      }
+#else
+      static
+      symbol_type
+      make_DOT_SELF (const at::AstPtr& v, const location_type& l)
+      {
+        return symbol_type (token::DOT_SELF, v, l);
+      }
+#endif
+#if 201103L <= YY_CPLUSPLUS
+      static
+      symbol_type
       make_PROT (at::AstPtr v, location_type l)
       {
         return symbol_type (token::PROT, std::move (v), std::move (l));
@@ -1930,7 +1950,7 @@ switch (yykind)
     /// Constants.
     enum
     {
-      yylast_ = 2039,     ///< Last index in yytable_.
+      yylast_ = 2111,     ///< Last index in yytable_.
       yynnts_ = 21,  ///< Number of nonterminal symbols.
       yyfinal_ = 44 ///< Termination state number.
     };
@@ -1942,14 +1962,14 @@ switch (yykind)
 
 #line 6 "src/syntax.ast.y"
 } // parser
-#line 1946 "src/generated/ast_parser.hpp"
+#line 1966 "src/generated/ast_parser.hpp"
 
 
 // "%code provides" blocks.
 #line 10 "src/syntax.ast.y"
  int yylex(parser::Parser::semantic_type*, parser::Parser::location_type*); 
 
-#line 1953 "src/generated/ast_parser.hpp"
+#line 1973 "src/generated/ast_parser.hpp"
 
 
 #endif // !YY_YY_SRC_GENERATED_AST_PARSER_HPP_INCLUDED
