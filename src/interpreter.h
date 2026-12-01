@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <llvm/IR/LLVMContext.h>
+#include <llvm/ExecutionEngine/Orc/ThreadSafeModule.h>
 
 namespace at {
 
@@ -113,7 +114,7 @@ private:
     std::map<std::string, Value> overloads_;
     std::string activeOverload_;
 
-    std::unique_ptr<llvm::LLVMContext> jitContext_;
+    std::unique_ptr<llvm::orc::ThreadSafeContext> jitContext_;
     std::unique_ptr<CodeGenLower> lower_;
     struct JitImpl;
     std::unique_ptr<JitImpl> jitImpl_;

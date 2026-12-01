@@ -80,8 +80,9 @@ struct Interpreter::JitImpl {
 Interpreter::Interpreter()
     : globals_(std::make_shared<Environment>())
     , current_(globals_)
-    , jitContext_(std::make_unique<llvm::LLVMContext>())
-    , lower_(std::make_unique<CodeGenLower>(*jitContext_, LowerConfig{
+    , jitContext_(std::make_unique<llvm::orc::ThreadSafeContext>(
+          std::make_unique<llvm::LLVMContext>()))
+    , lower_(std::make_unique<CodeGenLower>(*jitContext_->getContext(), LowerConfig{
         .moduleName = "at_interp_module",
     }))
 {
@@ -255,7 +256,7 @@ bool Interpreter::jitModule(const AstPtr& root, SemanticAnalyzer& sem,
     // Wrap in ThreadSafeModule and add to JIT
     auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
         std::move(result->module),
-        std::make_unique<llvm::LLVMContext>());
+        *jitContext_);
     if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
         std::cerr << "interpreter: failed to add module to JIT: " << llvm::toString(std::move(err)) << "\n";
         return false;
@@ -868,7 +869,7 @@ Value Interpreter::run(const AstPtr& root) {
         // Add module IR to JIT
         auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
             std::move(modResult->module),
-            std::make_unique<llvm::LLVMContext>());
+            *jitContext_);
         if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
             std::cerr << "import: failed to add module to JIT: " << llvm::toString(std::move(err)) << "\n";
             continue;
@@ -920,7 +921,7 @@ Value Interpreter::run(const AstPtr& root) {
 
     auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(
         std::move(result->module),
-        std::make_unique<llvm::LLVMContext>());
+        *jitContext_);
     if (auto err = jitImpl_->jit->addIRModule(std::move(*tsm))) {
         std::cerr << "interpreter: failed to add module to JIT: " << llvm::toString(std::move(err)) << "\n";
         return Value{};
