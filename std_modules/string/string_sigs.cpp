@@ -66,7 +66,7 @@ ATSIG_SECTION auto string_at_sigs_section = emit_atsig_section([]() {
     // string_main decl: FUNC() -> string_module
     auto string_main_t = reg.add_type(at_type_func(string_module_ty));
 
-    return reg.finalize("string_main", string_main_t);
+    return reg.finalize("string_main", string_main_t, 0);
 });
 
 // Module entry point: string_main

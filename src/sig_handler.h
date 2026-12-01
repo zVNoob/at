@@ -213,7 +213,7 @@ private:
         blob[offset + 2] = static_cast<uint8_t>((val >> 16) & 0xFF);
         blob[offset + 3] = static_cast<uint8_t>((val >> 24) & 0xFF);
     }
-    void correct_offsets();
+    void correct_offsets(size_t header_size);
     void patch_decl();
     void patch_types();
 };

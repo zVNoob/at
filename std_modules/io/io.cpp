@@ -151,5 +151,5 @@ ATSIG_SECTION auto atsig_section = emit_atsig_section([](){
 
   // io_main decl: FUNC() -> io_module
   auto io_main_t = reg.add_type(at_type_func(io_module));
-    return reg.finalize("io_main", io_main_t);
+    return reg.finalize("io_main", io_main_t, 0);
 });

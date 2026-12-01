@@ -77,7 +77,7 @@ ATSIG_SECTION auto math_at_sigs_section = emit_atsig_section([]() {
     // math_main decl: FUNC() -> math_module
     auto math_main_t = reg.add_type(at_type_func(math_module_ty));
 
-    return reg.finalize("math_main", math_main_t);
+    return reg.finalize("math_main", math_main_t, 0);
 });
 
 // Module entry point: math_main

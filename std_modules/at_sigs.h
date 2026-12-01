@@ -92,15 +92,38 @@ using le_u32 = le_val<uint32_t>;
 
 // Little-endian "ATSG" magic header and signature format version.
 constexpr le_u32 ATSIG_MAGIC = 0x47535441u;
-constexpr le_u16 ATSIG_VERSION = 5u;
+constexpr le_u16 ATSIG_VERSION = 6u;
 
 // Section header preceding decl_data and type_data:
-// [magic: 4B] [version: 2B] [decl_length: 4B]
+// [magic: 4B] [version: 2B] [decl_length: 4B] [main_type_off: 4B]
+// [main_name_len: 2B] [main_name_literal: N bytes].
+template<uint32_t N>
 struct __attribute__((packed, aligned(1))) ATSigHeader {
   le_u32 magic = ATSIG_MAGIC;
   le_u16 version = ATSIG_VERSION;
-  le_u32 decl_length;
+  le_u32 decl_length = 0;
+  le_u32 main_type_off;
+  le_u16 main_name_len = N;
+  uint8_t main_name_literal[N];
+  // Copies N characters from a null-terminated string literal of size N + 1.
+  constexpr ATSigHeader(const char (&name)[N + 1], uint32_t type_off,
+                        uint32_t decl_len) {
+    this->magic = ATSIG_MAGIC;
+    this->version = ATSIG_VERSION;
+    this->decl_length = static_cast<le_u32>(decl_len);
+    this->main_type_off = type_off;
+    this->main_name_len = static_cast<le_u16>(N);
+    for (uint32_t i = 0; i < N; ++i) {
+      this->main_name_literal[i] = static_cast<uint8_t>(name[i]);
+    }
+  }
 };
+
+// Deduction guide stripping the trailing null terminator from string literals.
+template <uint32_t M>
+ATSigHeader(const char (&)[M], uint32_t, uint32_t)
+    -> ATSigHeader<M - 1>;
+
 
 // Base type header containing only the entry tag.
 struct __attribute__((packed, aligned(1))) ATSigType {
@@ -165,13 +188,15 @@ constexpr ATSigFlag operator|(ATSigFlag a, ATSigFlag b) noexcept {
 template <uint32_t N>
 struct __attribute__((packed, aligned(1))) ATSigTypeMember {
   le_u32 type_off;
+  le_u32 field_off;
   ATSigFlag flags;
   le_u16 name_len = N;
   uint8_t name_literal[N];
 
   // Copies N characters from a null-terminated string literal of size N + 1.
-  constexpr ATSigTypeMember(uint32_t type_idx, ATSigFlag flags,
+  constexpr ATSigTypeMember(uint32_t field_offset, uint32_t type_idx, ATSigFlag flags,
                             const char (&name)[N + 1]) {
+    this->field_off = field_offset;
     this->type_off = type_idx;
     this->flags = flags;
     this->name_len = static_cast<le_u16>(N);
@@ -183,7 +208,7 @@ struct __attribute__((packed, aligned(1))) ATSigTypeMember {
 
 // Deduction guide stripping the trailing null terminator from string literals.
 template <uint32_t M>
-ATSigTypeMember(uint32_t, ATSigFlag, const char (&)[M])
+ATSigTypeMember(uint32_t, uint32_t, ATSigFlag, const char (&)[M])
     -> ATSigTypeMember<M - 1>;
 
 // Class type:
@@ -279,12 +304,14 @@ struct __attribute__((packed, aligned(1))) ATSigTypeTemplatePlaceholder {
   uint8_t constraint_bytes[ConstraintBytesTotal];
 };
 
-template <uint32_t M>
+template <uint32_t M, uint32_t N>
 struct __attribute__((packed, aligned(1))) ATSigTypeTemplate {
   ATSigTag tag = ATSigTag::TEMPLATE;
   le_u32 templated_type_off;
   le_u32 tmpl_param_count = M;
   le_u32 tmpl_param_off[M];
+  le_u16 name_len = N;
+  uint8_t name_literal[N];
 };
 
 template <uint32_t M>
@@ -295,41 +322,16 @@ struct __attribute__((packed, aligned(1))) ATSigTypeInstantiatedTemplate {
   le_u32 tmpl_type_off[M];
 };
 
-// Exported symbol declaration record placed in decl_data:
-// [type_off: 4B] [flags: 1B] [name_len: 2B] [name_literal: N bytes].
-template <uint32_t N> struct __attribute__((packed, aligned(1))) ATSigDecl {
-  le_u32 type_off;
-  ATSigFlag flags;
-  le_u16 name_len = N;
-  uint8_t name_literal[N];
 
-  constexpr ATSigDecl(uint32_t type_idx, ATSigFlag flags,
-                      const char (&name)[N + 1]) {
-    this->type_off = type_idx;
-    this->flags = flags;
-    this->name_len = static_cast<le_u16>(N);
-    for (uint32_t i = 0; i < N; ++i) {
-      this->name_literal[i] = static_cast<uint8_t>(name[i]);
-    }
-  }
-};
-
-template <uint32_t M>
-ATSigDecl(uint32_t, ATSigFlag, const char (&)[M]) -> ATSigDecl<M - 1>;
 
 // Compile-time registry that collects type and declaration entries using
 // temporary type indices, then resolves them to byte offsets in finalize().
 class ATSigRegistry {
-  std::vector<std::string_view> names{};
-  std::vector<uint8_t> type_data{};
-  std::vector<uint8_t> decl_data{};
-  std::vector<uint32_t> type_entry_offsets{};
-  std::vector<std::string_view> decl_names{};
-  constexpr void correct_offsets() {
-    for (uint32_t i = 0; i < type_entry_offsets.size(); ++i) {
-      type_entry_offsets[i] += sizeof(ATSigHeader) + decl_data.size();
-    }
-  }
+  std::vector<std::string_view> type_name{};
+  std::vector<uint32_t> type_name_index{};
+  std::vector<std::vector<uint8_t>> type_data{};
+
+
   static constexpr uint8_t read_u8(std::span<uint8_t> blob, size_t offset) {
     return blob[offset];
   }
@@ -352,109 +354,26 @@ class ATSigRegistry {
     blob[offset + 2] = static_cast<uint8_t>((val >> 16) & 0xFF);
     blob[offset + 3] = static_cast<uint8_t>((val >> 24) & 0xFF);
   }
-  constexpr void patch_u32(std::span<uint8_t> blob, size_t offset) {
-    write_u32(blob, offset, type_entry_offsets[read_u32(blob, offset)]);
+
+  static constexpr void patch_offset(std::span<uint8_t> blob, std::span<uint32_t> ref_table, size_t offset) {
+    write_u32(blob, offset, ref_table[read_u32(blob, offset)]);
   }
-  constexpr void patch_decl() {
-    uint32_t coff = 0;
-    while (coff < decl_data.size()) {
-      patch_u32(decl_data, coff);
-      coff += 4; // Patch offset
-      coff += 1; // Skip flag
-      uint16_t len = read_u16(decl_data, coff);
-      coff += 2;   // read str len
-      coff += len; // skip string
+
+  template <typename T>
+  constexpr uint32_t insert_type(const T &type_obj) { 
+    auto bytes = type_to_bytes(type_obj);
+    for (uint32_t i = 0;i < type_data.size(); ++i) {
+      if (type_data[i].size() != bytes.size()) continue;
+      bool ok = true;
+      for (uint32_t j = 0;j < bytes.size(); ++j) 
+        if (type_data[i][j] != bytes[j]) {
+          ok = false;
+          continue;
+        }
+      if (ok) return i;
     }
-  }
-  constexpr void patch_types() {
-    size_t coff = 0;
-    while (coff < type_data.size()) {
-      auto tag = static_cast<ATSigTag>(read_u8(type_data, coff));
-      switch (tag) {
-      case ATSigTag::PRIM_VOID:
-      case ATSigTag::PRIM_INT:
-      case ATSigTag::PRIM_DECIMAL:
-      case ATSigTag::PRIM_STRING:
-        // [tag:1B]
-        coff += 1;
-        break;
-
-      case ATSigTag::ARRAY:
-      case ATSigTag::POINTER:
-        // [tag: 1B] [underlying_off: 4B]
-        patch_u32(type_data, coff + 1);
-        coff += 5;
-        break;
-
-      case ATSigTag::FUNC: {
-        // [tag: 1B] [ret_off: 4B] [param_count: 4B] [params: 4B * N]
-        patch_u32(type_data, coff + 1);
-        coff += 5;
-        uint32_t param_count = read_u32(type_data, coff);
-        coff += 4;
-        for (uint32_t i = 0; i < param_count; ++i) {
-          patch_u32(type_data, coff);
-          coff += 4;
-        }
-        break;
-      }
-
-      case ATSigTag::CLASS: {
-        // [tag: 1B] [ctor_off: 4B] [parent_count: 4B] [parents...]
-        // [field_count: 4B] [members...]
-        patch_u32(type_data, coff + 1);
-        coff += 5; // constructor_type_off
-        uint32_t parent_count = read_u32(type_data, coff);
-        coff += 4;
-        for (uint32_t i = 0; i < parent_count; ++i) {
-          patch_u32(type_data, coff);
-          coff += 4;
-        }
-        uint32_t field_count = read_u32(type_data, coff);
-        coff += 4;
-        for (uint32_t i = 0; i < field_count; ++i) {
-          // ATSigTypeMember: [type_off: 4B] [flags: 1B] [name_len: 2B]
-          // [name...]
-          patch_u32(type_data, coff);
-          uint16_t name_len = read_u16(type_data, coff + 5);
-          coff += 7 + name_len;
-        }
-        break;
-      }
-
-      case ATSigTag::TEMPLATE:
-      case ATSigTag::INSTANTIATED_TEMPLATE: {
-        // [tag: 1B] [target_off: 4B] [count: 4B] [args: 4B * M]
-        patch_u32(type_data, coff + 1);
-        coff += 5;
-        uint32_t count = read_u32(type_data, coff);
-        coff += 4;
-        for (uint32_t i = 0; i < count; ++i) {
-          patch_u32(type_data, coff);
-          coff += 4;
-        }
-        break;
-      }
-
-      case ATSigTag::TEMPLATE_PLACEHOLDER: {
-        uint32_t constraint_count = read_u32(type_data, coff + 1);
-        coff += 5;
-        for (uint32_t i = 0; i < constraint_count; ++i) {
-          uint8_t c_tag = read_u8(type_data, coff);
-          if (c_tag == 0) { // ConstraintMember: [tag: 1B] [sig_off: 4B]
-                            // [name_len: 2B] [name...]
-            patch_u32(type_data, coff + 1);
-            uint16_t name_len = read_u16(type_data, coff + 5);
-            coff += 7 + name_len;
-          } else { // ConstraintTrait: [tag: 1B] [trait_off: 4B]
-            patch_u32(type_data, coff + 1);
-            coff += 5;
-          }
-        }
-        break;
-      }
-      }
-    }
+    type_data.push_back(std::vector<uint8_t>(bytes.begin(), bytes.end()));
+    return type_data.size() - 1;
   }
 
 public:
@@ -464,22 +383,17 @@ public:
   // bypasses duplicate name checks). Returns the type index for later references.
   template <typename T>
   constexpr uint32_t add_type(std::string_view name, const T &type_obj) {
-    for (uint32_t i = 0; i < names.size(); ++i) {
-      if (names[i] == "")
-        continue;
-      if (names[i] == name) {
-        throw "Duplicate name"; // This will show up as error when there are
-                                // actual error in declaration
+    if (name.size()) {
+      for (uint32_t i = 0; i < type_name.size(); ++i) {
+        if (type_name[i] == name) {
+          throw "Duplicate name"; // This will show up as error when there are
+                                // actual error in de`claration
+        }
       }
-    }
-    names.push_back(name);
-    type_entry_offsets.push_back(static_cast<uint32_t>(type_data.size()));
-
-    auto bytes = type_to_bytes(type_obj);
-    for (uint32_t i = 0; i < sizeof(T); ++i) {
-      type_data.push_back(bytes[i]);
-    }
-    return names.size() - 1;
+      type_name.push_back(name);
+      type_name_index.push_back(insert_type(type_obj));
+      return type_name_index.back();
+   } else return insert_type(type_obj);
   }
   
   // Shorthand overload for registering an anonymous type entry.
@@ -487,52 +401,61 @@ public:
   constexpr uint32_t add_type(const T &type_obj) {
     return add_type("", type_obj);
   }
-
-  // Register a top-level ELF symbol declaration in decl_data.
-  // Convention: FUNC type_idx denotes a function; CLASS type_idx denotes a constructor.
-  template <uint32_t N>
-  constexpr void add_decl(const char (&name)[N], ATSigFlag flag,
-                          uint32_t type_idx) {
-    std::string_view name_str(name, N);
-    for (uint32_t i = 0; i < decl_names.size(); i++) {
-      if (name_str == decl_names[i])
-        throw "Duplicate symbol name";
-    }
-    decl_names.push_back(name_str);
-    auto blob = type_to_bytes(ATSigDecl<N - 1>{type_idx, flag, name});
-    for (uint32_t i = 0; i < blob.size(); ++i) {
-      decl_data.push_back(blob[i]);
-    }
-  }
   
   // Look up a previously registered named type index.
   constexpr uint32_t idx(std::string_view name) const {
     if (name == "")
       throw "Cannot query unnamed type";
-    for (uint32_t i = 0; i < names.size(); ++i) {
-      if (names[i] == name)
-        return i;
+    for (uint32_t i = 0; i < type_name.size(); ++i) {
+      if (type_name[i] == name)
+        return type_name_index[i];
     }
     throw "Type not found"; // This will show up as error when there are actual
                             // error in declaration
   }
   
   // Patch all offsets and assemble [ATSigHeader][decl_data][type_data]
-  constexpr auto finalize() {
-    correct_offsets();
-    patch_decl();
-    patch_types();
-    auto header = type_to_bytes(ATSigHeader{
-        ATSIG_MAGIC, ATSIG_VERSION, static_cast<uint32_t>(decl_data.size())});
-    std::vector<uint8_t> out(sizeof(header) + decl_data.size() +
-                             type_data.size());
-    size_t cursor = 0;
-    for (uint32_t i = 0; i < header.size(); ++i)
-      out[cursor++] = header[i];
-    for (uint32_t i = 0; i < decl_data.size(); ++i)
-      out[cursor++] = decl_data[i];
-    for (uint32_t i = 0; i < type_data.size(); ++i)
-      out[cursor++] = type_data[i];
+  template<uint32_t N>
+  constexpr auto finalize(const char (&main_symbol_name)[N], uint32_t main_type,
+                          uint32_t decl_len) {
+    auto header = type_to_bytes(ATSigHeader{main_symbol_name, main_type, decl_len});
+    // Prepare offset
+    std::vector<uint32_t> offset{};
+    offset.push_back(header.size());
+    for (int i = 1;i < type_data.size(); ++i) 
+      offset.push_back(offset[i-1] + type_data[i-1].size());
+    // Patch header main_type_off (at offset 10: magic4+version2+decl_length4)
+    patch_offset(header, offset, 10);
+    // Patch type data offset
+    for (auto& d: type_data) {
+      int n = 0;
+      if (d.size() > 5) n = read_u32(d, 5);
+      switch (static_cast<ATSigTag>(read_u8(d, 0))) {
+        case ATSigTag::CLASS: {
+          uint32_t m = read_u32(d, 9 + n * 4);
+          uint32_t cursor = 13 + n * 4;
+          for (int i = 0;i < m; ++i) {
+            patch_offset(d, offset, cursor);
+            uint32_t name_len = read_u16(d, cursor + 9);
+            cursor += 11 + name_len;
+          }
+        }
+        case ATSigTag::FUNC: {
+          for (int i = 0;i < n; ++i) {
+            patch_offset(d, offset, 9 + i * 4);
+          }
+        }
+        case ATSigTag::ARRAY:
+        case ATSigTag::POINTER: 
+          patch_offset(d, offset, 1); 
+        default:break;
+      }
+    }
+    // Craft final blob (as vector)
+    std::vector<uint8_t> out{};
+    out.insert(out.end(), header.begin(), header.end());
+    for (auto d: type_data)
+      out.insert(out.end(), d.begin(), d.end());
     return out;
   }
 };
@@ -543,10 +466,16 @@ public:
 // escapes constant evaluation.
 // Usage:
 // __attribute__((section(".at.sigs"), used))
-// auto sigs_section[] = emit_atsig_section([](){
+// auto sigs_section = emit_atsig_section([](){
 //   ATSigRegistry reg;
 //   ...
-//   return reg.finalize();
+//   return reg.finalize("<modname>_main", 
+//     reg.add_type(
+//       at_type_func(
+//         at_type_class(...)
+//       )
+//     )
+//   );
 // });
 template <typename Fn> consteval auto emit_atsig_section(Fn) {
   // 1. Call Fn{}() inside a constant expression ONLY to extract .size() (an

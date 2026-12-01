@@ -261,16 +261,173 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
     if (savedBB) builder_.SetInsertPoint(savedBB);
 
     // Emit .at.sigs section using ATSigWriter (new packed format v6)
-    // Only <modname>_main is declared as a FUNC returning int (i64 last value).
     {
         ATSigWriter writer;
 
-        // int type for <modname>_main return
-        auto int_t = writer.addPrimType("", ATSigTag::PRIM_INT);
+        // Map from BinSigType* to type index in the new format.
+        std::map<const BinSigType*, uint32_t> binTypeToIndex;
 
-        // <modname>_main: func() -> int
-        uint32_t main_func_t = writer.addFuncType("", int_t, {});
-        writer.add_decl(cfg_.moduleName + "_main", ATSigFlag::PUBLIC, main_func_t);
+        // Recursive: convert a BinSigType to a type index, registering it
+        // if not already registered.
+        std::function<uint32_t(const BinSigType&)> registerType =
+            [&](const BinSigType& bt) -> uint32_t {
+            const BinSigType* key = &bt;
+            auto it = binTypeToIndex.find(key);
+            if (it != binTypeToIndex.end()) return it->second;
+
+            uint32_t idx;
+            switch (bt.tag) {
+            case BinSigType::Prim: {
+                ATSigTag tag;
+                switch (bt.primKind) {
+                case BinSigType::PInt: tag = ATSigTag::PRIM_INT; break;
+                case BinSigType::PDecimal: tag = ATSigTag::PRIM_DECIMAL; break;
+                case BinSigType::PString: tag = ATSigTag::PRIM_STRING; break;
+                case BinSigType::PVoid: tag = ATSigTag::PRIM_VOID; break;
+                default: tag = ATSigTag::PRIM_INT; break;
+                }
+                idx = writer.addPrimType("", tag);
+                break;
+            }
+            case BinSigType::Named: {
+                idx = writer.addPrimType("", ATSigTag::PRIM_INT); // fallback
+                break;
+            }
+            case BinSigType::Func: {
+                uint32_t retIdx = 0;
+                if (bt.returnType) retIdx = registerType(*bt.returnType);
+                std::vector<uint32_t> paramIdxs;
+                for (const auto& p : bt.params) {
+                    paramIdxs.push_back(registerType(*p));
+                }
+                idx = writer.addFuncType("", retIdx, paramIdxs);
+                break;
+            }
+            case BinSigType::Array: {
+                uint32_t elemIdx = 0;
+                if (bt.elementType) elemIdx = registerType(*bt.elementType);
+                idx = writer.addArrayType("", elemIdx);
+                break;
+            }
+            case BinSigType::Ptr: {
+                uint32_t elemIdx = 0;
+                if (bt.elementType) elemIdx = registerType(*bt.elementType);
+                idx = writer.addPointerType("", elemIdx);
+                break;
+            }
+            case BinSigType::Ref: {
+                uint32_t elemIdx = 0;
+                if (bt.elementType) elemIdx = registerType(*bt.elementType);
+                idx = writer.addPointerType("", elemIdx); // Ref → POINTER in new format
+                break;
+            }
+            case BinSigType::Tmpl: {
+                idx = writer.addPrimType("", ATSigTag::PRIM_INT); // fallback
+                break;
+            }
+            }
+            binTypeToIndex[key] = idx;
+            return idx;
+        };
+
+        // Register class layout types from classStructTypes_
+        std::map<std::string, uint32_t> classNameToTypeIdx;
+        for (const auto& kv : classStructTypes_) {
+            const std::string& className = kv.first;
+            const auto& fieldNamesIt = classFieldNames_.find(className);
+            std::vector<std::string> fieldNames;
+            if (fieldNamesIt != classFieldNames_.end()) {
+                fieldNames = fieldNamesIt->second;
+            }
+
+            std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> sigFields;
+            for (size_t i = 0; i < fieldNames.size(); ++i) {
+                sigFields.push_back({0, ATSigFlag::PUBLIC, fieldNames[i]});
+            }
+
+            uint32_t ctorIdx = 0; // constructor type, default to 0 (prim void)
+            uint32_t classIdx = writer.addClassType(className, ctorIdx, {},
+                                                     sigFields);
+            classNameToTypeIdx[className] = classIdx;
+        }
+
+        // Register function/meta decls from sigs_
+        for (const auto& d : sigs_) {
+            if (d.kind == BinSigDecl::Fn) {
+                // Build function type
+                uint32_t retIdx = 0;
+                if (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown) {
+                    retIdx = registerType(d.returnType);
+                }
+                std::vector<uint32_t> paramIdxs;
+                for (const auto& p : d.params) {
+                    paramIdxs.push_back(registerType(*p.second));
+                }
+                uint32_t funcTypeIdx = writer.addFuncType(d.name, retIdx, paramIdxs);
+
+                // Add decl
+                writer.add_decl(d.name, ATSigFlag::PUBLIC, funcTypeIdx);
+            } else if (d.kind == BinSigDecl::Meta) {
+                // Template declaration: create TEMPLATE_PLACEHOLDER for each
+                // template param, then a FUNC type for the function signature,
+                // then a TEMPLATE type record referencing the FUNC type.
+                std::vector<uint32_t> placeholderIdxs;
+                for (int i = 0; i < d.templateParams.size(); ++i) {
+                    placeholderIdxs.push_back(writer.addPlaceholderType(
+                        "", {})); // no constraints
+                }
+                // Build param types: map template param names to placeholder indices
+                std::vector<uint32_t> paramTypeIdxs;
+                for (const auto& p : d.params) {
+                    uint32_t tIdx = 0;
+                    // Check if param type is a template param reference (Named type)
+                    if (p.second->tag == BinSigType::Named) {
+                        for (size_t ti = 0; ti < d.templateParams.size(); ++ti) {
+                            if (p.second->name == d.templateParams[ti]) {
+                                tIdx = placeholderIdxs[ti];
+                                break;
+                            }
+                        }
+                    }
+                    if (tIdx == 0) {
+                        // Not a template param: register as normal type
+                        tIdx = registerType(*p.second);
+                    }
+                    paramTypeIdxs.push_back(tIdx);
+                }
+                // Build return type similarly
+                uint32_t retIdx = 0;
+                if (d.returnType.tag == BinSigType::Named) {
+                    for (size_t ti = 0; ti < d.templateParams.size(); ++ti) {
+                        if (d.returnType.name == d.templateParams[ti]) {
+                            retIdx = placeholderIdxs[ti];
+                            break;
+                        }
+                    }
+                }
+                if (retIdx == 0 &&
+                    (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown)) {
+                    retIdx = registerType(d.returnType);
+                }
+                // Create FUNC type record for function signature
+                uint32_t funcTypeIdx = writer.addFuncType("", retIdx, paramTypeIdxs);
+                // Create TEMPLATE type record referencing the FUNC type
+                std::vector<std::tuple<uint32_t, ATSigFlag, std::string>> emptyFields;
+                uint32_t tmplTypeIdx = writer.addTemplateType(
+                    "", funcTypeIdx, placeholderIdxs, emptyFields);
+                // Add decl pointing to the TEMPLATE type
+                writer.add_decl(d.name, ATSigFlag::PUBLIC, tmplTypeIdx);
+            } else if (d.kind == BinSigDecl::Alias) {
+                // Alias declaration: write the target type and a decl with ALIAS flag
+                uint32_t targetIdx = registerType(d.aliasTarget);
+                writer.add_decl(d.name, ATSigFlag::ALIAS, targetIdx);
+            } else if (d.kind == BinSigDecl::Class) {
+                auto it = classNameToTypeIdx.find(d.name);
+                if (it != classNameToTypeIdx.end()) {
+                    writer.add_decl(d.name, ATSigFlag::PUBLIC, it->second);
+                }
+            }
+        }
 
         // Emit the .at.sigs section
         std::vector<uint8_t> bytes = writer.finalize();

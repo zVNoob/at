@@ -59,7 +59,9 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
     out.version = version;
 
-    // v6 header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name:N]
+    // v6 header: [magic:4B][version:2B][decl_length:4B][main_type_off:4B][main_name_len:2B][main_name:N]
+    uint32_t decl_length = read_u32(p);
+    p += 4;
     uint32_t main_type_off = read_u32(p);
     p += 4;
     uint16_t main_name_len = read_u16(p);
@@ -69,9 +71,37 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
     size_t header_size = p - data.data();
 
-    // v6 decl_data is empty (ATSigRegistry does not produce decl entries;
-    // ATSigWriter-produced sections are only embedded in executables, never imported)
-    size_t decl_length = 0;
+    // --- Parse decl_data ---
+    if (static_cast<size_t>(decl_length) >
+        static_cast<size_t>(end - p)) {
+        std::cerr << "sig_handler: decl_data truncated\n";
+        return false;
+    }
+
+    const uint8_t* decl_start = p;
+    const uint8_t* decl_end = p + decl_length;
+
+    while (p < decl_end) {
+        // Minimum entry: type_off(4) + flags(1) + name_len(2) = 7 bytes
+        if (p + 7 > decl_end) break;
+
+        uint32_t type_off = read_u32(p);
+        p += 4;
+        ATSigFlag flags = static_cast<ATSigFlag>(read_u8(p));
+        p += 1;
+        // Format matches ATSigWriter::add_decl():
+        //   [type_off:4B][flags:1B][name_len:2B][name:N]
+        uint16_t name_len = read_u16(p);
+        p += 2;
+
+        if (p + name_len > decl_end) break;
+        std::string name(reinterpret_cast<const char*>(p), name_len);
+        p += name_len;
+
+        out.decl_table.push_back({type_off, flags, name});
+    }
+
+    p = decl_end;
 
     (void)main_type_off;   // reserved for future use
     (void)main_name;       // reserved for future use
@@ -88,7 +118,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     while (p < type_end) {
         uint32_t typeIndex = static_cast<uint32_t>(out.type_table.size());
         uint32_t absOffset =
-            static_cast<uint32_t>(header_size) +
+            static_cast<uint32_t>(header_size) + decl_length +
             static_cast<uint32_t>(typeDataCursor);
         absOffsetToTypeIndex[absOffset] = typeIndex;
 
@@ -322,6 +352,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
         }
 
         out.type_table.push_back(std::move(entry));
+        std::cerr << "DEBUG READER: type[" << (out.type_table.size()-1) << "] tag=" << (int)entry.tag << " index=" << entry.index << std::endl;
     }
 
     // --- Remap absolute offsets → type indices ---
@@ -385,9 +416,9 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 // ATSigWriter implementation
 //------------------------------------------------------------------------------
 
-void ATSigWriter::correct_offsets() {
+void ATSigWriter::correct_offsets(size_t header_size) {
     for (uint32_t i = 0; i < type_entry_offsets_.size(); ++i) {
-        type_entry_offsets_[i] += static_cast<uint32_t>(sizeof(ATSigHeader<0>) + decl_data_.size());
+        type_entry_offsets_[i] += static_cast<uint32_t>(header_size + decl_data_.size());
     }
 }
 
@@ -450,11 +481,11 @@ void ATSigWriter::patch_types() {
             uint32_t field_count = read_u32(type_data_.data() + coff);
             coff += 4;
             for (uint32_t i = 0; i < field_count; ++i) {
-                // ATSigTypeMember: [type_off:4B][flags:1B][name_len:2B][name...]
+                // ATSigTypeMember: [type_off:4B][field_off:4B][flags:1B][name_len:2B][name...]
                 write_u32(type_data_, coff,
                           type_entry_offsets_[read_u32(type_data_.data() + coff)]);
-                uint16_t name_len = read_u16(type_data_.data() + coff + 5);
-                coff += 7 + name_len;
+                uint16_t name_len = read_u16(type_data_.data() + coff + 9);
+                coff += 11 + name_len;
             }
             break;
         }
@@ -497,21 +528,28 @@ void ATSigWriter::patch_types() {
 }
 
 std::vector<uint8_t> ATSigWriter::finalize() {
-    correct_offsets();
+    std::string main_name = decl_names_.empty() ? "" : decl_names_[0];
+    // v6 header size: magic(4) + version(2) + decl_length(4) + main_type_off(4) + main_name_len(2) + main_name(N)
+    size_t header_size = 4 + 2 + 4 + 4 + 2 + main_name.size();
+
+    correct_offsets(header_size);
     patch_decl();
     patch_types();
 
-    std::string main_name = decl_names_.empty() ? "" : decl_names_[0];
     uint32_t main_type_off = type_entry_offsets_.empty() ? 0 : type_entry_offsets_[0];
 
-    // Build header: [magic:4B][version:2B][main_type_off:4B][main_name_len:2B][main_name_literal:N]
+    // Build header: [magic:4B][version:2B][decl_length:4B][main_type_off:4B][main_name_len:2B][main_name_literal:N]
     std::vector<uint8_t> header;
-    header.resize(4 + 2 + 4 + 2 + main_name.size());
+    header.resize(4 + 2 + 4 + 4 + 2 + main_name.size());
     size_t hpos = 0;
-    // magic
-    header[hpos++] = 0x41; header[hpos++] = 0x53; header[hpos++] = 0x54; header[hpos++] = 0x47;
+    // magic (ATSIG_MAGIC = 0x47535441u, little-endian: 0x41 0x54 0x53 0x47)
+    header[hpos++] = 0x41; header[hpos++] = 0x54; header[hpos++] = 0x53; header[hpos++] = 0x47;
     // version = 6
     header[hpos++] = 6; header[hpos++] = 0;
+    // decl_length
+    uint32_t decl_length = static_cast<uint32_t>(decl_data_.size());
+    header[hpos++] = decl_length & 0xFF; header[hpos++] = (decl_length >> 8) & 0xFF;
+    header[hpos++] = (decl_length >> 16) & 0xFF; header[hpos++] = (decl_length >> 24) & 0xFF;
     // main_type_off
     header[hpos++] = main_type_off & 0xFF; header[hpos++] = (main_type_off >> 8) & 0xFF;
     header[hpos++] = (main_type_off >> 16) & 0xFF; header[hpos++] = (main_type_off >> 24) & 0xFF;
@@ -674,10 +712,12 @@ uint32_t ATSigWriter::addClassType(std::string_view name,
     type_data_.push_back((fieldCount >> 16) & 0xFF);
     type_data_.push_back((fieldCount >> 24) & 0xFF);
 
-    // Fields: [type_off:4B][flags:1B][name_len:2B][name:N]
+    // Fields: [type_off:4B][field_off:4B][flags:1B][name_len:2B][name:N]
     for (const auto& [typeIdx, flags, fieldName] : fields) {
         type_data_.push_back(0); type_data_.push_back(0);
         type_data_.push_back(0); type_data_.push_back(0); // type_off placeholder
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0); // field_off placeholder (=0)
         type_data_.push_back(static_cast<uint8_t>(flags));
         uint16_t nameLen = static_cast<uint16_t>(fieldName.size());
         type_data_.push_back(nameLen & 0xFF);
