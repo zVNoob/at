@@ -119,5 +119,20 @@ verifies `main_type_index` correctly resolves to index 2.
 
 All 15 tests pass via `make test`.
 
+## [2026-12-02] fix | P1: AOT module initializers execute twice
+The `main()` trampoline called every imported `<modname>_main` function
+(discarding return values), AND each imported variable declaration also
+called `<modname>_main()` to obtain the module object. Both paths
+executed the module's top-level statements, causing double initialization
+of imported modules (and repeated initialization for transitive imports).
+
+Fix: Removed the `initFuncs` calling loop from the `main()` trampoline in
+`codegen_lower.cpp` `lower()`. Imported modules now initialize exactly
+once, on-demand when their variable declaration executes
+`<modname>_main()` to get the module object.
+
+All 15 tests pass via `make test`; `io_test.at` end-to-end works.
+
+
 
 
