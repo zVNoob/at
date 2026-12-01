@@ -229,14 +229,36 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
     } else {
         currentFunction_ = nullptr;
 
-        // Non-main module: emit <modname>_main (initFuncName is already
-        // set to "<modName>_main" by the caller).
+        // Non-main module: emit <modname>_main with an init-once guard.
+        // The first call runs the module body and caches the module object
+        // pointer; subsequent calls return the cached pointer without
+        // re-executing top-level statements. This prevents double
+        // initialization in diamond import graphs (left->leaf, right->leaf).
         llvm::FunctionType* modMainType = llvm::FunctionType::get(builder_.getInt64Ty(), false);
         llvm::Function* modMainFn = llvm::Function::Create(modMainType, llvm::Function::ExternalLinkage, initFuncName, module_.get());
-        llvm::BasicBlock* modMainEntry = llvm::BasicBlock::Create(context_, "entry", modMainFn);
-        builder_.SetInsertPoint(modMainEntry);
+
+        // Module-level init-once state (internal linkage, unique per module).
+        llvm::GlobalVariable* initFlag = new llvm::GlobalVariable(
+            *module_, builder_.getInt1Ty(), false,
+            llvm::GlobalValue::InternalLinkage,
+            builder_.getInt1(false), modMainName + "_init_flag");
+        llvm::GlobalVariable* initCache = new llvm::GlobalVariable(
+            *module_, builder_.getInt64Ty(), false,
+            llvm::GlobalValue::InternalLinkage,
+            builder_.getInt64(0), modMainName + "_init_cache");
+
+        llvm::BasicBlock* entryBB = llvm::BasicBlock::Create(context_, "entry", modMainFn);
+        llvm::BasicBlock* initBB = llvm::BasicBlock::Create(context_, "init", modMainFn);
+        llvm::BasicBlock* cachedBB = llvm::BasicBlock::Create(context_, "cached", modMainFn);
+
+        builder_.SetInsertPoint(entryBB);
         currentFunction_ = modMainFn;
 
+        llvm::Value* done = builder_.CreateLoad(builder_.getInt1Ty(), initFlag, "init_done");
+        builder_.CreateCondBr(done, cachedBB, initBB);
+
+        // ---- init block: run the module body once ----
+        builder_.SetInsertPoint(initBB);
         for (const auto& c : root->children) {
             if (c && c->kind == "scope") {
                 for (const auto& s : c->children) {
@@ -244,13 +266,26 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                 }
             }
         }
-        if (!builder_.GetInsertBlock()->getTerminator()) {
-            if (auto* gv = module_->getGlobalVariable("__at_last_value")) {
-                builder_.CreateRet(builder_.CreateLoad(builder_.getInt64Ty(), gv, "lastval"));
-            } else {
-                builder_.CreateRet(builder_.getInt64(0));
-            }
+        // Cache the module object pointer and mark initialized.
+        llvm::Value* modPtr;
+        if (auto* gv = module_->getGlobalVariable("__at_last_value")) {
+            modPtr = builder_.CreateLoad(builder_.getInt64Ty(), gv, "lastval");
+        } else {
+            modPtr = builder_.getInt64(0);
         }
+        builder_.CreateStore(modPtr, initCache);
+        builder_.CreateStore(builder_.getInt1(true), initFlag);
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateRet(modPtr);
+        }
+
+        // ---- cached block: return cached pointer on subsequent calls ----
+        builder_.SetInsertPoint(cachedBB);
+        llvm::Value* cached = builder_.CreateLoad(builder_.getInt64Ty(), initCache, "cached_ptr");
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateRet(cached);
+        }
+
         currentFunction_ = nullptr;
     }
 
