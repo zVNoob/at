@@ -57,6 +57,18 @@ private:
     // Imported module .at.sigs data: module name -> parsed signatures.
     std::map<std::string, ATSigModule> importedSigModules_;
 
+    // Map imported variable names (e.g. "io") to their module name (e.g. "io").
+    std::map<std::string, std::string> moduleVarToModName_;
+
+    // Resolve a member of an imported module object to its function type.
+    // Returns nullptr if the module or member is not found.
+    TypePtr resolveImportedModuleMember(const std::string& modName,
+                                        const std::string& memberName) const;
+
+    // Convert an ATSigTypeEntry to an AST TypePtr recursively.
+    TypePtr binSigTypeToAstType(const ATSigTypeEntry& entry,
+                                const ATSigModule& module) const;
+
     // Type substitution for template instantiation.
     std::map<std::string, TypePtr> typeSubstitution_;
 

@@ -109,6 +109,98 @@ std::optional<uint32_t> SemanticAnalyzer::lookupTemplate(
     return std::nullopt;
 }
 
+// Resolve a member of an imported module object to its function type.
+// Follows: main_type_index -> FUNC -> return type -> CLASS -> field -> FUNC type
+TypePtr SemanticAnalyzer::resolveImportedModuleMember(
+        const std::string& modName, const std::string& memberName) const {
+    auto it = importedSigModules_.find(modName);
+    if (it == importedSigModules_.end()) return nullptr;
+
+    const ATSigModule& module = it->second;
+
+    // Follow main_type_index -> FUNC -> return type -> CLASS
+    if (module.main_type_index >= module.type_table.size()) return nullptr;
+    const ATSigTypeEntry* mainType = module.getType(module.main_type_index);
+    if (!mainType || mainType->tag != ATSigTag::FUNC) return nullptr;
+
+    if (mainType->return_type_index >= module.type_table.size()) return nullptr;
+    const ATSigTypeEntry* classType = module.getType(mainType->return_type_index);
+    if (!classType || classType->tag != ATSigTag::CLASS) return nullptr;
+
+    // Find the field with matching name
+    for (const auto& field : classType->fields) {
+        if (field.name == memberName) {
+            // Field type should be a FUNC type
+            if (field.type_index >= module.type_table.size()) return nullptr;
+            const ATSigTypeEntry* funcType = module.getType(field.type_index);
+            if (!funcType || funcType->tag != ATSigTag::FUNC) return nullptr;
+
+            // Build a FunctionType from the FUNC entry
+            auto ft = std::make_shared<FunctionType>();
+            ft->name = "function";
+            // Return type
+            if (funcType->return_type_index < module.type_table.size()) {
+                ft->returnType = binSigTypeToAstType(
+                    module.type_table[funcType->return_type_index], module);
+            } else {
+                ft->returnType = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+            }
+            // Params (the .at.sigs FUNC type does NOT include self;
+            // self is only added at codegen level for .$ calls)
+            for (size_t i = 0; i < funcType->param_type_indices.size(); ++i) {
+                uint32_t paramIdx = funcType->param_type_indices[i];
+                if (paramIdx < module.type_table.size()) {
+                    TypePtr pt = binSigTypeToAstType(module.type_table[paramIdx], module);
+                    ft->params.push_back(pt);
+                    ft->paramNames.push_back("");
+                }
+            }
+
+            return ft;
+        }
+    }
+
+    return nullptr;
+}
+
+// Convert an ATSigTypeEntry to an AST TypePtr recursively.
+TypePtr SemanticAnalyzer::binSigTypeToAstType(
+        const ATSigTypeEntry& entry, const ATSigModule& module) const {
+    switch (entry.tag) {
+        case ATSigTag::PRIM_VOID:
+            return makePrimitive(PrimitiveType::Kind::Void, "void");
+        case ATSigTag::PRIM_INT:
+            return makePrimitive(PrimitiveType::Kind::Int, "int");
+        case ATSigTag::PRIM_DECIMAL:
+            return makePrimitive(PrimitiveType::Kind::Decimal, "decimal");
+        case ATSigTag::PRIM_STRING:
+            return makePrimitive(PrimitiveType::Kind::String, "string");
+        case ATSigTag::FUNC: {
+            auto ft = std::make_shared<FunctionType>();
+            ft->name = "function";
+            if (entry.return_type_index < module.type_table.size()) {
+                ft->returnType = binSigTypeToAstType(
+                    module.type_table[entry.return_type_index], module);
+            }
+            for (uint32_t pi : entry.param_type_indices) {
+                if (pi < module.type_table.size()) {
+                    ft->params.push_back(binSigTypeToAstType(
+                        module.type_table[pi], module));
+                    ft->paramNames.push_back("");
+                }
+            }
+            return ft;
+        }
+        case ATSigTag::CLASS: {
+            auto ct = std::make_shared<ClassType>();
+            ct->name = "class";
+            return ct;
+        }
+        default:
+            return makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+    }
+}
+
 void SemanticAnalyzer::pushScope(SymbolTable* scope) {
     if (scope) scope->setParent(currentScope_);
     currentScope_ = scope;
@@ -564,6 +656,8 @@ void SemanticAnalyzer::collect(const AstPtr& node, SymbolTable* scope) {
                 // Look up the imported sigs module to get the module type
                 if (importedSigModules_.find(modName) != importedSigModules_.end()) {
                     sym->type = makePrimitive(PrimitiveType::Kind::Unknown, "module");
+                    // Track variable->module name mapping for member resolution
+                    moduleVarToModName_[name] = modName;
                 }
             }
         } else if (node->children.size() >= 3 && node->children[2] && node->children[2]->kind == "type") {
@@ -968,9 +1062,9 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
             callExpr->children.push_back(dotExpr);
             callExpr->children.push_back(at::makeNode("CHAR(40)", "(", node->span));
 
-            // Build arg list: base (self), then user args
+            // Build arg list: user args only (self is not passed;
+            // the resolved function type from .at.sigs excludes self)
             AstPtr exprList = at::makeNode("expr_list", "", node->span);
-            exprList->children.push_back(baseNode);  // self as first arg
             if (argsNode) {
                 for (const auto& a : argsNode->children) {
                     exprList->children.push_back(a);
@@ -1502,6 +1596,39 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
                                 }
                                 error(memberNode, "unknown member '" + memberNode->text + "'");
                             }
+                        }
+                    }
+                }
+                // Imported module object: baseType == "module".
+                // Resolve member from .at.sigs CLASS data.
+                if (baseType && baseType->name == "module" && memberNode) {
+                    // Get the variable name from the base expression
+                    std::string varName;
+                    if (baseNode->kind == "IDENTIFIER") {
+                        varName = baseNode->text;
+                    } else if (baseNode->kind == "expr" &&
+                               !baseNode->children.empty() &&
+                               baseNode->children[0] &&
+                               baseNode->children[0]->kind == "IDENTIFIER") {
+                        varName = baseNode->children[0]->text;
+                    }
+                    if (!varName.empty()) {
+                        auto mit = moduleVarToModName_.find(varName);
+                        if (mit != moduleVarToModName_.end()) {
+                            TypePtr memberType =
+                                resolveImportedModuleMember(mit->second, memberNode->text);
+                            if (memberType) {
+                                // Create a symbol for this member so call checking works
+                                auto sym = std::make_shared<Symbol>();
+                                sym->name = memberNode->text;
+                                sym->kind = SymbolKind::Function;
+                                sym->type = memberType;
+                                symbols_[memberNode] = sym;
+                                types_[node] = memberType;
+                                return memberType;
+                            }
+                            error(memberNode, "unknown member '" + memberNode->text +
+                                        "' in module '" + mit->second + "'");
                         }
                     }
                 }
