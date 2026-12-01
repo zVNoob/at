@@ -41,3 +41,21 @@ a `main_name_len` extending past the input caused an out-of-bounds read.
 Add an explicit bounds check before reading `main_name`, returning false
 with a diagnostic if the name is truncated.
 
+## [2026-12-01] fix | P1: v6 entry-point metadata passed explicitly to finalize()
+`ATSigWriter::finalize()` now takes explicit `main_name` and
+`main_type_index` parameters instead of inferring them from insertion
+order (first decl name / first type offset). `CodeGenLower` passes
+`<modname>_main` as `main_name` and registers/captures its FUNC type
+index. If `<modname>_main` is not in `sigs_`, a default `func() -> int`
+type is registered. This ensures the v6 header entry-point metadata
+correctly describes the module entry point, which the importer relies
+on (`main_type_index` → FUNC → return type → CLASS).
+
+## [2026-12-01] fix | P1: JIT import path passes <modname>_main as initFuncName
+`Interpreter::run()` now passes `modName + "_main"` as `initFuncName`
+to `lower_->lower()` when compiling imported `.at` modules for JIT.
+Previously the default empty string was used, so the entry-point
+function was named `""` and did not match what the main module expects
+to call (`<modname>_main`).
+
+
