@@ -66,6 +66,10 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
     p += 4;
     uint16_t main_name_len = read_u16(p);
     p += 2;
+    if (static_cast<size_t>(main_name_len) > static_cast<size_t>(end - p)) {
+        std::cerr << "sig_handler: main_name truncated\n";
+        return false;
+    }
     std::string main_name_str(reinterpret_cast<const char*>(p), main_name_len);
     p += main_name_len;
 
