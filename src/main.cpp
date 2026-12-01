@@ -392,6 +392,25 @@ bool circularImportDetected = false;
     };
     scanImports(ast);
 
+    // Deduplicate imported object files and init functions so diamond imports
+    // (left -> leaf, right -> leaf) don't pass leaf.o to the linker twice,
+    // which would cause multiple-definition errors for leaf's exported symbols.
+    // The same modName always maps to the same importedObj path, so deduping by
+    // obj path keeps importedObjFiles and importedInitFuncs in sync.
+    {
+        std::set<std::string> seenObjs;
+        std::vector<std::string> dedupedObjs;
+        std::vector<std::string> dedupedInitFuncs;
+        for (size_t i = 0; i < importedObjFiles.size(); ++i) {
+            if (seenObjs.insert(importedObjFiles[i]).second) {
+                dedupedObjs.push_back(importedObjFiles[i]);
+                dedupedInitFuncs.push_back(importedInitFuncs[i]);
+            }
+        }
+        importedObjFiles = std::move(dedupedObjs);
+        importedInitFuncs = std::move(dedupedInitFuncs);
+    }
+
     if (circularImportDetected) {
         std::cerr << "Compilation aborted due to circular imports\n";
         return 1;
