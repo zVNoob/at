@@ -50,6 +50,14 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             }
             break;
         }
+        case ATSigTag::FUTURE: {
+            t.tag = BinSigType::Func;
+            if (entry.target_type_index < module.type_table.size()) {
+                t.elementType = std::make_shared<BinSigType>(
+                    atsigEntryToBinSigType(module.type_table[entry.target_type_index], module));
+            }
+            break;
+        }
         case ATSigTag::FUNC: {
             t.tag = BinSigType::Func;
             if (entry.return_type_index < module.type_table.size()) {
