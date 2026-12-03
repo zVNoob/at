@@ -168,6 +168,11 @@ public:
     // Append a pointer type record: [tag:1B][elem_off:4B]
     uint32_t addPointerType(std::string_view name, uint32_t elemTypeIdx);
 
+    // Append a future type record: [tag:1B][elem_off:4B]
+    uint32_t addFutureType(std::string_view name, uint32_t elemTypeIdx);
+
+    // Append a future type record: [tag:1B][elem_off:4B]
+
     // Append a class type record:
     // [tag:1B][ctor_off:4B][parent_count:4B][parents:4B*P]
     // [field_count:4B][fields...]

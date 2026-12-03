@@ -64,6 +64,8 @@ enum class ATSigTag : uint8_t {
   PRIM_DECIMAL,
   PRIM_STRING,
   FUNC,
+  CLOSURE,
+  FUTURE,
   ARRAY,
   POINTER,
   CLASS,
@@ -158,6 +160,26 @@ constexpr auto at_type_func(uint32_t return_type_idx,
       .param_type_off = {static_cast<uint32_t>(param_type_idx)...}};
 }
 
+// Closure type: [tag: 1B] [return_type_off: 4B] [param_count: 4B] [param_type_off[N]: 4B * N].
+// Type indices are stored during construction and patched to byte offsets in finalize().
+template <uint32_t N> struct __attribute__((packed, aligned(1))) ATSigTypeClosure {
+  ATSigTag tag = ATSigTag::CLOSURE;
+  le_u32 return_type_off;
+  le_u32 param_count = N;
+  le_u32 param_type_off[N];
+};
+
+template <std::convertible_to<uint32_t>... Indices>
+constexpr auto at_type_closure(uint32_t return_type_idx,
+                            Indices... param_type_idx) {
+  constexpr uint32_t N = static_cast<uint32_t>(sizeof...(Indices));
+  return ATSigTypeFunc<N>{
+      .tag = ATSigTag::CLOSURE,
+      .return_type_off = return_type_idx,
+      .param_count = N,
+      .param_type_off = {static_cast<uint32_t>(param_type_idx)...}};
+}
+
 // Array type: [tag: 1B] [member_type_off: 4B].
 struct __attribute__((packed, aligned(1))) ATSigTypeArray {
   ATSigTag tag = ATSigTag::ARRAY;
@@ -176,6 +198,18 @@ struct __attribute__((packed, aligned(1))) ATSigTypePointer {
 constexpr ATSigTypePointer
 at_type_pointer(uint32_t underlying_type_idx) noexcept {
   return ATSigTypePointer{ATSigTag::POINTER, underlying_type_idx};
+}
+
+// Future type: [tag: 1B] [elem_type_off: 4B].
+// Like POINTER, a future handle wraps an element type.
+struct __attribute__((packed, aligned(1))) ATSigTypeFuture {
+  ATSigTag tag = ATSigTag::FUTURE;
+  le_u32 elem_type_off;
+};
+
+constexpr ATSigTypeFuture
+at_type_future(uint32_t elem_type_idx) noexcept {
+  return ATSigTypeFuture{ATSigTag::FUTURE, elem_type_idx};
 }
 
 constexpr ATSigFlag operator|(ATSigFlag a, ATSigFlag b) noexcept {
@@ -440,13 +474,15 @@ public:
             cursor += 11 + name_len;
           }
         }
+        case ATSigTag::CLOSURE:
         case ATSigTag::FUNC: {
           for (int i = 0;i < n; ++i) {
             patch_offset(d, offset, 9 + i * 4);
           }
         }
         case ATSigTag::ARRAY:
-        case ATSigTag::POINTER: 
+        case ATSigTag::POINTER:
+        case ATSigTag::FUTURE:
           patch_offset(d, offset, 1); 
         default:break;
       }

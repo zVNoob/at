@@ -377,6 +377,19 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                 break;
             }
 
+            case ATSigTag::FUTURE: {
+                // [tag:1B][elem_type_off:4B]
+                if (p + 4 > type_end) {
+                    std::cerr << "sig_handler: truncated FUTURE header\n";
+                    return false;
+                }
+                uint32_t elem_abs = read_u32(p);
+                p += 4;
+                typeDataCursor += 4;
+                entry.target_type_index = elem_abs; // temporary
+                break;
+            }
+
             default:
                 std::cerr << "sig_handler: unknown type tag "
                           << static_cast<uint32_t>(entry.tag) << "\n";
@@ -397,6 +410,7 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
         switch (entry.tag) {
             case ATSigTag::ARRAY:
             case ATSigTag::POINTER:
+            case ATSigTag::FUTURE:
                 entry.target_type_index =
                     resolveAbsOffset(entry.target_type_index);
                 break;
@@ -772,6 +786,20 @@ uint32_t ATSigWriter::addPointerType(std::string_view name, uint32_t elemTypeIdx
     type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
 
     type_data_.push_back(static_cast<uint8_t>(ATSigTag::POINTER));
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0);
+
+    size_t base = type_entry_offsets_[idx];
+    write_u32(type_data_, base + 1, elemTypeIdx);
+    return idx;
+}
+
+uint32_t ATSigWriter::addFutureType(std::string_view name, uint32_t elemTypeIdx) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::FUTURE));
     type_data_.push_back(0); type_data_.push_back(0);
     type_data_.push_back(0); type_data_.push_back(0);
 
