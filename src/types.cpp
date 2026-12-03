@@ -46,6 +46,10 @@ TypePtr makeFuture(TypePtr element) {
     return t;
 }
 
+TypePtr coroReturnType(TypePtr inner) {
+    return makeFuture(inner);
+}
+
 bool typesCompatible(const TypePtr& a, const TypePtr& b) {
     if (!a || !b) return true;
     if (a->name == "unknown" || b->name == "unknown") return true;

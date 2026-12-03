@@ -351,7 +351,9 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
 
             case ATSigTag::CLOSURE: {
                 // [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
-                if (p + 10 > type_end) {
+                // Fixed header after tag: 6 bytes (ret_off + num_user_params).
+                // Parameter array is checked separately per entry.
+                if (p + 6 > type_end) {
                     std::cerr << "sig_handler: truncated CLOSURE header\n";
                     return false;
                 }
@@ -590,6 +592,14 @@ void ATSigWriter::patch_types() {
                           type_entry_offsets_[read_u32(type_data_.data() + coff)]);
                 coff += 4;
             }
+            break;
+        }
+
+        case ATSigTag::FUTURE: {
+            // [tag:1B][elem_off:4B]
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5;
             break;
         }
         }

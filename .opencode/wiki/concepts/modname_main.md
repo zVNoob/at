@@ -23,15 +23,17 @@ Enables Lua-style module importing: `import 'foo.at'` executes `foo`'s top-level
 
 ## Execution Flow
 
-### AOT (compile mode)
-1. Main module's `main()` trampoline calls all imported `<modname>_main` functions
-2. Then calls `<basename>_main()` and returns its result
-3. Imported `.o`/`.so` files must export `<modname>_main` — error if missing
+### AOT (compile mode) — Current Behavior
+1. Main module's `main()` trampoline calls `<modname>_main()` and returns its result.
+2. `main()` does **NOT** call imported `<modname>_main` functions (initFuncs loop removed to prevent double initialization).
+3. Imported modules initialize **on-demand** via variable declarations that call `<modname>_main()` to obtain the module object.
+4. Imported `.o`/`.so` files must export `<modname>_main` — error if missing.
+5. Each imported `<modname>_main` uses an **init-once guard** (`<modname>_init_flag` + `<modname>_init_cache`) to prevent re-execution.
 
 ### JIT (interpreter mode)
-1. `Interpreter::run()` calls `callJitSymbol("main")`
-2. `main()` trampoline calls imported mains, then `<modname>_main`
-3. Returns the last value from `<modname>_main`
+1. `Interpreter::run()` calls `callJitSymbol("main")`.
+2. `main()` trampoline calls `<modname>_main` and returns its result.
+3. Returns the last value from `<modname>_main`.
 
 ## `.at.sigs` Entry
 
@@ -87,7 +89,8 @@ passing the module object as `self`.
 
 ## See Also
 
-- [[entities/codegen_lower]]
-- [[entities/main]]
-- [[concepts/module_import]]
-- [[concepts/linking]]
+- [[entities/codegen_lower]] — Codegen details including init-once guard
+- [[entities/main_compiler]] — Main entry point and import scanning
+- [[concepts/init_once_guard]] — `<modname>_main` init-once pattern
+- [[concepts/module_import]] — Module import system
+- [[concepts/linking]] — Build and linking configuration

@@ -1,28 +1,80 @@
-# Wiki Index — `at` Compiler
+---
+title: Wiki Index
+tags: [catalog]
+sourceRefs: []
+lastReviewed: 2026-12-04
+---
+
+# Wiki Index — `at` Compiler Project
+
+## Overview Pages
+
+- [[entities/at-compiler]] — Project overview: language design, pipeline, build system
+- [[concepts/at_sigs_format]] — `.at.sigs` v1 packed binary format specification (current)
 
 ## Entity Pages
 
-- [[entities/codegen_lower]] — AST-to-LLVM IR lowering; emits `<modname>_main` for all modules; `main()` trampoline for main module
-- [[entities/codegen_main]] — High-level CodeGen wrapper; passes module name to CodeGenLower
-- [[entities/main]] — Compiler entry point; import scanning, `.o`/`.so` linking, `<modname>_main` verification
-- [[entities/object_importer]] — Reads `.at.sigs` from imported `.o`/`.so` files
-- [[entities/interpreter]] — Tree-walking interpreter with JIT support; calls `main` symbol via JIT
-- [[entities/semantic]] — Semantic analysis; `importModule()`, `lookupTemplate()`, import-as-variable
-- [[entities/sig_handler]] — `ATSigReader`/`ATSigWriter` for v6 packed binary format
-- [[entities/io_module]] — `std_modules/io/io.cpp`; exports `io_main`, `io_println`, `io_stdout_write`, `io_stdout_flush`
+### Compiler Core
+- [[entities/main_compiler]] — `src/main.cpp` entry point, import scanning, linking
+- [[entities/main]] — `src/main.cpp` (legacy page, see main_compiler for current behavior)
+- [[entities/semantic_analyzer]] — `src/semantic.cpp` semantic analysis, type checking, .$ desugaring
+- [[entities/semantic]] — `src/semantic.cpp` (legacy page)
+- [[entities/codegen_lower]] — `src/codegen_lower.cpp` LLVM codegen, closures, .at.sigs emission
+- [[entities/CodeGen]] — Code generator overview (legacy page, see codegen_lower for details)
+- [[entities/codegen_main]] — `src/codegen_main.cpp` CodeGen driver
+- [[entities/at_runtime]] — `src/at_runtime.cpp` runtime support functions
+- [[entities/types_system]] — `src/types.h` type system (PrimitiveType, ClosureType, FutureType, etc.)
+- [[entities/interpreter]] — `src/interpreter.cpp` tree-walking interpreter
+- [[entities/Parser]] — `src/parser.cpp`, `src/syntax.ast.y` Bison grammar
+- [[entities/ast]] — `src/ast.h` AST node definitions
+- [[entities/elf_reader]] — `src/elf_reader.cpp` ELF section/symbol reading
+- [[entities/incremental_builder]] — `src/incremental_builder.cpp` incremental build support
+- [[entities/rtti]] — `src/rtti.cpp` RTTI support
+
+### Signature & Import
+- [[entities/sig_handler]] — `src/sig_handler.h/.cpp` ATSigReader/ATSigWriter, .at.sigs v1 format
+- [[entities/object_importer]] — `src/object_importer.cpp` ELF .o/.so import, CLASS field exposure
+- [[entities/sig_bridge]] — `src/sig_bridge.h/.cpp` Type/Symbol ↔ BinSig conversion
+
+### Standard Modules
+- [[entities/at_class]] — `std_modules/at_class.h` at_object, AT_CLASS macro, field access helpers
+- [[entities/at_closure]] — `std_modules/at_closure.h` closure ABI, coroutine/Future ABI, wire format
+- [[entities/io_module]] — `std_modules/io/io.cpp` io_module CLASS type, io_main entry point
+- [[entities/math_module]] — `std_modules/math/math_sigs.cpp` math_module CLASS type
+- [[entities/string_module]] — `std_modules/string/string_sigs.cpp` string_module CLASS type
 
 ## Concept Pages
 
-- [[concepts/modname_main]] — `<modname>_main` symbol convention for Lua-style module importing
-- [[concepts/atsigs_v6]] — Packed v6 binary signature format (TLV records, little-endian, header with main_type_off/main_name)
-- [[concepts/atsigs_v5]] — Legacy v5 format (superseded by v6)
-- [[concepts/module_import]] — Import semantics: `.at` source compilation, `.o`/`.so` linking, `<modname>_main` requirement
-- [[concepts/linking]] — Link flow: `cc -no-pie -flto`, `src/at_runtime.cpp`, `__at_last_value`
+- [[concepts/at_sigs_format]] — `.at.sigs` v1 packed binary format specification
+- [[concepts/atsigs_v6]] — `.at.sigs` v6 format (legacy, now renamed to v1)
+- [[concepts/atsigs_v5]] — `.at.sigs` v5 format (legacy)
+- [[concepts/closure_support]] — Closure/currying with capture-by-reference
+- [[concepts/init_once_guard]] — `<modname>_main` init-once pattern for imported modules
+- [[concepts/modname_main]] — `<modname>_main` convention for module entry points
+- [[concepts/import_system]] — Module import system (.at, .o, .so)
+- [[concepts/module_import]] — Module import details (legacy page)
+- [[concepts/template_meta]] — Template meta functions (`*_meta` symbols)
+- [[concepts/class_layout]] — CLASS types and module object struct layouts
+- [[concepts/dot_self_desugaring]] — `.$` desugaring (`io.$println(x)` → `io.println(io, x)`)
+- [[concepts/build_configuration]] — Build flags, PIC, LTO, linking
+- [[concepts/linking]] — Linking details (legacy page)
 
-## Source Pages
+## Source References
 
-- [[sources/io_test_at]] — Test: `tests/io_test.at` imports `std_modules/io/io.o`, calls `io_println`, `io_stdout_write`, `io_stdout_flush`
+- [[sources/worklog]] — WORKLOG.md project history
 
-## Tags
+## Legacy / Misc Pages
 
-- `#compiler` `#codegen` `#linking` `#import` `#atsigs` `#modname-main` `#interpreter`
+- [[findings.md]] — Security/audit findings
+- [[overview.md]] — Project overview
+- [[concepts/CompilerArchitecture]] — High-level architecture
+- [[concepts/LanguageFeatures]] — Language feature list
+- [[concepts/memory-safety]] — Memory safety notes
+- [[concepts/runtime-sandbox]] — Runtime sandbox notes
+- [[concepts/security-audit-scope]] — Security audit scope
+- [[concepts/path-traversal-arbitrary-file]] — Path traversal findings
+- [[concepts/command-injection]] — Command injection findings
+- [[concepts/ffi-object-import]] — FFI object import notes
+- [[concepts/StdModuleSigs]] — Std module signatures
+- [[sources/AT-language-spec]] — AT language specification
+- [[sources/io_test_at]] — io_test.at test summary

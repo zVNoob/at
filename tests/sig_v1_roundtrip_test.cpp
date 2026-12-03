@@ -12,7 +12,9 @@ namespace {
 
 // Build a .at.sigs blob with: PRIM_VOID (idx 0), PRIM_INT (idx 1),
 // FUNC(void->int) as entry point (idx 2),
-// CLOSURE(i64 -> i64, 1 user param: i64) at index 3.
+// CLOSURE(i64 -> i64, 1 user param: i64) at index 3,
+// CLOSURE(i64 -> i64, 0 user params) at index 4 (zero-param closure at end),
+// FUTURE(i64) at index 5 (future type).
 std::vector<uint8_t> buildBlob() {
     at::ATSigWriter writer;
 
@@ -33,6 +35,17 @@ std::vector<uint8_t> buildBlob() {
     std::vector<uint32_t> closureParams = {intIdx};
     uint32_t closureIdx = writer.addClosureType("my_closure", intIdx, closureParams);
     assert(closureIdx == 3);
+
+    // Register CLOSURE(i64 -> i64, 0 user params) at index 4 — zero-param
+    // closure at end of type table (exercises the fixed bounds check).
+    std::vector<uint32_t> emptyParams;
+    uint32_t emptyClosureIdx = writer.addClosureType("empty_closure", intIdx, emptyParams);
+    assert(emptyClosureIdx == 4);
+
+    // Register FUTURE(i64) at index 5 — future type (exercises FUTURE
+    // reader/writer/patch_types handling).
+    uint32_t futureIdx = writer.addFutureType("my_future", intIdx);
+    assert(futureIdx == 5);
 
     // Finalize with explicit entry-point metadata:
     // main_name = "io_main", main_type_index = 2 (NOT index 0!)
@@ -77,6 +90,20 @@ int main() {
     assert(closureType->return_type_index == 1); // returns PRIM_INT
     assert(closureType->param_count == 1); // 1 user param
     assert(closureType->param_type_indices[0] == 1); // user param is PRIM_INT
+
+    // Verify zero-param CLOSURE type at index 4 (at end of type table)
+    const at::ATSigTypeEntry* emptyClosureType = module.getType(4);
+    assert(emptyClosureType != nullptr);
+    assert(emptyClosureType->tag == ATSigTag::CLOSURE);
+    assert(emptyClosureType->return_type_index == 1); // returns PRIM_INT
+    assert(emptyClosureType->param_count == 0); // 0 user params
+    assert(emptyClosureType->param_type_indices.empty());
+
+    // Verify FUTURE type at index 5
+    const at::ATSigTypeEntry* futureType = module.getType(5);
+    assert(futureType != nullptr);
+    assert(futureType->tag == ATSigTag::FUTURE);
+    assert(futureType->target_type_index == 1); // wraps PRIM_INT
 
     std::cout << "sig_v1_roundtrip_test: PASS\n";
     return 0;

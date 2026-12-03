@@ -1,35 +1,42 @@
 ---
-title: ObjectImporter
-tags: [import, atsigs, elf, v6]
-sourceRefs: [src/object_importer.cpp]
-lastReviewed: 2026-12-01
+title: ObjectImporter — ELF .o/.so Import
+tags: [entity, import, elf]
+sourceRefs:
+- src/object_importer.h
+- src/object_importer.cpp
+- src/elf_reader.h
+- src/elf_reader.cpp
+lastReviewed: 2026-12-04
 ---
 
-# ObjectImporter
+# ObjectImporter — ELF .o/.so Import
 
-Reads `.at.sigs` from imported `.o`/`.so` files and converts `ATSigModule` entries to `BinSigDecl` for symbol creation.
+`src/object_importer.cpp` implements `ObjectImporter`, a `SymbolTable` subclass that imports symbols and signatures from ELF object files (`.o` or `.so`) via their `.at.sigs` section.
 
-## Supported Versions
+## Responsibilities
 
-- **v4** — Old TLV format (sig_binary)
-- **v6** — Packed format (ATSigRegistry / emit_atsig_section / ATSigWriter)
+1. **Open ELF file** via `ElfReader`, read the `.at.sigs` section.
+2. **Parse `.at.sigs`** using `ATSigReader` (v1 format) — supports v4/v5/v6 legacy formats as well.
+3. **Convert ATSig entries to `BinSigDecl`** for the semantic analyzer and codegen.
+4. **Expose CLASS fields** as `BinSigDecl` entries (`<modName>_<fieldName>`).
+5. **Handle CLOSURE type entries** in imported signatures.
+6. **Import all symbols** into a `SymbolTable` for semantic analysis.
 
-## v6 Import Flow
+## Key Functions
 
-1. Parse `.at.sigs` via `ATSigReader::read()` → `ATSigModule`
-2. Convert `module.decl_table` entries to `BinSigDecl` (may be empty for standard modules)
-3. **NEW**: Follow `module.main_type_index` → FUNC type → return type → CLASS type
-4. Expose each CLASS field as a `BinSigDecl` named `<modName>_<fieldName>` (e.g. `io_println`) with the field's FUNC signature
-5. Match ELF symbols against `BinSigDecl` entries via `elfSymbolNameFor()`
-6. Symbols with no `.at.sigs` entry are still imported as untyped
+- `importObjectFile(path)` — Import symbols from an ELF object file. Returns count of symbols imported.
+- `signatures()` — Returns `vector<BinSigDecl>` decoded from `.at.sigs`.
+- `allSymbols()` — All imported symbols for feeding a semantic analyzer.
+- `importedFunctions()` / `importedObjects()` / `isImported(name)` — Symbol query helpers.
 
-## Key Function
+## CLASS Field Exposure
 
-`importObjectFile(path)` — Opens an ELF object file, imports all symbols into the symbol table, and parses the `.at.sigs` section for template/type lookups.
+CLASS types in `.at.sigs` are exposed as individual `BinSigDecl` entries named `<modName>_<fieldName>`, allowing imported modules to access fields of module object structs directly.
 
-## See Also
+## Related Wiki Pages
 
-- [[entities/sig_handler]]
-- [[entities/semantic]]
-- [[concepts/atsigs_v6]]
-- [[concepts/modname_main]]
+- [[entities/sig_handler]] — `.at.sigs` reader/writer
+- [[entities/semantic_analyzer]] — Uses imported symbols for type checking
+- [[entities/codegen_lower]] — Emits module descriptors for imported modules
+- [[concepts/import_system]] — Module import system overview
+- [[entities/elf_reader]] — ELF section/symbol reading

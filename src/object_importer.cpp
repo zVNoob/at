@@ -51,7 +51,7 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             break;
         }
         case ATSigTag::FUTURE: {
-            t.tag = BinSigType::Func;
+            t.tag = BinSigType::Future;
             if (entry.target_type_index < module.type_table.size()) {
                 t.elementType = std::make_shared<BinSigType>(
                     atsigEntryToBinSigType(module.type_table[entry.target_type_index], module));

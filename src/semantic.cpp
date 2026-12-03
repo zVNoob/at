@@ -1270,6 +1270,151 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
         return t;
     }
 
+    // Coroutine function expression (@& ...)
+    if (!node->children.empty() && node->children[0] && node->children[0]->text == "@&") {
+        auto childScope = std::make_shared<SymbolTable>();
+        childScope->setParent(scope);
+        pushScope(childScope.get());
+
+        std::vector<TypePtr> paramTypes;
+        std::vector<std::string> paramNames;
+        AstPtr paramsNode = findChild(node, "func_arg_declare_list");
+        if (paramsNode) {
+            for (const auto& p : paramsNode->children) {
+                if (!p || p->kind != "func_arg_declare") continue;
+                std::string pname;
+                if (!p->children.empty() && p->children[0] && p->children[0]->kind == "IDENTIFIER") pname = p->children[0]->text;
+                paramNames.push_back(pname);
+                TypePtr ptype = nullptr;
+                AstPtr typeNode = findChild(p, "type");
+                if (typeNode) ptype = resolveType(typeNode, childScope.get());
+                for (const auto& c : p->children) {
+                    if (c && c->kind == "expr") {
+                        TypePtr dt = checkExpr(c, childScope.get());
+                        if (!ptype) ptype = dt;
+                    }
+                }
+                if (!ptype) ptype = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+                paramTypes.push_back(ptype);
+                if (!pname.empty()) {
+                    auto sym = std::make_shared<Symbol>();
+                    sym->name = pname;
+                    sym->kind = SymbolKind::Variable;
+                    sym->type = ptype;
+                    childScope->insert(sym);
+                }
+            }
+        }
+
+        bool hasArrow = false;
+        for (const auto& c : node->children) {
+            if (c && c->kind == "ARROW") { hasArrow = true; break; }
+        }
+
+        TypePtr returnType = nullptr;
+        for (size_t i = 0; i < node->children.size(); ++i) {
+            if (node->children[i] && node->children[i]->kind == "ARROW") {
+                if (i + 1 < node->children.size()) {
+                    for (size_t j = i + 1; j < node->children.size(); ++j) {
+                        if (node->children[j] && (node->children[j]->kind == "type" || node->children[j]->kind == "base_type" || node->children[j]->kind == "complex_type")) {
+                            returnType = resolveType(node->children[j], childScope.get());
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
+        }
+        if (!returnType) returnType = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+
+        TypePtr oldReturn = currentReturnType_;
+        bool oldInFunc = inFunction_;
+        bool oldInferring = inferringReturn_;
+        TypePtr oldInferred = inferredReturnType_;
+        TypePtr oldFunctionType = currentFunctionType_;
+
+        auto ftEarly = makeFunction(paramTypes, coroReturnType(returnType));
+        currentFunctionType_ = ftEarly;
+
+        bool inferReturn = !hasArrow;
+        if (inferReturn) {
+            inferredReturnType_ = nullptr;
+            inferringReturn_ = true;
+            currentReturnType_ = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+        } else {
+            currentReturnType_ = coroReturnType(returnType);
+        }
+        inFunction_ = true;
+
+        for (const auto& c : node->children) {
+            if (c && c->kind == "scope") check(c, childScope.get());
+        }
+
+        if (inferReturn && inferredReturnType_) {
+            returnType = inferredReturnType_;
+        } else if (inferReturn && !inferredReturnType_ && !paramTypes.empty()) {
+            TypePtr common = nullptr;
+            bool consistent = true;
+            for (const auto& pt : paramTypes) {
+                if (!pt || pt->name == "unknown") continue;
+                if (!common) common = pt;
+                else if (!typesCompatible(common, pt)) { consistent = false; break; }
+            }
+            if (consistent && common) returnType = common;
+        }
+
+        currentReturnType_ = oldReturn;
+        inFunction_ = oldInFunc;
+        inferringReturn_ = oldInferring;
+        inferredReturnType_ = oldInferred;
+        currentFunctionType_ = oldFunctionType;
+        popScope();
+
+        auto ft = makeFunction(paramTypes, coroReturnType(returnType));
+        if (auto ftf = std::dynamic_pointer_cast<FunctionType>(ft)) {
+            ftf->paramNames = paramNames;
+            for (const auto& c : node->children) {
+                if (c && c->kind == "scope") ftf->body = c.get();
+            }
+        }
+
+        std::vector<std::string> bodyIdents;
+        for (const auto& c : node->children) {
+            if (c && c->kind == "scope") {
+                for (const auto& s : c->children) {
+                    collectFreeVarCandidates(s, bodyIdents);
+                }
+            }
+        }
+        std::sort(bodyIdents.begin(), bodyIdents.end());
+        bodyIdents.erase(std::unique(bodyIdents.begin(), bodyIdents.end()), bodyIdents.end());
+
+        std::vector<std::string> freeVarNames;
+        std::vector<TypePtr> freeVarTypes;
+        for (const auto& name : bodyIdents) {
+            bool isParam = false;
+            for (const auto& pn : paramNames) {
+                if (pn == name) { isParam = true; break; }
+            }
+            if (isParam) continue;
+            if (childScope->lookupLocal(name)) continue;
+            TypePtr t = nullptr;
+            SymbolPtr sym = scope->lookup(name);
+            if (sym && sym->type) t = sym->type;
+            if (!t) t = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+            freeVarNames.push_back(name);
+            freeVarTypes.push_back(t);
+        }
+
+        auto ct = std::make_shared<ClosureType>();
+        ct->capturedTypes = freeVarTypes;
+        ct->capturedNames = freeVarNames;
+        ct->fnType = ft;
+        ct->name = "closure";
+        types_[node] = ct;
+        return ct;
+    }
+
     // Function expression
     if (!node->children.empty() && node->children[0] && node->children[0]->text == "@") {
         auto childScope = std::make_shared<SymbolTable>();

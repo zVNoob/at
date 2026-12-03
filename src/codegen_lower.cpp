@@ -379,6 +379,12 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                 idx = writer.addPointerType("", elemIdx); // Ref → POINTER in new format
                 break;
             }
+            case BinSigType::Future: {
+                uint32_t elemIdx = 0;
+                if (bt.elementType) elemIdx = registerType(*bt.elementType);
+                idx = writer.addFutureType("", elemIdx);
+                break;
+            }
             case BinSigType::Tmpl: {
                 idx = writer.addPrimType("", ATSigTag::PRIM_INT); // fallback
                 break;
@@ -414,7 +420,20 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
         uint32_t mainTypeIdx = 0;
         bool mainFound = false;
         for (const auto& d : sigs_) {
-            if (d.kind == BinSigDecl::Fn) {
+            if (d.kind == BinSigDecl::Fn && d.isClosure) {
+                // Closure: register CLOSURE type entry
+                // Format: [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+                uint32_t retIdx = 0;
+                if (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown) {
+                    retIdx = registerType(d.returnType);
+                }
+                std::vector<uint32_t> paramIdxs;
+                for (const auto& p : d.params) {
+                    paramIdxs.push_back(registerType(*p.second));
+                }
+                uint32_t closureTypeIdx = writer.addClosureType(d.name, retIdx, paramIdxs);
+                writer.add_decl(d.name, ATSigFlag::PUBLIC, closureTypeIdx);
+            } else if (d.kind == BinSigDecl::Fn) {
                 // Build function type
                 uint32_t retIdx = 0;
                 if (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown) {
@@ -434,19 +453,6 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                     mainTypeIdx = funcTypeIdx;
                     mainFound = true;
                 }
-            } else if (d.kind == BinSigDecl::Fn && d.isClosure) {
-                // Closure: register CLOSURE type entry
-                // Format: [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
-                uint32_t retIdx = 0;
-                if (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown) {
-                    retIdx = registerType(d.returnType);
-                }
-                std::vector<uint32_t> paramIdxs;
-                for (const auto& p : d.params) {
-                    paramIdxs.push_back(registerType(*p.second));
-                }
-                uint32_t closureTypeIdx = writer.addClosureType(d.name, retIdx, paramIdxs);
-                writer.add_decl(d.name, ATSigFlag::PUBLIC, closureTypeIdx);
             } else if (d.kind == BinSigDecl::Meta) {
                 // Template declaration: create TEMPLATE_PLACEHOLDER for each
                 // template param, then a FUNC type for the function signature,
@@ -1172,10 +1178,33 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                 if (paramNames.count(name)) continue;
                                 auto it = namedValues_.find(name);
                                 if (it != namedValues_.end()) {
-                                    // Capture by reference: store address of alloca.
-                                    llvm::Value* addr = builder_.CreatePtrToInt(it->second, builder_.getInt64Ty(), name + "_addr");
+                                    // Box captured variable in a heap cell so it survives
+                                    // the enclosing function (fixes use-after-return for
+                                    // escaping closures). Both outer scope and closure share
+                                    // the same cell → capture-by-reference semantics.
+                                    llvm::Function* fn = builder_.GetInsertBlock()->getParent();
+                                    llvm::Value* cellSize = builder_.getInt64(8);
+                                    llvm::Function* mallocFn = module_->getFunction("at_malloc");
+                                    if (!mallocFn) {
+                                        llvm::FunctionType* mallocType =
+                                            llvm::FunctionType::get(builder_.getPtrTy(),
+                                                                    {builder_.getInt64Ty()}, false);
+                                        mallocFn = llvm::Function::Create(mallocType,
+                                            llvm::Function::ExternalLinkage, "at_malloc", module_.get());
+                                    }
+                                    llvm::Value* cellPtr =
+                                        builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
+                                    // Store initial value into the cell.
+                                    llvm::Value* val =
+                                        builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_val");
+                                    builder_.CreateStore(val, cellPtr);
+                                    // Update outer scope to reference the cell (capture-by-ref).
+                                    namedValues_[name] = cellPtr;
+                                    // Store cell address (not stack alloca) in closure.
                                     freeVarNames.push_back(name);
-                                    freeVarValues.push_back(addr);
+                                    freeVarValues.push_back(
+                                        builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),
+                                                                name + "_cell_addr"));
                                 }
                             }
                         }
@@ -1416,10 +1445,33 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                 if (paramNames.count(name)) continue;
                                 auto it = namedValues_.find(name);
                                 if (it != namedValues_.end()) {
-                                    // Capture by reference: store address of alloca.
-                                    llvm::Value* addr = builder_.CreatePtrToInt(it->second, builder_.getInt64Ty(), name + "_addr");
+                                    // Box captured variable in a heap cell so it survives
+                                    // the enclosing function (fixes use-after-return for
+                                    // escaping closures). Both outer scope and closure share
+                                    // the same cell → capture-by-reference semantics.
+                                    llvm::Function* fn = builder_.GetInsertBlock()->getParent();
+                                    llvm::Value* cellSize = builder_.getInt64(8);
+                                    llvm::Function* mallocFn = module_->getFunction("at_malloc");
+                                    if (!mallocFn) {
+                                        llvm::FunctionType* mallocType =
+                                            llvm::FunctionType::get(builder_.getPtrTy(),
+                                                                    {builder_.getInt64Ty()}, false);
+                                        mallocFn = llvm::Function::Create(mallocType,
+                                            llvm::Function::ExternalLinkage, "at_malloc", module_.get());
+                                    }
+                                    llvm::Value* cellPtr =
+                                        builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
+                                    // Store initial value into the cell.
+                                    llvm::Value* val =
+                                        builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_val");
+                                    builder_.CreateStore(val, cellPtr);
+                                    // Update outer scope to reference the cell (capture-by-ref).
+                                    namedValues_[name] = cellPtr;
+                                    // Store cell address (not stack alloca) in closure.
                                     freeVarNames.push_back(name);
-                                    freeVarValues.push_back(addr);
+                                    freeVarValues.push_back(
+                                        builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),
+                                                                name + "_cell_addr"));
                                 }
                             }
                         }
@@ -1906,6 +1958,15 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
     builder_.SetInsertPoint(innerBB);
     currentFunction_ = innerFn;
 
+    // Save existing namedValues_ for param names so we don't leak
+    // inner-function parameters into the outer scope.
+    std::map<std::string, llvm::Value*> savedParamVals;
+    for (const auto& pn : paramNames) {
+        auto nit = namedValues_.find(pn);
+        if (nit != namedValues_.end())
+            savedParamVals[pn] = nit->second;
+    }
+
     // Inner function args: arg 0 = closure_ptr, args 1..N = user params
     unsigned innerArgIdx = 0;
     for (auto& arg : innerFn->args()) {
@@ -1955,6 +2016,15 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
         namedValues_.erase(name);
     }
     namedValues_.erase("closure_ptr");
+
+    // Restore saved namedValues_ entries for inner-function param names.
+    // Remove params that didn't exist before; restore those that did.
+    for (const auto& kv : savedParamVals)
+        namedValues_[kv.first] = kv.second;
+    for (const auto& pn : paramNames) {
+        if (savedParamVals.find(pn) == savedParamVals.end())
+            namedValues_.erase(pn);
+    }
 
     // Clear captured var offset map so outer scope doesn't accidentally
     // use closure-based access for these variables.

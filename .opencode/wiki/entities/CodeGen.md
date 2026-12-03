@@ -9,68 +9,60 @@ lastReviewed: 2026-10-25
 
 The code generator compiles AT language code into LLVM IR (Intermediate Representation) which can then be optimized and compiled to machine code.
 
+## Architecture
+
+The code generator is split across two files:
+
+- **`src/codegen_main.cpp`** — `CodeGen` driver class. Orchestrates compilation: semantic analysis, codegen, object emission, and linking.
+- **`src/codegen_lower.cpp`** — `CodeGenLower` class. Lowers AST to LLVM IR, emits `.at.sigs` section, handles closures, classes, and module entry points.
+
 ## Purpose
 
-The code generator transforms the AST into executable code using LLVM, enabling:
+Transforms the AST into executable code using LLVM, enabling:
 - High-performance compilation
-- Platform-specific optimizations  
+- Platform-specific optimizations
 - Integration with standard toolchains
 - Generation of object files for linking
 
-## Architecture
+## Compilation Process
 
-### LLVM Integration
-The generator uses LLVM's C++ API to:
-- Create LLVM IR instructions
-- Manage function and basic block construction
-- Handle type mapping between AT types and LLVM types
-- Generate optimized code
-
-### Compilation Process
-1. **Type Translation**: Convert AT types to LLVM types
-2. **Function Generation**: Create LLVM functions for AT functions
-3. **Expression Codegen**: Generate IR for expressions  
-4. **Control Flow**: Handle conditionals, loops, etc.
-5. **Module Output**: Write final LLVM IR or object file
+1. Parse source code into AST (`src/parser.cpp`, `src/syntax.ast.y`)
+2. Perform semantic analysis (`src/semantic.cpp`)
+3. Generate LLVM IR from AST (`src/codegen_lower.cpp`)
+4. Emit `.at.sigs` section with type signatures (`src/sig_handler.cpp`)
+5. Link via `cc` (`src/main.cpp`)
 
 ## Key Components
 
 ### Type Mapping
-```cpp
-llvm::Type* CodeGen::llvmTypeForAst(const AstPtr& typeNode) {
-    // Map AT types to LLVM types (int -> i32, etc.)
-}
-```
+`CodeGenLower::llvmTypeForAst(const AstPtr& typeNode)` — Maps AT types to LLVM types.
 
 ### Expression Generation
-```cpp
-llvm::Value* CodeGen::codegenExpr(const AstPtr& node) {
-    // Generate LLVM IR for expressions
-}
-```
+`CodeGenLower::lowerExpr(const AstPtr& node)` — Generates LLVM IR for expressions.
 
 ### Statement Generation
-```cpp
-void CodeGen::codegenStmt(const AstPtr& node) {
-    // Generate IR for statements
-}
-```
+`CodeGenLower::lowerStmt(const AstPtr& node)` — Generates IR for statements.
+
+### Closure Support
+`CodeGenLower::emitClosure(...)` — Emits closures with capture-by-reference. Call convention: `fn_ptr(closure_ptr, user_args...) -> i64`.
+
+### Module Entry Points
+- Main module: emits `<modname>_main` + `main()` trampoline
+- Imported modules: emits `<modname>_main` with init-once guard
 
 ## Compilation Workflow
-
-The compilation process:
-1. Parse source code into AST
-2. Perform semantic analysis  
-3. Generate LLVM IR from AST
-4. Optimize the IR
-5. Emit object file or bitcode
-
-## Integration
 
 ```cpp
 at::CodeGen cg;
 bool success = cg.compile(ast, "output.o");
-// Generates executable object file
 ```
 
-The generated code can be linked with other object files and libraries.
+Generates an executable object file that can be linked with other objects and libraries.
+
+## See Also
+
+- [[entities/codegen_lower]] — Detailed codegen documentation
+- [[entities/main_compiler]] — Compiler entry point and linking
+- [[entities/sig_handler]] — `.at.sigs` format and emission
+- [[concepts/closure_support]] — Closure/currying support
+- [[concepts/init_once_guard]] — `<modname>_main` init-once pattern

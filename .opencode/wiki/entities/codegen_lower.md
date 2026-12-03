@@ -1,38 +1,47 @@
 ---
-title: CodeGenLower
-tags: [codegen, lowering, llvm-ir, modname-main]
-sourceRefs: [src/codegen_lower.cpp, src/codegen_lower.h]
-lastReviewed: 2026-11-30
+title: CodeGenLower — LLVM Code Generation
+tags: [entity, codegen, llvm]
+sourceRefs:
+- src/codegen_lower.h
+- src/codegen_lower.cpp
+lastReviewed: 2026-12-04
 ---
 
-# CodeGenLower
+# CodeGenLower — LLVM Code Generation
 
-AST-to-LLVM IR lowering class used by both the compiler (CodeGen path) and the interpreter (JIT path).
+`src/codegen_lower.cpp` implements `CodeGenLower`, the LLVM-based code generator that lowers `at` AST to LLVM IR and emits ELF objects.
 
-## Key Responsibilities
+## Module Entry Points
 
-- Lowers AST statements to LLVM IR functions
-- Emits `<modname>_main` for every module (main and non-main)
-- For main module: also emits `main()` trampoline that calls imported module mains, then calls `<modname>_main` and returns its result
-- Emits `.at.sigs` section during codegen (v5 packed format)
-- `resetModuleState()` at start of `lower()` prevents state leakage between module compilations
+- **Main module**: Emits `<modname>_main` (contains all top-level statements) and a `main()` trampoline that calls `<modname>_main` and returns. The `main()` trampoline does NOT call imported module mains — imports initialize on-demand.
+- **Imported module**: Emits `<modname>_main` with an **init-once guard** (`<modname>_init_flag` i1 + `<modname>_init_cache` i64 globals). First call runs the module body and caches the module object pointer; subsequent calls return the cached pointer. Prevents double initialization in diamond import graphs.
 
-## `<modname>_main` Emission
+## .at.sigs Emission
 
-### Non-main module (imported `.at` file)
-- Function named `<modname>_main` (e.g., `io_main`, `math_main`)
-- Contains all top-level statements
-- Returns `__at_last_value` or 0
+Uses `ATSigWriter` to emit a `.at.sigs` ELF section (private linkage, alignment 1) containing:
+- All function/meta/class decls from `sigs_`
+- Entry-point metadata: `main_name = <modname>_main`, `main_type_index` = its FUNC type index
+- CLASS layout types with field info (compiler-generated layouts are placeholders: type index 0, field offsets zero)
 
-### Main module
-- `<modname>_main` function contains all top-level statements
-- `main()` trampoline:
-  1. Calls all imported `<modname>_main` functions (from `initFuncs`)
-  2. Calls `<modname>_main`
-  3. Returns the result of `<modname>_main`
+## Closure Support (`emitClosure`)
 
-## See Also
+**Call convention**: `fn_ptr(closure_ptr, user_args...) -> i64`, closure_ptr passed as first (hidden) arg.
 
-- [[concepts/modname_main]]
-- [[entities/codegen_main]]
-- [[entities/main]]
+**Closure struct layout** (allocated via `at_malloc`):
+- Offset 0: `fn_ptr` (i64, ptrtoint of inner function)
+- Offsets 1..N: captured values (i64 each)
+
+**Capture-by-reference**: Captured variable addresses are stored in the closure struct. The inner function loads each captured address from its closure field offset (1-based) into an alloca, so the body can load/store normally.
+
+## Template Meta Functions
+
+Emitted as `<name>_meta` ELF symbols with ExternalLinkage. Type erasure via `*_meta` + RTTI + `.at.sigs`. Template parameters are index-only in v1 format (names synthesized as `T0`, `T1` in `binSigDeclToSymbol`).
+
+## Related Wiki Pages
+
+- [[concepts/init_once_guard]] — `<modname>_main` init-once pattern
+- [[concepts/closure_support]] — Closure/currying support
+- [[concepts/template_meta]] — Template meta functions
+- [[concepts/class_layout]] — CLASS type layouts
+- [[entities/sig_handler]] — `.at.sigs` emission
+- [[entities/at_class]] — Runtime class representation

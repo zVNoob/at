@@ -70,6 +70,8 @@ expr: INTEGER // Literal
     | complex_type "<{" expr_list "}>"
     | '@' '(' func_arg_declare_list ')' '{' scope '}' // Function
     | '@' '(' func_arg_declare_list ')' "->" '(' type ')' '{' scope '}'
+    | "@&" '(' func_arg_declare_list ')' '{' scope '}' // Coroutine/Promise
+    | "@&" '(' func_arg_declare_list ')' "->" '(' type ')' '{' scope '}' // Coroutine/Promise with explicit return type. Note that the type here is underlying one, actual return type is Future<type>
     | '&' expr // Borrowing reference, mutable
 
 func_arg_declare: IDENTIFIER
@@ -146,6 +148,7 @@ id_tuple_list: IDENTIFIER ',' IDENTIFIER
 stmt: %empty
     | "@<" expr // Return
     | "@<" // Return none
+    | "@!" // Yield
     | "$^" // Continue
     | "$!" // Break
     | "@$" // "Self" function, useful for recursion

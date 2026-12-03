@@ -1,58 +1,41 @@
 ---
-title: io_module
-tags: [stdlib, io, modname-main, lua-style, v6]
-sourceRefs: [std_modules/io/io.cpp, std_modules/io/io.h]
-lastReviewed: 2026-12-01
+title: io_module — std I/O Standard Module
+tags: [entity, std-module, io]
+sourceRefs:
+- std_modules/io/io.cpp
+- std_modules/io/io.h
+lastReviewed: 2026-12-04
 ---
 
-# io Module (`std_modules/io/io.cpp`)
+# io_module — std I/O Standard Module
 
-Standard I/O module for the `at` language. Follows Lua-style module pattern:
-`io_main()` returns a pointer to an `io_module_t` struct containing function
-pointers.
+`std_modules/io/io.cpp` implements the `io` standard module as an `at` CLASS type with an `io_main()` entry point.
 
-## Exported Symbols
+## Module Object
 
-- **`io_main`** — Module entry point. Returns `int64_t` (pointer to `io_module_t`).
-  Importers call `io_main()` to get the module object, then access functions
-  through its fields (Lua module table pattern).
-- `at_print_int(int64_t)`, `at_print_decimal(double)`, `at_print_str(const char*)` — Runtime print functions (ELF symbols, not in `.at.sigs`)
-- `at_io_open`, `at_io_stream_vtable_ptr`, `at_io_stdin_stream`, etc. — Stream API (ELF symbols)
+The `io_module` class (declared via `AT_CLASS`) wraps:
+- `type_id` — FNV-1a hash of "io_module"
+- Function pointers for `println`, `write`, `flush`
 
-## Module Object (`io_module_t`)
+## Entry Point
 
-```c
-typedef struct {
-    void (*println)(void* self, const char* s);
-    void (*stdout_write)(void* self, const char* s);
-    void (*stdout_flush)(void* self);
-} io_module_t;
-```
+`io_main()` — The only exported symbol in `io.o`'s `.at.sigs` section. Returns the module object pointer (cached via init-once guard).
 
-## `.at.sigs` Section (v6)
+## Functions
 
-Contains only one FUNC decl:
-- `io_main` — `func() -> io_module`, PUBLIC
+- `io_println`, `io_stdout_write`, `io_stdout_flush` — Take `void* self` as first arg (the module object pointer).
+- `at_io_stream` — Opaque handle type for file streams.
+- `at_io_stream_vtable` — Vtable with destroy/name/read/write/close/flush.
+- `at_io_open(path, mode)` — Opens a file stream.
+- `at_io_stdin_stream()` / `at_io_stdout_stream()` / `at_io_stderr_stream()` — Standard stream handles.
 
-The v6 header's `main_type_off` points to the `io_main` FUNC type, whose
-return type is the `io_module` CLASS type with fields `println`, `stdout_write`,
-`stdout_flush`. The ObjectImporter uses this metadata to expose each field as a
-`BinSigDecl` (e.g. `io_println`) with proper signature.
+## .at.sigs
 
-Individual functions (`io_println`, `io_stdout_write`, `io_stdout_flush`) are
-still present as ELF symbols for direct calls.
+Emits `io_module` CLASS type + `io_main` decl using `ATSigRegistry` + `emit_atsig_section` (v1 format).
 
-## Usage in `.at` Code
+## Related Wiki Pages
 
-```at
-io : 'std_modules/io/io.o';
-io.println("Hello from io module!");
-io.stdout.write("Direct stdout write\n");
-io.stdout.flush();
-io.println("Done");
-```
-
-## See Also
-
-- [[concepts/modname_main]]
-- [[concepts/atsigs_v6]]
+- [[entities/at_class]] — AT_CLASS macro and at_object
+- [[entities/sig_handler]] — `.at.sigs` emission
+- [[entities/codegen_lower]] — Module descriptor creation for imported modules
+- [[tests/io_test.at]] — End-to-end test using `.$` syntax
