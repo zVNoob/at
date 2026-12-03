@@ -195,9 +195,15 @@ public:
                                          uint32_t templateIdx,
                                          std::span<const uint32_t> tmplTypeIdxs);
 
+    // Append a closure type record:
+    // [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+    uint32_t addClosureType(std::string_view name,
+                            uint32_t returnTypeIdx,
+                            std::span<const uint32_t> userParamTypeIdxs);
+
     // Patch offsets and assemble [ATSigHeader][decl_data][type_data].
     // main_name and main_type_index are the v1 header entry-point metadata;
-    // if empty/zero, they fall back to the first registered decl/type (old behavior).
+    // if empty/zero, they fall back to the first registered decl/type.
     std::vector<uint8_t> finalize(std::string_view main_name = "",
                                   uint32_t main_type_index = 0);
 

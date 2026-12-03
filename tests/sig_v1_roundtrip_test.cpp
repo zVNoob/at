@@ -11,7 +11,8 @@
 namespace {
 
 // Build a .at.sigs blob with: PRIM_VOID (idx 0), PRIM_INT (idx 1),
-// FUNC(void->int) as entry point (idx 2).
+// FUNC(void->int) as entry point (idx 2),
+// CLOSURE(i64 -> i64, 1 user param: i64) at index 3.
 std::vector<uint8_t> buildBlob() {
     at::ATSigWriter writer;
 
@@ -27,6 +28,11 @@ std::vector<uint8_t> buildBlob() {
     std::vector<uint32_t> params = {voidIdx};
     uint32_t funcIdx = writer.addFuncType("io_main", intIdx, params);
     assert(funcIdx == 2);
+
+    // Register CLOSURE(i64 -> i64, 1 user param: i64) at index 3
+    std::vector<uint32_t> closureParams = {intIdx};
+    uint32_t closureIdx = writer.addClosureType("my_closure", intIdx, closureParams);
+    assert(closureIdx == 3);
 
     // Finalize with explicit entry-point metadata:
     // main_name = "io_main", main_type_index = 2 (NOT index 0!)
@@ -62,6 +68,15 @@ int main() {
     const at::ATSigTypeEntry* retType = module.getType(mainType->return_type_index);
     assert(retType != nullptr);
     assert(retType->tag == ATSigTag::PRIM_INT);
+
+    // Verify CLOSURE type at index 3
+    assert(module.main_type_index == 2); // entry point is still FUNC at index 2
+    const at::ATSigTypeEntry* closureType = module.getType(3);
+    assert(closureType != nullptr);
+    assert(closureType->tag == ATSigTag::CLOSURE);
+    assert(closureType->return_type_index == 1); // returns PRIM_INT
+    assert(closureType->param_count == 1); // 1 user param
+    assert(closureType->param_type_indices[0] == 1); // user param is PRIM_INT
 
     std::cout << "sig_v1_roundtrip_test: PASS\n";
     return 0;

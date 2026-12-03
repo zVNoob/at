@@ -45,6 +45,7 @@ void CodeGenLower::resetModuleState() {
     continueStack_.clear();
     pinnedAddrs_.clear();
     closureCaptureCount_.clear();
+    closureUserParamCount_.clear();
     capturedVarOffsets_.clear();
     currentFunction_ = nullptr;
 
@@ -433,6 +434,19 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
                     mainTypeIdx = funcTypeIdx;
                     mainFound = true;
                 }
+            } else if (d.kind == BinSigDecl::Fn && d.isClosure) {
+                // Closure: register CLOSURE type entry
+                // Format: [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+                uint32_t retIdx = 0;
+                if (d.returnType.tag != BinSigType::Prim || d.returnType.primKind != BinSigType::PUnknown) {
+                    retIdx = registerType(d.returnType);
+                }
+                std::vector<uint32_t> paramIdxs;
+                for (const auto& p : d.params) {
+                    paramIdxs.push_back(registerType(*p.second));
+                }
+                uint32_t closureTypeIdx = writer.addClosureType(d.name, retIdx, paramIdxs);
+                writer.add_decl(d.name, ATSigFlag::PUBLIC, closureTypeIdx);
             } else if (d.kind == BinSigDecl::Meta) {
                 // Template declaration: create TEMPLATE_PLACEHOLDER for each
                 // template param, then a FUNC type for the function signature,
@@ -1129,6 +1143,19 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                     // Function literal assignment: @ (...) {...}
                     std::string fname = varName;
 
+                    // Collect param names from func_arg_declare_list
+                    std::set<std::string> paramNames;
+                    for (const auto& p : initNode->children) {
+                        if (p && p->kind == "func_arg_declare_list") {
+                            for (const auto& pp : p->children) {
+                                if (pp && pp->kind == "func_arg_declare" && !pp->children.empty() &&
+                                    pp->children[0] && pp->children[0]->kind == "IDENTIFIER") {
+                                    paramNames.insert(pp->children[0]->text);
+                                }
+                            }
+                        }
+                    }
+
                     // --- Closure detection: find free variables referenced in body ---
                     // Collect identifiers from body scope, skipping nested scopes,
                     // parameter declarations, and nested function literals.
@@ -1140,19 +1167,6 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                             collectFreeVarCandidatesCodegen(c, candidates);
                             std::sort(candidates.begin(), candidates.end());
                             candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
-
-                            // Get param names to exclude them from free vars.
-                            std::set<std::string> paramNames;
-                            for (const auto& p : initNode->children) {
-                                if (p && p->kind == "func_arg_declare_list") {
-                                    for (const auto& pp : p->children) {
-                                        if (pp && pp->kind == "func_arg_declare" && !pp->children.empty() &&
-                                            pp->children[0] && pp->children[0]->kind == "IDENTIFIER") {
-                                            paramNames.insert(pp->children[0]->text);
-                                        }
-                                    }
-                                }
-                            }
 
                             for (const auto& name : candidates) {
                                 if (paramNames.count(name)) continue;
@@ -1181,6 +1195,7 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                         }
                         llvm::Value* closurePtr = emitClosure(fname, initNode, freeVarNames, freeVarValues);
                         closureCaptureCount_[fname] = numCaptured;
+                        closureUserParamCount_[fname] = static_cast<uint32_t>(paramNames.size());
                         // Restore original namedValues_ for captured vars
                         for (const auto& kv : savedCapturedVals)
                             namedValues_[kv.first] = kv.second;
@@ -1231,6 +1246,17 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
                 // Register module for dot-member access
                 importedModules_[varName] = modName;
+
+                // Check if imported symbol is a closure type for closure-call detection
+                if (sem_) {
+                    SymbolPtr importedSym = sem_->globalScope()->lookup(varName);
+                    if (importedSym && importedSym->type) {
+                        if (std::dynamic_pointer_cast<ClosureType>(importedSym->type)) {
+                            closureCaptureCount_[varName] = 1; // marker for closure call
+                        }
+                    }
+                }
+
                 break;
             }
         }

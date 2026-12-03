@@ -64,6 +64,22 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             }
             break;
         }
+        case ATSigTag::CLOSURE: {
+            // Closure: fn_ptr(closure_ptr, user_params...) -> return_type
+            // Exported as a Fn with user params only (closure_ptr is implicit)
+            t.tag = BinSigType::Func;
+            if (entry.return_type_index < module.type_table.size()) {
+                t.returnType = std::make_shared<BinSigType>(
+                    atsigEntryToBinSigType(module.type_table[entry.return_type_index], module));
+            }
+            for (uint32_t pi : entry.param_type_indices) {
+                if (pi < module.type_table.size()) {
+                    t.params.push_back(std::make_shared<BinSigType>(
+                        atsigEntryToBinSigType(module.type_table[pi], module)));
+                }
+            }
+            break;
+        }
         case ATSigTag::CLASS:
             // Class layout handled separately
             t.tag = BinSigType::Named;
@@ -124,6 +140,10 @@ static BinSigDecl atsigDeclToBinSigDecl(const ATSigDeclEntry& decl,
         case ATSigTag::TEMPLATE:
             d.kind = BinSigDecl::Meta;
             break;
+        case ATSigTag::CLOSURE:
+            d.kind = BinSigDecl::Fn;
+            d.isClosure = true;
+            break;
         default:
             d.kind = BinSigDecl::Fn;
             break;
@@ -131,6 +151,21 @@ static BinSigDecl atsigDeclToBinSigDecl(const ATSigDeclEntry& decl,
 
     // Build function signature from the type entry.
     if (typeEntry->tag == ATSigTag::FUNC) {
+        for (uint32_t pi : typeEntry->param_type_indices) {
+            if (pi < module.type_table.size()) {
+                d.params.push_back({
+                    "",
+                    std::make_shared<BinSigType>(
+                        atsigEntryToBinSigType(module.type_table[pi], module))
+                });
+            }
+        }
+        if (typeEntry->return_type_index < module.type_table.size()) {
+            d.returnType = atsigEntryToBinSigType(
+                module.type_table[typeEntry->return_type_index], module);
+        }
+    } else if (typeEntry->tag == ATSigTag::CLOSURE) {
+        // Closure: user params are the callable args (closure_ptr is implicit first arg)
         for (uint32_t pi : typeEntry->param_type_indices) {
             if (pi < module.type_table.size()) {
                 d.params.push_back({

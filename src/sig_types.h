@@ -61,6 +61,7 @@ struct BinSigDecl {
     // For Fn/Meta:
     std::vector<std::pair<std::string, std::shared_ptr<BinSigType>>> params; // (name, type)
     BinSigType returnType;
+    bool isClosure = false; // true if this is a closure (call via closure_ptr first arg)
     // For Class:
     uint16_t typeIdx = 0; // index into type table for layout
     // For Alias:

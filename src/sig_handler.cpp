@@ -349,6 +349,34 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                 break;
             }
 
+            case ATSigTag::CLOSURE: {
+                // [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+                if (p + 10 > type_end) {
+                    std::cerr << "sig_handler: truncated CLOSURE header\n";
+                    return false;
+                }
+                uint32_t ret_abs = read_u32(p);
+                p += 4;
+                typeDataCursor += 4;
+                entry.return_type_index = ret_abs; // temporary
+                uint16_t num_user_params = read_u16(p);
+                p += 2;
+                typeDataCursor += 2;
+                entry.param_count = num_user_params;
+                entry.param_type_indices.resize(num_user_params);
+                for (uint32_t i = 0; i < num_user_params; ++i) {
+                    if (p + 4 > type_end) {
+                        std::cerr << "sig_handler: truncated CLOSURE param\n";
+                        return false;
+                    }
+                    uint32_t param_abs = read_u32(p);
+                    p += 4;
+                    typeDataCursor += 4;
+                    entry.param_type_indices[i] = param_abs; // temporary
+                }
+                break;
+            }
+
             default:
                 std::cerr << "sig_handler: unknown type tag "
                           << static_cast<uint32_t>(entry.tag) << "\n";
@@ -401,6 +429,12 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                     resolveAbsOffset(entry.template_index);
                 for (auto& ti : entry.tmpl_type_indices)
                     ti = resolveAbsOffset(ti);
+                break;
+            case ATSigTag::CLOSURE:
+                entry.return_type_index =
+                    resolveAbsOffset(entry.return_type_index);
+                for (auto& pi : entry.param_type_indices)
+                    pi = resolveAbsOffset(pi);
                 break;
             default:
                 break;
@@ -526,6 +560,21 @@ void ATSigWriter::patch_types() {
                               type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
                     coff += 5;
                 }
+            }
+            break;
+        }
+
+        case ATSigTag::CLOSURE: {
+            // [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+            write_u32(type_data_, coff + 1,
+                      type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
+            coff += 5;
+            uint16_t num_user_params = read_u16(type_data_.data() + coff);
+            coff += 2;
+            for (uint32_t i = 0; i < num_user_params; ++i) {
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                coff += 4;
             }
             break;
         }
@@ -662,6 +711,41 @@ uint32_t ATSigWriter::addFuncType(std::string_view name,
     for (uint32_t i = 0; i < paramCount; ++i) {
         size_t paramPos = base + 9 + i * 4;
         write_u32(type_data_, paramPos, paramTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addClosureType(std::string_view name,
+                                      uint32_t returnTypeIdx,
+                                      std::span<const uint32_t> userParamTypeIdxs) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    // [tag:1B][ret_off:4B][num_user_params:2B][user_param_offs:4B*N]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::CLOSURE));
+    // ret_off placeholder (will be patched)
+    type_data_.push_back(0); type_data_.push_back(0);
+    type_data_.push_back(0); type_data_.push_back(0);
+    // num_user_params (uint16)
+    uint32_t numUserParams = static_cast<uint32_t>(userParamTypeIdxs.size());
+    type_data_.push_back(numUserParams & 0xFF);
+    type_data_.push_back((numUserParams >> 8) & 0xFF);
+    // user_param_offs placeholders
+    for (uint32_t i = 0; i < numUserParams; ++i) {
+        type_data_.push_back(0); type_data_.push_back(0);
+        type_data_.push_back(0); type_data_.push_back(0);
+    }
+
+    // Write type indices at the right positions for patching
+    size_t base = type_entry_offsets_[idx];
+    size_t retPos = base + 1;
+    write_u32(type_data_, retPos, returnTypeIdx);
+
+    for (uint32_t i = 0; i < numUserParams; ++i) {
+        size_t paramPos = base + 7 + i * 4;
+        write_u32(type_data_, paramPos, userParamTypeIdxs[i]);
     }
 
     return idx;

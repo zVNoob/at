@@ -109,6 +109,22 @@ bool symbolToBinSigDecl(const SymbolPtr& sym, BinSigDecl& out) {
         return true;
     }
 
+    // Closure type: exported as Fn with isClosure=true
+    if (auto ct = std::dynamic_pointer_cast<ClosureType>(sym->type)) {
+        out.kind = BinSigDecl::Fn;
+        out.isClosure = true;
+        auto ft = std::dynamic_pointer_cast<FunctionType>(ct->fnType);
+        if (ft) {
+            // Skip closure_ptr param (index 0), export only user params
+            for (size_t i = 1; i < ft->params.size(); ++i) {
+                std::string pname = i < ft->paramNames.size() ? ft->paramNames[i] : "";
+                out.params.push_back({pname, std::make_shared<BinSigType>(typeToBinSig(ft->params[i]))});
+            }
+            out.returnType = typeToBinSig(ft->returnType);
+        }
+        return true;
+    }
+
     if (sym->kind != SymbolKind::Alias && sym->kind != SymbolKind::Class) return false;
 
     auto ct = std::dynamic_pointer_cast<ClassType>(sym->type);
@@ -143,6 +159,23 @@ SymbolPtr binSigDeclToSymbol(const BinSigDecl& d) {
     switch (d.kind) {
         case BinSigDecl::Fn:
         case BinSigDecl::Meta: {
+            if (d.isClosure) {
+                // Closure: fn_ptr(closure_ptr, user_params...) -> return_type
+                // User params only (closure_ptr is implicit first arg)
+                std::vector<TypePtr> params;
+                std::vector<std::string> names;
+                for (const auto& [n, t] : d.params) {
+                    params.push_back(binSigToType(*t));
+                    names.push_back(n);
+                }
+                auto ret = binSigToType(d.returnType);
+                auto ct = std::make_shared<ClosureType>();
+                ct->fnType = makeFunction(std::move(params), std::move(ret));
+                ct->name = d.name;
+                sym->kind = SymbolKind::Function;
+                sym->type = ct;
+                break;
+            }
             std::vector<TypePtr> params;
             std::vector<std::string> names;
             for (const auto& [n, t] : d.params) {
