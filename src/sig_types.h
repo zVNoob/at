@@ -19,7 +19,7 @@ namespace at {
 // sig_handler.h/cpp.
 
 struct BinSigType {
-    enum Tag : uint8_t { Prim=0, Named=1, Func=2, Array=3, Ptr=4, Ref=5, Tmpl=6 };
+    enum Tag : uint8_t { Prim=0, Named=1, Func=2, Array=3, Ptr=4, Ref=5, Tmpl=6, Future=7 };
     Tag tag = Prim;
     uint8_t primKind = 0; // see PrimKind below
     std::string name;

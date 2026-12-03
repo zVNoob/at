@@ -42,6 +42,7 @@ BinSigType typeToBinSig(const TypePtr& t) {
     if (auto p = std::dynamic_pointer_cast<PointerType>(t)) return BinSigType::wrap(BinSigType::Ptr, typeToBinSig(p->pointee));
     if (auto r = std::dynamic_pointer_cast<ReferenceType>(t)) return BinSigType::wrap(BinSigType::Ref, typeToBinSig(r->referent));
     if (auto a = std::dynamic_pointer_cast<ArrayType>(t)) return BinSigType::wrap(BinSigType::Array, typeToBinSig(a->element));
+    if (auto f = std::dynamic_pointer_cast<FutureType>(t)) return BinSigType::wrap(BinSigType::Future, typeToBinSig(f->element));
     if (auto f = std::dynamic_pointer_cast<FunctionType>(t)) {
         BinSigType r;
         r.tag = BinSigType::Func;
@@ -84,6 +85,8 @@ TypePtr binSigToType(const BinSigType& t) {
             return makePointer(t.elementType ? binSigToType(*t.elementType) : nullptr);
         case BinSigType::Ref:
             return makeReference(t.elementType ? binSigToType(*t.elementType) : nullptr, false);
+        case BinSigType::Future:
+            return makeFuture(t.elementType ? binSigToType(*t.elementType) : nullptr);
         case BinSigType::Tmpl: {
             auto c = std::make_shared<ClassType>();
             c->name = t.name;

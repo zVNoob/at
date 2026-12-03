@@ -63,11 +63,17 @@ struct ClosureType : Type {
     TypePtr fnType;
 };
 
+struct FutureType : Type {
+    // The type of value contained in the future
+    TypePtr element;
+};
+
 TypePtr makePrimitive(PrimitiveType::Kind kind, const std::string& name);
 TypePtr makePointer(TypePtr pointee);
 TypePtr makeReference(TypePtr referent, bool isMutable);
 TypePtr makeArray(TypePtr element);
 TypePtr makeFunction(std::vector<TypePtr> params, TypePtr returnType);
+TypePtr makeFuture(TypePtr element);
 
 bool typesCompatible(const TypePtr& a, const TypePtr& b);
 

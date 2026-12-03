@@ -39,6 +39,13 @@ TypePtr makeFunction(std::vector<TypePtr> params, TypePtr returnType) {
     return t;
 }
 
+TypePtr makeFuture(TypePtr element) {
+    auto t = std::make_shared<FutureType>();
+    t->name = "future<" + (element ? element->name : "?") + ">";
+    t->element = std::move(element);
+    return t;
+}
+
 bool typesCompatible(const TypePtr& a, const TypePtr& b) {
     if (!a || !b) return true;
     if (a->name == "unknown" || b->name == "unknown") return true;
