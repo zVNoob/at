@@ -168,3 +168,28 @@ import declarations in `lowerStmt()` already call `<modname>_main()`.
 
 Verified: `nm` shows `<modname>_main_init_flag` and `<modname>_main_init_cache`
 globals in compiled modules. All 15 tests pass via `make test`.
+
+## [2026-12-03] feature | Closure support with capture-by-value
+Function literals that reference variables from enclosing scopes are now
+compiled as heap-allocated closure structs `{ fn_ptr, captured_0, ...,
+captured_N }` returned as an i64 pointer. Closure calls use the convention
+`fn_ptr(closure_ptr, user_args...) -> i64`, passing the closure struct
+pointer as the first (hidden) argument. The inner function extracts
+captured values from `closure_ptr` via GEP at offset 1..N.
+
+Changes:
+- `src/types.h`: Added `ClosureType` struct with `capturedTypes`,
+  `capturedNames`, and `fnType` fields.
+- `src/semantic.cpp`: Free-variable detection in function literals marks
+  values as `ClosureType` when captures are present.
+- `src/codegen_lower.cpp`: `emitClosure()` allocates the closure struct
+  via `at_malloc`, stores `fn_ptr` at offset 0 and captured values at
+  offsets 1..N. Closure calls load `fn_ptr` at offset 0 and indirect-call
+  with `closure_ptr` as first arg. Tracks capture count per variable in
+  `closureCaptureCount_`.
+- `src/codegen_lower.h`: Declares `emitClosure()`; adds
+  `closureCaptureCount_` map; clears it on `resetModuleState()`.
+
+Verified: `tests/closure_test.at` — `c = 42; f = @(x) { @< x + c; }; f(10);`
+exits with code 52 (= 10 + 42). All 14 tests pass via `make test`;
+`io_test.at` end-to-end works.
