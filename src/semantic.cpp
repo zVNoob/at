@@ -19,6 +19,27 @@ static bool isToken(const AstPtr& node, const std::string& text) {
     return node && node->text == text;
 }
 
+// Collect IDENTIFIER names from a subtree, skipping nested scopes
+// (scope blocks, anonymous_template/function literals, param lists) so
+// we only get identifiers bound in the immediate function body scope.
+// Used to detect free variables for closure capture.
+static void collectFreeVarCandidates(const AstPtr& node, std::vector<std::string>& names) {
+    if (!node) return;
+    if (node->kind == "IDENTIFIER") {
+        names.push_back(node->text);
+        return;
+    }
+    // Don't descend into nested scopes — they have their own bindings.
+    if (node->kind == "scope") return;
+    // Don't descend into nested function/class templates.
+    if (node->kind == "anonymous_template") return;
+    // Don't descend into parameter declarations.
+    if (node->kind == "func_arg_declare_list") return;
+    for (const auto& c : node->children) {
+        collectFreeVarCandidates(c, names);
+    }
+}
+
 static std::vector<AstPtr> childrenOfKind(const AstPtr& node, const std::string& kind) {
     std::vector<AstPtr> result;
     if (!node) return result;
@@ -1357,6 +1378,38 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
         currentFunctionType_ = oldFunctionType;
         popScope();
 
+        // --- Closure detection: find free variables referenced in body ---
+        // Collect identifiers from body scope, skipping nested scopes/templates.
+        std::vector<std::string> bodyIdents;
+        for (const auto& c : node->children) {
+            if (c && c->kind == "scope") {
+                for (const auto& s : c->children) {
+                    collectFreeVarCandidates(s, bodyIdents);
+                }
+            }
+        }
+        std::sort(bodyIdents.begin(), bodyIdents.end());
+        bodyIdents.erase(std::unique(bodyIdents.begin(), bodyIdents.end()), bodyIdents.end());
+
+        // Filter out params and locals; the rest are free variables from
+        // enclosing scopes that must be captured.
+        std::vector<std::string> freeVarNames;
+        std::vector<TypePtr> freeVarTypes;
+        for (const auto& name : bodyIdents) {
+            bool isParam = false;
+            for (const auto& pn : paramNames) {
+                if (pn == name) { isParam = true; break; }
+            }
+            if (isParam) continue;
+            if (childScope->lookupLocal(name)) continue;
+            TypePtr t = nullptr;
+            SymbolPtr sym = scope->lookup(name);
+            if (sym && sym->type) t = sym->type;
+            if (!t) t = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+            freeVarNames.push_back(name);
+            freeVarTypes.push_back(t);
+        }
+
         auto ft = makeFunction(paramTypes, returnType);
         if (auto ftf = std::dynamic_pointer_cast<FunctionType>(ft)) {
             ftf->paramNames = paramNames;
@@ -1364,8 +1417,18 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
                 if (c && c->kind == "scope") ftf->body = c.get();
             }
         }
-        types_[node] = ft;
-        return ft;
+
+        TypePtr resultType = ft;
+        if (!freeVarNames.empty()) {
+            auto ct = std::make_shared<ClosureType>();
+            ct->capturedTypes = freeVarTypes;
+            ct->capturedNames = freeVarNames;
+            ct->fnType = ft;
+            ct->name = "closure";
+            resultType = ct;
+        }
+        types_[node] = resultType;
+        return resultType;
     }
 
     // Class expression

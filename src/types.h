@@ -54,6 +54,15 @@ struct AliasType : Type {
     TypePtr target;
 };
 
+struct ClosureType : Type {
+    // Types of captured variables (all i64 for now)
+    std::vector<TypePtr> capturedTypes;
+    // Names of captured variables (for codegen to know what to capture)
+    std::vector<std::string> capturedNames;
+    // The underlying function type: (closure_ptr, user_params...) -> return
+    TypePtr fnType;
+};
+
 TypePtr makePrimitive(PrimitiveType::Kind kind, const std::string& name);
 TypePtr makePointer(TypePtr pointee);
 TypePtr makeReference(TypePtr referent, bool isMutable);

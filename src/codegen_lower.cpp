@@ -44,9 +44,34 @@ void CodeGenLower::resetModuleState() {
     breakStack_.clear();
     continueStack_.clear();
     pinnedAddrs_.clear();
+    closureCaptureCount_.clear();
     currentFunction_ = nullptr;
 
     // module_ and rtti_ are recreated in lower()
+}
+
+// Collect IDENTIFIER names from a subtree for closure free-variable detection.
+// Skips nested scopes (they have their own bindings) and nested function
+// literals/templates. Returns names that may be free variables of the current
+// function literal.
+static void collectFreeVarCandidatesCodegen(const AstPtr& node,
+                                             std::vector<std::string>& names) {
+    if (!node) return;
+    if (node->kind == "IDENTIFIER") {
+        names.push_back(node->text);
+        return;
+    }
+    // Don't descend into nested function literals (@(...) { ... }).
+    if (node->kind == "expr" && !node->children.empty() &&
+        node->children[0] && node->children[0]->text == "@") return;
+    // Don't descend into nested templates.
+    if (node->kind == "anonymous_template") return;
+    // Don't descend into parameter declarations.
+    if (node->kind == "func_arg_declare_list") return;
+    // For scope nodes, descend into their children (not skip them).
+    for (const auto& c : node->children) {
+        collectFreeVarCandidatesCodegen(c, names);
+    }
 }
 
 llvm::AllocaInst* CodeGenLower::createEntryBlockAlloca(llvm::Function* function,
@@ -922,6 +947,36 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     }
                 }
             }
+
+            // --- Closure call: callee is a closure variable ---
+            // Call convention: fn_ptr(closure_ptr, user_args...) -> i64
+            // closure_ptr is the value stored in the variable's alloca.
+            // fn_ptr is loaded at offset 0 of the closure struct.
+            auto ccIt = closureCaptureCount_.find(calleeName);
+            if (ccIt != closureCaptureCount_.end() && ccIt->second > 0) {
+                auto nvIt = namedValues_.find(calleeName);
+                if (nvIt != namedValues_.end()) {
+                    llvm::Value* closurePtrVal = builder_.CreateLoad(builder_.getInt64Ty(), nvIt->second, calleeName + "_closure");
+                    llvm::Value* closurePtr = builder_.CreateIntToPtr(closurePtrVal, builder_.getPtrTy(), "closure_ptr_val");
+                    llvm::Value* fnPtrSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr, builder_.getInt64(0), "closure_fn_slot");
+                    llvm::Value* fnPtr = builder_.CreateLoad(builder_.getInt64Ty(), fnPtrSlot, "closure_fn_ptr");
+
+                    // Build call type: (closure_ptr i64, user_args...) -> i64
+                    std::vector<llvm::Type*> callArgTys;
+                    callArgTys.push_back(builder_.getInt64Ty()); // closure_ptr
+                    for (auto& a : args) callArgTys.push_back(a->getType());
+
+                    llvm::FunctionType* callFnTy = llvm::FunctionType::get(builder_.getInt64Ty(), callArgTys, false);
+
+                    // Collect call args: closure_ptr first, then user args
+                    std::vector<llvm::Value*> callArgs;
+                    callArgs.push_back(closurePtrVal);
+                    for (auto& a : args) callArgs.push_back(a);
+
+                    return builder_.CreateCall(callFnTy, fnPtr, callArgs, "closure_call");
+                }
+            }
+
             if (auto* fn = module_->getFunction(mangleName(calleeName))) {
                 return builder_.CreateCall(fn, args, "call");
             }
@@ -1061,11 +1116,59 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                     initNode->children[0] && initNode->children[0]->text == "@") {
                     // Function literal assignment: @ (...) {...}
                     std::string fname = varName;
-                    llvm::Function* tmplFn = emitTemplateMetaFunc(fname, initNode);
-                    if (tmplFn) {
-                        templateFunctions_[fname] = tmplFn;
-                        namedValues_[fname] = tmplFn;
-                        builder_.CreateStore(tmplFn, alloca);
+
+                    // --- Closure detection: find free variables referenced in body ---
+                    // Collect identifiers from body scope, skipping nested scopes,
+                    // parameter declarations, and nested function literals.
+                    std::vector<std::string> freeVarNames;
+                    std::vector<llvm::Value*> freeVarValues;
+                    for (const auto& c : initNode->children) {
+                        if (c && c->kind == "scope") {
+                            std::vector<std::string> candidates;
+                            collectFreeVarCandidatesCodegen(c, candidates);
+                            std::sort(candidates.begin(), candidates.end());
+                            candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
+
+                            // Get param names to exclude them from free vars.
+                            std::set<std::string> paramNames;
+                            for (const auto& p : initNode->children) {
+                                if (p && p->kind == "func_arg_declare_list") {
+                                    for (const auto& pp : p->children) {
+                                        if (pp && pp->kind == "func_arg_declare" && !pp->children.empty() &&
+                                            pp->children[0] && pp->children[0]->kind == "IDENTIFIER") {
+                                            paramNames.insert(pp->children[0]->text);
+                                        }
+                                    }
+                                }
+                            }
+
+                            for (const auto& name : candidates) {
+                                if (paramNames.count(name)) continue;
+                                auto it = namedValues_.find(name);
+                                if (it != namedValues_.end()) {
+                                    // Capture by value: load current value from alloca.
+                                    llvm::Value* val = builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_cap");
+                                    freeVarNames.push_back(name);
+                                    freeVarValues.push_back(val);
+                                }
+                            }
+                        }
+                    }
+
+                    uint32_t numCaptured = static_cast<uint32_t>(freeVarValues.size());
+
+                    if (numCaptured > 0) {
+                        // Emit closure struct: { fn_ptr, captured_0, ..., captured_{N-1} }
+                        llvm::Value* closurePtr = emitClosure(fname, initNode, freeVarNames, freeVarValues);
+                        closureCaptureCount_[fname] = numCaptured;
+                        builder_.CreateStore(closurePtr, alloca);
+                    } else {
+                        llvm::Function* tmplFn = emitTemplateMetaFunc(fname, initNode);
+                        if (tmplFn) {
+                            templateFunctions_[fname] = tmplFn;
+                            namedValues_[fname] = tmplFn;
+                            builder_.CreateStore(tmplFn, alloca);
+                        }
                     }
                 } else {
                     llvm::Value* initVal = lowerExpr(node->children[i + 1]);
@@ -1218,11 +1321,61 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 AstPtr rhsExpr = node->children[2];
                 if (rhsExpr && rhsExpr->kind == "expr" && !rhsExpr->children.empty() &&
                     rhsExpr->children[0] && rhsExpr->children[0]->text == "@") {
-                    std::string funcName = varName;
-                    llvm::Function* fn = emitTemplateMetaFunc(funcName, rhsExpr);
-                    if (fn) {
-                        templateFunctions_[funcName] = fn;
-                        namedValues_[varName] = fn;
+                    // Function literal assignment: @ (...) {...}
+                    std::string fname = varName;
+
+                    // --- Closure detection: find free variables referenced in body ---
+                    std::vector<std::string> freeVarNames;
+                    std::vector<llvm::Value*> freeVarValues;
+                    for (const auto& c : rhsExpr->children) {
+                        if (c && c->kind == "scope") {
+                            std::vector<std::string> candidates;
+                            collectFreeVarCandidatesCodegen(c, candidates);
+                            std::sort(candidates.begin(), candidates.end());
+                            candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
+
+                            // Get param names to exclude them from free vars.
+                            std::set<std::string> paramNames;
+                            for (const auto& p : rhsExpr->children) {
+                                if (p && p->kind == "func_arg_declare_list") {
+                                    for (const auto& pp : p->children) {
+                                        if (pp && pp->kind == "func_arg_declare" && !pp->children.empty() &&
+                                            pp->children[0] && pp->children[0]->kind == "IDENTIFIER") {
+                                            paramNames.insert(pp->children[0]->text);
+                                        }
+                                    }
+                                }
+                            }
+
+                            for (const auto& name : candidates) {
+                                if (paramNames.count(name)) continue;
+                                auto it = namedValues_.find(name);
+                                if (it != namedValues_.end()) {
+                                    llvm::Value* val = builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_cap");
+                                    freeVarNames.push_back(name);
+                                    freeVarValues.push_back(val);
+                                }
+                            }
+                        }
+                    }
+
+                    uint32_t numCaptured = static_cast<uint32_t>(freeVarValues.size());
+
+                    if (numCaptured > 0) {
+                        // Emit closure struct: { fn_ptr, captured_0, ..., captured_{N-1} }
+                        llvm::Value* closurePtr = emitClosure(fname, rhsExpr, freeVarNames, freeVarValues);
+                        closureCaptureCount_[fname] = numCaptured;
+                        // Store closure pointer (i64) in an alloca for the variable
+                        llvm::Function* fn = builder_.GetInsertBlock()->getParent();
+                        llvm::AllocaInst* alloca = createEntryBlockAlloca(fn, varName, builder_.getInt64Ty());
+                        builder_.CreateStore(closurePtr, alloca);
+                        namedValues_[varName] = alloca;
+                    } else {
+                        llvm::Function* tmplFn = emitTemplateMetaFunc(fname, rhsExpr);
+                        if (tmplFn) {
+                            templateFunctions_[fname] = tmplFn;
+                            namedValues_[varName] = tmplFn;
+                        }
                     }
                 } else {
                     llvm::GlobalVariable* gv = new llvm::GlobalVariable(
@@ -1640,6 +1793,114 @@ llvm::Function* CodeGenLower::emitTemplateMetaFunc(const std::string& name, cons
     currentFunction_ = nullptr;
     if (savedBB) builder_.SetInsertPoint(savedBB);
     return fn;
+}
+
+llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& funcExpr,
+                                        const std::vector<std::string>& capturedNames,
+                                        const std::vector<llvm::Value*>& capturedValues) {
+    // Emit the inner function: (closure_ptr, user_params...) -> i64
+    // The closure_ptr is always the first argument; captured values are
+    // extracted from it via GEP inside the function body.
+
+    llvm::BasicBlock* savedBB = builder_.GetInsertBlock();
+
+    AstPtr paramsNode = findChild(funcExpr, "func_arg_declare_list");
+    std::vector<llvm::Type*> paramTys;
+    std::vector<std::string> paramNames;
+    if (paramsNode) {
+        for (const auto& p : paramsNode->children) {
+            if (!p || p->kind != "func_arg_declare") continue;
+            if (!p->children.empty() && p->children[0] && p->children[0]->kind == "IDENTIFIER") {
+                paramNames.push_back(p->children[0]->text);
+                paramTys.push_back(builder_.getInt64Ty());
+            }
+        }
+    }
+
+    // Inner function signature: (closure_ptr i64, user_params...) -> i64
+    std::vector<llvm::Type*> innerParamTys;
+    innerParamTys.push_back(builder_.getInt64Ty()); // closure_ptr
+    innerParamTys.insert(innerParamTys.end(), paramTys.begin(), paramTys.end());
+
+    std::string innerName = fname + "_closure_inner";
+    llvm::FunctionType* innerFT = llvm::FunctionType::get(builder_.getInt64Ty(), innerParamTys, false);
+    llvm::Function* innerFn = llvm::Function::Create(innerFT, llvm::Function::ExternalLinkage, innerName, module_.get());
+    llvm::BasicBlock* innerBB = llvm::BasicBlock::Create(context_, "entry", innerFn);
+    builder_.SetInsertPoint(innerBB);
+    currentFunction_ = innerFn;
+
+    // Inner function args: arg 0 = closure_ptr, args 1..N = user params
+    unsigned innerArgIdx = 0;
+    for (auto& arg : innerFn->args()) {
+        std::string argName = (innerArgIdx == 0) ? "closure_ptr" : paramNames[innerArgIdx - 1];
+        arg.setName(argName);
+        llvm::AllocaInst* alloca = createEntryBlockAlloca(innerFn, argName, arg.getType());
+        builder_.CreateStore(&arg, alloca);
+        namedValues_[argName] = alloca;
+        ++innerArgIdx;
+    }
+
+    // Set up captured variable names so body can reference them via closure_ptr.
+    // Create an alloca for each captured var, store the loaded value into it,
+    // and register the alloca in namedValues_ so the body can load normally.
+    for (size_t i = 0; i < capturedNames.size(); ++i) {
+        llvm::Value* closurePtrArg = &*innerFn->arg_begin(); // arg 0 = closure_ptr
+        llvm::Value* closurePtrCast = builder_.CreateBitCast(closurePtrArg, builder_.getInt8PtrTy(), "closure_ptr_cast");
+        llvm::Value* fieldPtr = builder_.CreateGEP(builder_.getInt64Ty(), closurePtrCast,
+                                                   builder_.getInt64((int64_t)(i + 1)), "cap_field_" + capturedNames[i]);
+        llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), fieldPtr, capturedNames[i] + "_cap");
+
+        // Create an alloca for this captured var so the body can load/store normally.
+        llvm::AllocaInst* capAlloca = createEntryBlockAlloca(innerFn, capturedNames[i], builder_.getInt64Ty());
+        builder_.CreateStore(loaded, capAlloca);
+        namedValues_[capturedNames[i]] = capAlloca;
+    }
+
+    // Lower the body
+    AstPtr bodyNode = findChild(funcExpr, "scope");
+    if (bodyNode) {
+        lowerStmt(bodyNode);
+    }
+
+    if (!builder_.GetInsertBlock()->getTerminator()) {
+        builder_.CreateRet(builder_.getInt64(0));
+    }
+    currentFunction_ = nullptr;
+
+    // Restore namedValues_ entries that we overwrote for captured vars
+    // (they were values, not allocas, so we just remove them)
+    for (const auto& name : capturedNames) {
+        namedValues_.erase(name);
+    }
+
+    if (savedBB) builder_.SetInsertPoint(savedBB);
+
+    // --- Allocate closure struct at the call site ---
+    // Layout: offset 0 = fn_ptr, offset 1..N = captured values
+    uint32_t numCaptured = static_cast<uint32_t>(capturedValues.size());
+    llvm::Value* size = builder_.getInt64((numCaptured + 1) * 8);
+
+    llvm::Function* mallocFn = module_->getFunction("at_malloc");
+    if (!mallocFn) {
+        llvm::FunctionType* mallocType = llvm::FunctionType::get(builder_.getPtrTy(), {builder_.getInt64Ty()}, false);
+        mallocFn = llvm::Function::Create(mallocType, llvm::Function::ExternalLinkage, "at_malloc", module_.get());
+    }
+    llvm::Value* rawPtr = builder_.CreateCall(mallocFn, {size}, "closure_ptr_raw");
+    llvm::Value* closurePtr = builder_.CreateBitCast(rawPtr, builder_.getInt8PtrTy(), "closure_ptr");
+
+    // Store fn_ptr at offset 0
+    llvm::Value* fnPtrSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr, builder_.getInt64(0), "closure_fn_slot");
+    builder_.CreateStore(builder_.CreatePtrToInt(innerFn, builder_.getInt64Ty()), fnPtrSlot);
+
+    // Store captured values at offsets 1..N
+    for (uint32_t i = 0; i < numCaptured; ++i) {
+        llvm::Value* capSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr,
+                                                   builder_.getInt64((int64_t)(i + 1)), "closure_cap_" + std::to_string(i));
+        builder_.CreateStore(capturedValues[i], capSlot);
+    }
+
+    // Return closure pointer as i64
+    return builder_.CreatePtrToInt(closurePtr, builder_.getInt64Ty(), "closure_int");
 }
 
 llvm::Function* CodeGenLower::emitFunction(const std::string& name, const AstPtr& funcExpr) {

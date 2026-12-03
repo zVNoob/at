@@ -110,6 +110,8 @@ private:
     std::map<std::string, std::vector<std::string>> importedModuleExports_;
     std::map<std::string, llvm::GlobalVariable*> moduleDescriptorGlobals_;
     std::map<std::string, uint64_t> pinnedAddrs_;
+    // Track closure capture counts per variable name for closure call lowering.
+    std::map<std::string, uint32_t> closureCaptureCount_;
 
     std::vector<BinSigDecl> sigs_;
 
@@ -132,6 +134,9 @@ private:
     llvm::Function* emitTemplateMetaFunc(const std::string& name, const AstPtr& tmplNode);
     llvm::Function* emitFunction(const std::string& name, const AstPtr& funcExpr);
     llvm::Function* emitClass(const std::string& name, const AstPtr& classNode);
+    llvm::Value* emitClosure(const std::string& fname, const AstPtr& funcExpr,
+                              const std::vector<std::string>& capturedNames,
+                              const std::vector<llvm::Value*>& capturedValues);
 
     // Module descriptor support
     llvm::GlobalVariable* emitModuleDescriptor(const std::string& modName,
