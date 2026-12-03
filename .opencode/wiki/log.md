@@ -169,27 +169,34 @@ import declarations in `lowerStmt()` already call `<modname>_main()`.
 Verified: `nm` shows `<modname>_main_init_flag` and `<modname>_main_init_cache`
 globals in compiled modules. All 15 tests pass via `make test`.
 
-## [2026-12-03] feature | Closure support with capture-by-value
+## [2026-12-03] feature | Closure support with capture-by-reference
 Function literals that reference variables from enclosing scopes are now
-compiled as heap-allocated closure structs `{ fn_ptr, captured_0, ...,
-captured_N }` returned as an i64 pointer. Closure calls use the convention
+compiled as heap-allocated closure structs `{ fn_ptr, captured_addr_0, ...,
+captured_addr_N }` returned as an i64 pointer. Closure calls use the convention
 `fn_ptr(closure_ptr, user_args...) -> i64`, passing the closure struct
-pointer as the first (hidden) argument. The inner function extracts
-captured values from `closure_ptr` via GEP at offset 1..N.
+pointer as the first (hidden) argument. The inner function extracts captured
+variable addresses from `closure_ptr` via GEP at offset 1..N, then loads/stores
+from those addresses. Changes to captured variables after closure creation are
+visible inside the closure, and vice versa.
 
 Changes:
-- `src/types.h`: Added `ClosureType` struct with `capturedTypes`,
-  `capturedNames`, and `fnType` fields.
-- `src/semantic.cpp`: Free-variable detection in function literals marks
-  values as `ClosureType` when captures are present.
-- `src/codegen_lower.cpp`: `emitClosure()` allocates the closure struct
-  via `at_malloc`, stores `fn_ptr` at offset 0 and captured values at
-  offsets 1..N. Closure calls load `fn_ptr` at offset 0 and indirect-call
-  with `closure_ptr` as first arg. Tracks capture count per variable in
-  `closureCaptureCount_`.
-- `src/codegen_lower.h`: Declares `emitClosure()`; adds
-  `closureCaptureCount_` map; clears it on `resetModuleState()`.
+- `src/codegen_lower.h`: Added `capturedVarOffsets_` map (var name → closure
+  field offset); cleared on `resetModuleState()`.
+- `src/codegen_lower.cpp`: Capture sites store `ptrtoint(alloca_addr)` instead
+  of loaded values. `emitClosure()` stores addresses at closure offsets,
+  records offsets in `capturedVarOffsets_`, and sets up the inner function to
+  extract addresses from `closure_ptr`. `lowerExpr()` IDENTIFIER checks
+  `capturedVarOffsets_` first for closure-based loads; `lowerStmt()` CHAR(61)
+  checks it first for closure-based stores. Both `emitClosure` call sites
+  save/restore `namedValues_` for captured vars so the outer scope can still
+  reference them after `emitClosure` returns.
+- `src/codegen_lower.cpp` `resetModuleState()`: clears `capturedVarOffsets_`.
 
-Verified: `tests/closure_test.at` — `c = 42; f = @(x) { @< x + c; }; f(10);`
-exits with code 52 (= 10 + 42). All 14 tests pass via `make test`;
-`io_test.at` end-to-end works.
+No changes to `src/types.h` or `src/semantic.cpp` — closure type detection
+remains the same; only codegen changed (address vs. value storage).
+
+Verified: `tests/closure_test.at` —
+`c = 42; f = @(x) { @< x + c; }; c = 99; f(10);` exits with code 109
+(= 10 + 99), confirming capture-by-reference. `c = 42; f = @(x) { @< x + c; };
+f(10);` exits with code 52 (= 10 + 42) when no reassignment occurs. All 14
+tests pass via `make test`; `io_test.at` end-to-end works.

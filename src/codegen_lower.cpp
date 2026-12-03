@@ -45,6 +45,7 @@ void CodeGenLower::resetModuleState() {
     continueStack_.clear();
     pinnedAddrs_.clear();
     closureCaptureCount_.clear();
+    capturedVarOffsets_.clear();
     currentFunction_ = nullptr;
 
     // module_ and rtti_ are recreated in lower()
@@ -619,6 +620,17 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
             llvm::Value* p = builder_.CreateIntToPtr(addr, builder_.getPtrTy(), "pinptr");
             return builder_.CreateLoad(builder_.getInt64Ty(), p, "pinload");
         }
+        // Check if this is a captured variable (capture-by-reference closure).
+        // Load closure_ptr, then address from closure field, then value from that address.
+        auto cvoIt = capturedVarOffsets_.find(node->text);
+        if (cvoIt != capturedVarOffsets_.end()) {
+            llvm::Value* closurePtrVal = builder_.CreateLoad(builder_.getInt64Ty(), namedValues_["closure_ptr"], "closure_ptr_cap");
+            llvm::Value* closurePtr = builder_.CreateIntToPtr(closurePtrVal, builder_.getPtrTy(), "closure_ptr_val");
+            llvm::Value* addrSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr, builder_.getInt64(cvoIt->second), "cap_addr_slot");
+            llvm::Value* addr = builder_.CreateLoad(builder_.getInt64Ty(), addrSlot, "cap_addr_val");
+            llvm::Value* addrPtr = builder_.CreateIntToPtr(addr, builder_.getPtrTy(), "cap_ptr");
+            return builder_.CreateLoad(builder_.getInt64Ty(), addrPtr, node->text);
+        }
         auto it = namedValues_.find(node->text);
         if (it != namedValues_.end()) {
             return builder_.CreateLoad(builder_.getInt64Ty(), it->second, node->text);
@@ -1146,10 +1158,10 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                 if (paramNames.count(name)) continue;
                                 auto it = namedValues_.find(name);
                                 if (it != namedValues_.end()) {
-                                    // Capture by value: load current value from alloca.
-                                    llvm::Value* val = builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_cap");
+                                    // Capture by reference: store address of alloca.
+                                    llvm::Value* addr = builder_.CreatePtrToInt(it->second, builder_.getInt64Ty(), name + "_addr");
                                     freeVarNames.push_back(name);
-                                    freeVarValues.push_back(val);
+                                    freeVarValues.push_back(addr);
                                 }
                             }
                         }
@@ -1159,8 +1171,19 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
                     if (numCaptured > 0) {
                         // Emit closure struct: { fn_ptr, captured_0, ..., captured_{N-1} }
+                        // Save original namedValues_ for captured vars so outer scope
+                        // can still reference them after emitClosure returns.
+                        std::map<std::string, llvm::Value*> savedCapturedVals;
+                        for (const auto& name : freeVarNames) {
+                            auto nit = namedValues_.find(name);
+                            if (nit != namedValues_.end())
+                                savedCapturedVals[name] = nit->second;
+                        }
                         llvm::Value* closurePtr = emitClosure(fname, initNode, freeVarNames, freeVarValues);
                         closureCaptureCount_[fname] = numCaptured;
+                        // Restore original namedValues_ for captured vars
+                        for (const auto& kv : savedCapturedVals)
+                            namedValues_[kv.first] = kv.second;
                         builder_.CreateStore(closurePtr, alloca);
                     } else {
                         llvm::Function* tmplFn = emitTemplateMetaFunc(fname, initNode);
@@ -1284,6 +1307,22 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         }
         if (varName.empty()) return;
 
+        // Check if assigning to a captured variable (capture-by-reference closure).
+        // Load closure_ptr, then address from closure field, then store val to that address.
+        auto cvoIt = capturedVarOffsets_.find(varName);
+        if (cvoIt != capturedVarOffsets_.end()) {
+            llvm::Value* val = lowerExpr(node->children[2]);
+            if (val) {
+                llvm::Value* closurePtrVal = builder_.CreateLoad(builder_.getInt64Ty(), namedValues_["closure_ptr"], "closure_ptr_cap_assign");
+                llvm::Value* closurePtr = builder_.CreateIntToPtr(closurePtrVal, builder_.getPtrTy(), "closure_ptr_val_assign");
+                llvm::Value* addrSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr, builder_.getInt64(cvoIt->second), "cap_addr_slot_assign");
+                llvm::Value* addr = builder_.CreateLoad(builder_.getInt64Ty(), addrSlot, "cap_addr_val_assign");
+                llvm::Value* addrPtr = builder_.CreateIntToPtr(addr, builder_.getPtrTy(), "cap_ptr_assign");
+                builder_.CreateStore(val, addrPtr);
+            }
+            return;
+        }
+
         auto it = namedValues_.find(varName);
         if (it != namedValues_.end()) {
             llvm::Value* val = lowerExpr(node->children[2]);
@@ -1351,9 +1390,10 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                 if (paramNames.count(name)) continue;
                                 auto it = namedValues_.find(name);
                                 if (it != namedValues_.end()) {
-                                    llvm::Value* val = builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_cap");
+                                    // Capture by reference: store address of alloca.
+                                    llvm::Value* addr = builder_.CreatePtrToInt(it->second, builder_.getInt64Ty(), name + "_addr");
                                     freeVarNames.push_back(name);
-                                    freeVarValues.push_back(val);
+                                    freeVarValues.push_back(addr);
                                 }
                             }
                         }
@@ -1363,8 +1403,19 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
                     if (numCaptured > 0) {
                         // Emit closure struct: { fn_ptr, captured_0, ..., captured_{N-1} }
+                        // Save original namedValues_ for captured vars so outer scope
+                        // can still reference them after emitClosure returns.
+                        std::map<std::string, llvm::Value*> savedCapturedVals;
+                        for (const auto& name : freeVarNames) {
+                            auto nit = namedValues_.find(name);
+                            if (nit != namedValues_.end())
+                                savedCapturedVals[name] = nit->second;
+                        }
                         llvm::Value* closurePtr = emitClosure(fname, rhsExpr, freeVarNames, freeVarValues);
                         closureCaptureCount_[fname] = numCaptured;
+                        // Restore original namedValues_ for captured vars
+                        for (const auto& kv : savedCapturedVals)
+                            namedValues_[kv.first] = kv.second;
                         // Store closure pointer (i64) in an alloca for the variable
                         llvm::Function* fn = builder_.GetInsertBlock()->getParent();
                         llvm::AllocaInst* alloca = createEntryBlockAlloca(fn, varName, builder_.getInt64Ty());
@@ -1841,19 +1892,24 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
     }
 
     // Set up captured variable names so body can reference them via closure_ptr.
-    // Create an alloca for each captured var, store the loaded value into it,
-    // and register the alloca in namedValues_ so the body can load normally.
+    // For capture-by-reference, load the address (i64) from each closure field
+    // into an alloca for the captured var name, and record the closure field
+    // offset so lowerExpr/lowerStmt can do direct address-based access.
     for (size_t i = 0; i < capturedNames.size(); ++i) {
         llvm::Value* closurePtrArg = &*innerFn->arg_begin(); // arg 0 = closure_ptr
         llvm::Value* closurePtrCast = builder_.CreateBitCast(closurePtrArg, builder_.getInt8PtrTy(), "closure_ptr_cast");
         llvm::Value* fieldPtr = builder_.CreateGEP(builder_.getInt64Ty(), closurePtrCast,
                                                    builder_.getInt64((int64_t)(i + 1)), "cap_field_" + capturedNames[i]);
-        llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), fieldPtr, capturedNames[i] + "_cap");
+        llvm::Value* addr_val = builder_.CreateLoad(builder_.getInt64Ty(), fieldPtr, capturedNames[i] + "_addr");
 
         // Create an alloca for this captured var so the body can load/store normally.
+        // The alloca holds the address (ptrtoint of the captured variable's alloca).
         llvm::AllocaInst* capAlloca = createEntryBlockAlloca(innerFn, capturedNames[i], builder_.getInt64Ty());
-        builder_.CreateStore(loaded, capAlloca);
+        builder_.CreateStore(addr_val, capAlloca);
         namedValues_[capturedNames[i]] = capAlloca;
+
+        // Record closure field offset for lowerExpr/lowerStmt captured-var access.
+        capturedVarOffsets_[capturedNames[i]] = i + 1;
     }
 
     // Lower the body
@@ -1868,9 +1924,16 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
     currentFunction_ = nullptr;
 
     // Restore namedValues_ entries that we overwrote for captured vars
-    // (they were values, not allocas, so we just remove them)
+    // (they were allocas holding addresses, so we just remove them)
     for (const auto& name : capturedNames) {
         namedValues_.erase(name);
+    }
+    namedValues_.erase("closure_ptr");
+
+    // Clear captured var offset map so outer scope doesn't accidentally
+    // use closure-based access for these variables.
+    for (const auto& name : capturedNames) {
+        capturedVarOffsets_.erase(name);
     }
 
     if (savedBB) builder_.SetInsertPoint(savedBB);

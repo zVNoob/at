@@ -1,6 +1,5 @@
-// Closure test: function literal capturing a variable from enclosing scope.
-// c is a free variable of @(x) { @< x + c; } and must be captured.
 c = 42;
 f = @ (x) { @< x + c; };
-result = f(10);
-result;
+c = 99;
+result1 = f(10);
+result1;

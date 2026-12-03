@@ -112,6 +112,10 @@ private:
     std::map<std::string, uint64_t> pinnedAddrs_;
     // Track closure capture counts per variable name for closure call lowering.
     std::map<std::string, uint32_t> closureCaptureCount_;
+    // Maps captured variable name -> byte offset (1-based) in closure struct
+    // (offset 0 is fn_ptr). Used for capture-by-reference: inner function
+    // loads/stores the captured variable's address from closure_ptr.
+    std::map<std::string, uint32_t> capturedVarOffsets_;
 
     std::vector<BinSigDecl> sigs_;
 
