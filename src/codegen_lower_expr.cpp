@@ -220,7 +220,8 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     }
                 }
                 {
-                    std::vector<llvm::Type*> argTys(args.size(), builder_.getInt64Ty());
+                    std::vector<llvm::Type*> argTys;
+                    for (auto& a : args) argTys.push_back(a->getType());
                     llvm::FunctionType* fnTy = llvm::FunctionType::get(builder_.getInt64Ty(), argTys, false);
                     llvm::Function* extFn = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, calleeName, module_.get());
                     return builder_.CreateCall(extFn, args, "extcall");
