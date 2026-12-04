@@ -64,3 +64,31 @@ New header documenting the closure and coroutine ABI for external C/C++ modules:
 - `.at.sigs` CLOSURE type entry wire format with zero-param case documented
 
 Also added entity page `entities/at_closure.md` and updated `index.md` catalog.
+
+## [2026-12-04] fix | Decimal type and pointer type handling in codegen backend
+
+Fixed decimal type handling and pointer type emission in the split codegen backend:
+
+1. **Decimal literals/variables/arithmetic use LLVM `double`**: `lowerExpr` emits `ConstantFP` for DECIMAL literals. Variable alloca type is inferred from initializer's LLVM type (`i64`/`double`/`i8*`). Binary operations use FP instructions (`fadd`/`fsub`/`fmul`/`fdiv`/`fcmp`) when either operand is `double`, with `sitod` for mixed int→double conversions. Integer-only ops use the previous `add`/`sub`/`mul`/`sdiv`/`icmp` instructions.
+
+2. **Pointer types use `i8*` instead of `i64`**: String literals, imports, and `&expr` return `i8*` pointers (no `CreatePtrToInt` conversion). Identifier loads respect the alloca's allocated type (`double` → `CreateLoad(doubleTy)`, `i8*` → `CreateLoad(i8PtrTy)`, otherwise `i64`).
+
+3. **Split files fixed**: `codegen_lower.cpp` trimmed to orchestration only (`lower()`, `createEntryBlockAlloca`, `declareRuntimeOps`, `.at.sigs`). `codegen_lower_expr.cpp` contains only `lowerExpr`. Duplicate definitions removed — all 7 split files now link cleanly.
+
+4. **Fixed `lowerStmt` ending brace imbalance**: Extra closing braces at end of file removed, restoring correct `return;` placement outside the bare-expression `for` loop.
+
+5. **Fixed `collectStmts` treating "stmt" as container node**: `collectStmts` was treating `"stmt"` as a container node (like `"scope"` and `"start"`), causing it to recurse into `stmt` children instead of pushing `stmt` as a statement. This broke class detection in `lower()` because `allStmts` contained individual children instead of `stmt` nodes, so class declarations like `P := # ...` were never detected and `emitClass` was never called. Fixed to only treat `"scope"` and `"start"` as container nodes.
+
+Build compiles cleanly with `make`. All 14 tests pass (`sig_import_test` and `sig_v1_roundtrip_test` both pass).
+
+Wiki pages added/updated:
+- `entities/codegen_lower.md` — Updated for split file structure, decimal and pointer type support
+- `entities/codegen_lower_expr.md` — New: expression lowering details
+- `entities/codegen_lower_stmt.md` — New: statement lowering details
+- `entities/codegen_lower_closure.md` — New: stub page
+- `entities/codegen_lower_class.md` — New: stub page
+- `entities/codegen_lower_template.md` — New: stub page
+- `entities/codegen_lower_module.md` — New: stub page
+- `concepts/decimal_types.md` — New: decimal/double type handling
+- `concepts/pointer_types.md` — New: pointer type (i8*) handling
+- `index.md` — Added all new pages to catalog

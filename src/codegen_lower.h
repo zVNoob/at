@@ -23,8 +23,6 @@ struct LowerConfig {
     std::string modulePrefix;
     bool optimize = false;
     std::string targetTriple;
-    // Note: jitMode and nativeFnIndices removed - native functions are called
-    // directly via LLVM ORC JIT symbol resolution (no at_native_dispatch trampoline).
 };
 
 struct LoweredResult {
@@ -51,10 +49,6 @@ public:
 
     void setSignatures(std::vector<BinSigDecl> sigs) { sigs_ = std::move(sigs); }
 
-    // Reset all per-module state so CodeGenLower can be safely reused across
-    // module compilations (e.g. imported modules then main module).
-    // Called at the start of lower() to prevent LLVM object pointers from
-    // leaking between modules.
     void resetModuleState();
 
     std::string mangleName(const std::string& name) const {
@@ -74,11 +68,9 @@ public:
         importedModules_[varName] = modName;
     }
 
-    // Register exported functions from an imported module (for descriptor creation).
     void addImportedModuleExports(const std::string& modName,
                                    const std::vector<std::string>& fnNames);
 
-    // Get or create the module descriptor global for an imported module.
     llvm::GlobalVariable* getOrCreateModuleDescriptor(const std::string& modName);
 
     const std::map<std::string, std::string>& importedModules() const {
@@ -110,13 +102,8 @@ private:
     std::map<std::string, std::vector<std::string>> importedModuleExports_;
     std::map<std::string, llvm::GlobalVariable*> moduleDescriptorGlobals_;
     std::map<std::string, uint64_t> pinnedAddrs_;
-    // Track closure capture counts per variable name for closure call lowering.
     std::map<std::string, uint32_t> closureCaptureCount_;
-    // Maps closure variable name -> number of user params (for CLOSURE type entry)
     std::map<std::string, uint32_t> closureUserParamCount_;
-    // Maps captured variable name -> byte offset (1-based) in closure struct
-    // (offset 0 is fn_ptr). Used for capture-by-reference: inner function
-    // loads/stores the captured variable's address from closure_ptr.
     std::map<std::string, uint32_t> capturedVarOffsets_;
 
     std::vector<BinSigDecl> sigs_;
@@ -144,11 +131,45 @@ private:
                               const std::vector<std::string>& capturedNames,
                               const std::vector<llvm::Value*>& capturedValues);
 
-    // Module descriptor support
     llvm::GlobalVariable* emitModuleDescriptor(const std::string& modName,
                                                 const std::vector<std::string>& fnNames);
 
+    bool isDecimalType(const AstPtr& node) const;
+    bool hasDecimalLiteral(const AstPtr& node) const;
+
     void collectStmts(const AstPtr& node, std::vector<AstPtr>& out);
+
+    static AstPtr findChild(const AstPtr& node, const std::string& kind) {
+        if (!node) return nullptr;
+        for (const auto& c : node->children) {
+            if (c && c->kind == kind) return c;
+        }
+        return nullptr;
+    }
+    static AstPtr findNodeRecursive(const AstPtr& node, const std::string& kind) {
+        if (!node) return nullptr;
+        if (node->kind == kind) return node;
+        for (const auto& c : node->children) {
+            if (auto r = findNodeRecursive(c, kind)) return r;
+        }
+        return nullptr;
+    }
+
+    static void collectFreeVarCandidatesCodegen(const AstPtr& node,
+                                                 std::vector<std::string>& names) {
+        if (!node) return;
+        if (node->kind == "IDENTIFIER") {
+            names.push_back(node->text);
+            return;
+        }
+        if (node->kind == "expr" && !node->children.empty() &&
+            node->children[0] && node->children[0]->text == "@") return;
+        if (node->kind == "anonymous_template") return;
+        if (node->kind == "func_arg_declare_list") return;
+        for (const auto& c : node->children) {
+            collectFreeVarCandidatesCodegen(c, names);
+        }
+    }
 };
 
 } // namespace at
