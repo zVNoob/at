@@ -92,3 +92,18 @@ Wiki pages added/updated:
 - `concepts/decimal_types.md` — New: decimal/double type handling
 - `concepts/pointer_types.md` — New: pointer type (i8*) handling
 - `index.md` — Added all new pages to catalog
+
+## [2026-12-05] fix | P1: Heap-boxed variables readable from enclosing scope
+
+Fixed closure capture bugs that prevented reading captured variables in the enclosing scope:
+
+1. **Bug: namedValues_[name] = cellPtr broke enclosing-scope reads**. After closure capture, `namedValues_[name]` was set to a heap cell pointer (`cellPtr`), but the IDENTIFIER handler's `dyn_cast<AllocaInst>` failed on non-alloca values and returned 0. Fix: cell pointers are stored as typed pointers (bitcast to `cellTy*`), and `boxedVarTypes_` tracks each boxed variable's LLVM type — required because LLVM 17 uses opaque pointers, so pointee type cannot be retrieved from a pointer value at codegen time.
+
+2. **Bug: Capturing decimal/pointer variables used wrong LLVM type**. Capture setup always loaded captured values as `i64` from the alloca via `CreateLoad(builder_.getInt64Ty(), ...)`, producing invalid IR for double/pointer variables. Fix: load using the alloca's allocated type (`CreateLoad(cellTy, ...)`) and store to the cell using the same type.
+
+3. **Bug: Assignment to boxed variables used wrong type**. The CHAR(61) assignment handler did `CreateStore(val, it->second)` without type conversion when `it->second` was a boxed cell pointer. Fix: look up the cell's type from `boxedVarTypes_` and convert `val` via `CreateSIToFP`/`CreateFPToSI` as needed.
+
+Wiki pages updated:
+- `entities/codegen_lower_stmt.md` — Documented P1 closure capture fixes
+- `concepts/decimal_types.md` — Updated lastReviewed
+- `concepts/pointer_types.md` — Documented boxedVarTypes_ and opaque pointer limitation

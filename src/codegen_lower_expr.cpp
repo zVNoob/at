@@ -77,15 +77,29 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
         }
         auto it = namedValues_.find(node->text);
         if (it != namedValues_.end()) {
-            llvm::AllocaInst* allocaInst = llvm::dyn_cast<llvm::AllocaInst>(it->second);
-            if (!allocaInst)
-                return builder_.getInt64(0);
-            llvm::Type* allocaTy = allocaInst->getAllocatedType();
-            if (allocaTy->isDoubleTy())
-                return builder_.CreateLoad(builder_.getDoubleTy(), it->second, node->text);
-            if (allocaTy->isPointerTy())
-                return builder_.CreateLoad(builder_.getInt8PtrTy(), it->second, node->text);
-            return builder_.CreateLoad(builder_.getInt64Ty(), it->second, node->text);
+            llvm::Value* val = it->second;
+            if (auto* allocaInst = llvm::dyn_cast<llvm::AllocaInst>(val)) {
+                // Normal stack alloca - load based on alloca's allocated type
+                llvm::Type* allocaTy = allocaInst->getAllocatedType();
+                if (allocaTy->isDoubleTy())
+                    return builder_.CreateLoad(builder_.getDoubleTy(), val, node->text);
+                if (allocaTy->isPointerTy())
+                    return builder_.CreateLoad(builder_.getInt8PtrTy(), val, node->text);
+                return builder_.CreateLoad(builder_.getInt64Ty(), val, node->text);
+            }
+            // Boxed heap cell: val is the cell pointer (i8*). Look up the
+            // cell's element type from boxedVarTypes_ to load correctly.
+            auto bit = boxedVarTypes_.find(node->text);
+            if (bit != boxedVarTypes_.end()) {
+                llvm::Type* cellTy = bit->second;
+                if (cellTy->isDoubleTy())
+                    return builder_.CreateLoad(builder_.getDoubleTy(), val, node->text);
+                if (cellTy->isPointerTy())
+                    return builder_.CreateLoad(builder_.getInt8PtrTy(), val, node->text);
+                return builder_.CreateLoad(builder_.getInt64Ty(), val, node->text);
+            }
+            // Fallback: load as i64.
+            return builder_.CreateLoad(builder_.getInt64Ty(), val, node->text);
         }
         return builder_.getInt64(0);
     }

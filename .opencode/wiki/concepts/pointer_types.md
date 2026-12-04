@@ -4,7 +4,7 @@ tags: [concept, codegen, llvm, pointer, i8]
 sourceRefs:
 - src/codegen_lower_expr.cpp
 - src/codegen_lower_stmt.cpp
-lastReviewed: 2026-12-04
+lastReviewed: 2026-12-05
 ---
 
 # Pointer Type Handling (i8*)
@@ -44,7 +44,7 @@ Previously returned `ptrtoint(addr, i64)`. Now returns `i8*` directly.
 - `allocaTy->isPointerTy()` → `CreateLoad(i8PtrTy, ...)`
 - Otherwise → `CreateLoad(i64Ty, ...)`
 
-This ensures double variables load as double, pointer variables load as i8*, and int variables load as i64.
+For boxed (heap-captured) variables, `namedValues_[name]` holds a typed cell pointer. The cell's element type is tracked in `boxedVarTypes_` (needed because LLVM 17 uses opaque pointers — pointee type cannot be retrieved from a pointer value).
 
 ## Example
 

@@ -105,6 +105,10 @@ private:
     std::map<std::string, uint32_t> closureCaptureCount_;
     std::map<std::string, uint32_t> closureUserParamCount_;
     std::map<std::string, uint32_t> capturedVarOffsets_;
+    // Maps boxed variable name -> LLVM type of the heap cell. Needed because
+    // LLVM 17 uses opaque pointers, so we cannot retrieve the pointee type
+    // from a pointer value at codegen time.
+    std::map<std::string, llvm::Type*> boxedVarTypes_;
 
     std::vector<BinSigDecl> sigs_;
 

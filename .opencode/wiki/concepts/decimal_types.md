@@ -4,7 +4,7 @@ tags: [concept, codegen, llvm, decimal, double]
 sourceRefs:
 - src/codegen_lower_expr.cpp
 - src/codegen_lower_stmt.cpp
-lastReviewed: 2026-12-04
+lastReviewed: 2026-12-05
 ---
 
 # Decimal Type Handling

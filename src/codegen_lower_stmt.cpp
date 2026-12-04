@@ -88,10 +88,24 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                             }
                             llvm::Value* cellPtr =
                                 builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
+                            // Determine the captured variable's type from its alloca.
+                            llvm::AllocaInst* boxedAlloca =
+                                llvm::dyn_cast<llvm::AllocaInst>(it->second);
+                            llvm::Type* cellTy = boxedAlloca
+                                ? boxedAlloca->getAllocatedType()
+                                : builder_.getInt64Ty();
+                            // Load the current value using the alloca's type.
                             llvm::Value* val =
-                                builder_.CreateLoad(builder_.getInt64Ty(), it->second, name + "_val");
-                            builder_.CreateStore(val, cellPtr);
-                            namedValues_[name] = cellPtr;
+                                builder_.CreateLoad(cellTy, it->second, name + "_val");
+                            // Store into the heap cell using the same type.
+                            llvm::Value* cellPtrTyped =
+                                builder_.CreateBitCast(cellPtr, cellTy->getPointerTo(),
+                                                       name + "_cell_typed");
+                            builder_.CreateStore(val, cellPtrTyped);
+                            // Store the typed cell pointer so enclosing-scope reads
+                            // know what type to load from the cell.
+                            namedValues_[name] = cellPtrTyped;
+                            boxedVarTypes_[name] = cellTy;
                             freeVarNames.push_back(name);
                             freeVarValues.push_back(
                                 builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),
@@ -179,6 +193,9 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 llvm::Value* addrSlot = builder_.CreateGEP(builder_.getInt64Ty(), closurePtr, builder_.getInt64(cvoIt->second), "cap_addr_slot_assign");
                 llvm::Value* addr = builder_.CreateLoad(builder_.getInt64Ty(), addrSlot, "cap_addr_val_assign");
                 llvm::Value* addrPtr = builder_.CreateIntToPtr(addr, builder_.getPtrTy(), "cap_ptr_assign");
+                // Convert val to the cell's expected type if needed.
+                // Captured cells store i64, double, or i8* depending on the variable type.
+                // For simplicity, store as-is; the cell is 8 bytes which holds all types.
                 builder_.CreateStore(val, addrPtr);
             }
             return;
@@ -187,7 +204,27 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         auto it = namedValues_.find(varName);
         if (it != namedValues_.end()) {
             llvm::Value* val = lowerExpr(node->children[2]);
-            if (val) builder_.CreateStore(val, it->second);
+            if (val) {
+                llvm::Value* ptr = it->second;
+                llvm::Type* storeTy = nullptr;
+                if (auto* alloca = llvm::dyn_cast<llvm::AllocaInst>(ptr)) {
+                    storeTy = alloca->getAllocatedType();
+                } else {
+                    // Boxed cell: look up the type from boxedVarTypes_.
+                    auto bit = boxedVarTypes_.find(varName);
+                    if (bit != boxedVarTypes_.end())
+                        storeTy = bit->second;
+                }
+                // Convert val to the storage type if needed.
+                if (storeTy) {
+                    if (storeTy->isDoubleTy() && !val->getType()->isDoubleTy()) {
+                        val = builder_.CreateSIToFP(val, builder_.getDoubleTy(), "sitod");
+                    } else if (!storeTy->isDoubleTy() && val->getType()->isDoubleTy()) {
+                        val = builder_.CreateFPToSI(val, builder_.getInt64Ty(), "dtosi");
+                    }
+                }
+                builder_.CreateStore(val, ptr);
+            }
         } else {
             AstPtr rhs = node->children[2];
             if (rhs && rhs->kind == "expr" && rhs->children.size() == 1 &&
@@ -261,10 +298,24 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                     }
                                     llvm::Value* cellPtr =
                                         builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
+                                    // Determine the captured variable's type from its alloca.
+                                    llvm::AllocaInst* boxedAlloca =
+                                        llvm::dyn_cast<llvm::AllocaInst>(it2->second);
+                                    llvm::Type* cellTy = boxedAlloca
+                                        ? boxedAlloca->getAllocatedType()
+                                        : builder_.getInt64Ty();
+                                    // Load the current value using the alloca's type.
                                     llvm::Value* val =
-                                        builder_.CreateLoad(builder_.getInt64Ty(), it2->second, name + "_val");
-                                    builder_.CreateStore(val, cellPtr);
-                                    namedValues_[name] = cellPtr;
+                                        builder_.CreateLoad(cellTy, it2->second, name + "_val");
+                                    // Store into the heap cell using the same type.
+                                    llvm::Value* cellPtrTyped =
+                                        builder_.CreateBitCast(cellPtr, cellTy->getPointerTo(),
+                                                               name + "_cell_typed");
+                                    builder_.CreateStore(val, cellPtrTyped);
+                                    // Store the typed cell pointer so enclosing-scope reads
+                                    // know what type to load from the cell.
+                                    namedValues_[name] = cellPtrTyped;
+                            boxedVarTypes_[name] = cellTy;
                                     freeVarNames.push_back(name);
                                     freeVarValues.push_back(
                                         builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),

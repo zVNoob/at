@@ -4,7 +4,7 @@ tags: [entity, codegen, llvm, statements]
 sourceRefs:
 - src/codegen_lower_stmt.cpp
 - src/codegen_lower.h
-lastReviewed: 2026-12-04
+lastReviewed: 2026-12-05
 ---
 
 # CodeGenLower Statement Lowering
@@ -36,14 +36,17 @@ Alloca type is determined from the initializer's LLVM type:
 
 Import declarations bind variables to module descriptor pointers (`i8*` bitcast of descriptor global, ptrtoint to i64 for storage).
 
-## Closure Detection
+## Closure Capture (P1 Fixes)
 
-When a declaration's initializer is a function literal (`@(...){...}`):
-1. Collect free variable candidates from body scope (excluding params and nested scopes/literals)
-2. For each free variable that exists in `namedValues_`: box it in a heap cell (`at_malloc(8)`), store initial value, update `namedValues_[name]` to the cell (capture-by-reference)
-3. Emit `emitClosure` with captured names and values
-4. Zero-capture closures: call `emitClosure(fname, initNode, {}, {})` (valid zero-param CLOSURE entries)
-5. Store closure pointer (i64) in the variable's alloca
+Two P1 bugs were fixed in closure capture:
+
+1. **Heap-boxed variables readable from enclosing scope**: After closure capture, `namedValues_[name]` was changed to a heap cell pointer. The IDENTIFIER handler's `dyn_cast<AllocaInst>` failed and returned 0. Fix: cell pointers are stored as typed pointers, and `boxedVarTypes_` tracks each boxed variable's LLVM type (needed because LLVM 17 opaque pointers don't carry pointee type info). The IDENTIFIER handler now loads from cell pointers using the tracked type.
+
+2. **Correct type for captured variables**: Capture setup always loaded captured values as `i64` from the alloca, even for double/pointer variables. Fix: load using the alloca's allocated type (`CreateLoad(cellTy, ...)`) and store to the cell using the same type (bitcast cell pointer to `cellTy*`).
+
+## Variable Declarations (Typed)
+
+`x : \`type\` = value` declarations infer the alloca type from the initializer's LLVM type, supporting double, i64, and i8* types.
 
 ## Related Wiki Pages
 
