@@ -112,6 +112,30 @@ void CodeGenLower::collectStmts(const AstPtr& node, std::vector<AstPtr>& out) {
     out.push_back(node);
 }
 
+llvm::Type* CodeGenLower::llvmTypeForBinSigType(const BinSigType& bt) {
+    switch (bt.tag) {
+    case BinSigType::Prim:
+        switch (bt.primKind) {
+        case BinSigType::PInt:
+            return builder_.getInt64Ty();
+        case BinSigType::PDecimal:
+            return builder_.getDoubleTy();
+        case BinSigType::PString:
+        case BinSigType::PPtr:
+            return builder_.getInt8PtrTy();
+        case BinSigType::PVoid:
+            return builder_.getVoidTy();
+        default:
+            return builder_.getInt64Ty();
+        }
+    case BinSigType::Ptr:
+    case BinSigType::Ref:
+        return builder_.getInt8PtrTy();
+    default:
+        return builder_.getInt64Ty();
+    }
+}
+
 void CodeGenLower::addImportedModuleExports(const std::string& modName,
                                              const std::vector<std::string>& fnNames) {
     importedModuleExports_[modName] = fnNames;

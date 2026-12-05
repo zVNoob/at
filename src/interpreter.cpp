@@ -3,6 +3,7 @@
 #include "parser.h"
 #include "semantic.h"
 #include "codegen_lower.h"
+#include "sig_bridge.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -865,6 +866,14 @@ Value Interpreter::run(const AstPtr& root) {
             exports.push_back(sym);
         }
         lower_->addImportedModuleExports(modName, exports);
+
+        // Register imported function return types for correct external-call signatures.
+        // The .at.sigs section of the imported module contains return type info;
+        // we read it here (not write it) during codegen of the importing module.
+        auto importedDecls = at::declsFromScope(*modSem.globalScope());
+        for (const auto& d : importedDecls) {
+            lower_->setImportedFunctionReturnType(d.name, d.returnType);
+        }
 
         // Add module IR to JIT
         auto tsm = std::make_unique<llvm::orc::ThreadSafeModule>(

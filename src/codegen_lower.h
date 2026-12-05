@@ -49,6 +49,15 @@ public:
 
     void setSignatures(std::vector<BinSigDecl> sigs) { sigs_ = std::move(sigs); }
 
+    // Register an imported function's return type (from .at.sigs of imported module).
+    // Used by the external-call fallback to generate correct call signatures.
+    void setImportedFunctionReturnType(const std::string& name, const BinSigType& retType) {
+        importedFunctionReturnTypes_[name] = retType;
+    }
+
+    // Convert a BinSigType to an LLVM type for call signature generation.
+    llvm::Type* llvmTypeForBinSigType(const BinSigType& bt);
+
     void resetModuleState();
 
     std::string mangleName(const std::string& name) const {
@@ -109,6 +118,11 @@ private:
     // LLVM 17 uses opaque pointers, so we cannot retrieve the pointee type
     // from a pointer value at codegen time.
     std::map<std::string, llvm::Type*> boxedVarTypes_;
+
+    // Maps imported function name -> its return type (from .at.sigs of imported module).
+    // Used in the external-call fallback path to generate correct call signatures
+    // for functions returning void, double, or pointers instead of always i64.
+    std::map<std::string, BinSigType> importedFunctionReturnTypes_;
 
     std::vector<BinSigDecl> sigs_;
 

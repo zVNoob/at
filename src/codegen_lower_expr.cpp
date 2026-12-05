@@ -222,7 +222,14 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                 {
                     std::vector<llvm::Type*> argTys;
                     for (auto& a : args) argTys.push_back(a->getType());
-                    llvm::FunctionType* fnTy = llvm::FunctionType::get(builder_.getInt64Ty(), argTys, false);
+                    // Look up the return type from imported module signatures first.
+                    // Falls back to i64 for unknown external functions.
+                    llvm::Type* retTy = builder_.getInt64Ty();
+                    auto rit = importedFunctionReturnTypes_.find(calleeName);
+                    if (rit != importedFunctionReturnTypes_.end()) {
+                        retTy = llvmTypeForBinSigType(rit->second);
+                    }
+                    llvm::FunctionType* fnTy = llvm::FunctionType::get(retTy, argTys, false);
                     llvm::Function* extFn = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, calleeName, module_.get());
                     return builder_.CreateCall(extFn, args, "extcall");
                 }
