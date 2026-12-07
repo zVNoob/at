@@ -16,10 +16,10 @@ int main() {
         "* (x) { x; };\n",
         "* (x) { x; } : { 0; };\n",
         // try cast
-        "? (x -> `0`) { x; };\n",
-        "? (x -> `0`) { x; } : { 0; };\n",
+        "? (x : x -> `0`) { x; };\n",
+        "? (x : x -> `0`) { x; } : { 0; };\n",
         // cast only valid in try-cast statements
-        "? (x -> `0`) { x; };\n",
+        "? (x : x -> `0`) { x; };\n",
         // array and construction
         "arr = [1, 2, 3];\n",
         "p = Point <{ 1, 2 }>;\n",

@@ -69,6 +69,7 @@ enum class ATSigTag : uint8_t {
   ARRAY,
   POINTER,
   CLASS,
+  VARIANT,
   TEMPLATE_PLACEHOLDER,
   TEMPLATE,
   INSTANTIATED_TEMPLATE
@@ -173,7 +174,7 @@ template <std::convertible_to<uint32_t>... Indices>
 constexpr auto at_type_closure(uint32_t return_type_idx,
                             Indices... param_type_idx) {
   constexpr uint32_t N = static_cast<uint32_t>(sizeof...(Indices));
-  return ATSigTypeFunc<N>{
+  return ATSigTypeClosure<N>{
       .tag = ATSigTag::CLOSURE,
       .return_type_off = return_type_idx,
       .param_count = N,
@@ -311,6 +312,64 @@ constexpr auto at_type_class(uint32_t ctor_type_idx,
   return at_type_class(ctor_type_idx, std::span<const uint32_t, 0>{},
                        members...);
 }
+
+// Variant member descriptor:
+// [type_off: 4B] [name_len: 2B] [name_literal: N bytes].
+constexpr uint32_t ATSigTypeVariantMemberNoneTypeIndex = UINT32_MAX;
+template <uint32_t N>
+struct __attribute__((packed, aligned(1))) ATSigTypeVariantMember {
+  le_u32 type_off = ATSigTypeVariantMemberNoneTypeIndex;
+  le_u16 name_len = N;
+  uint8_t name_literal[N];
+
+  // Copies N characters from a null-terminated string literal of size N + 1.
+  constexpr ATSigTypeVariantMember(uint32_t type_idx,
+                            const char (&name)[N + 1]) {
+    this->type_off = type_idx;
+    this->name_len = static_cast<le_u16>(N);
+    for (uint32_t i = 0; i < N; ++i) {
+      this->name_literal[i] = static_cast<uint8_t>(name[i]);
+    }
+  }
+};
+
+// Deduction guide stripping the trailing null terminator from string literals.
+template <uint32_t M>
+ATSigTypeVariantMember(uint32_t, const char (&)[M])
+    -> ATSigTypeVariantMember<M - 1>;
+
+// Class type:
+// [tag: 1B] [field_count: 4B] [fields_data: MembersBytes].
+template <uint32_t MemberCount, uint32_t MembersBytes>
+struct __attribute__((packed, aligned(1))) ATSigTypeVariant {
+  ATSigTag tag = ATSigTag::VARIANT;
+  le_u32 member_count = MemberCount;
+  uint8_t members_data[MembersBytes];
+};
+
+template <uint32_t... MemberLens>
+constexpr auto at_type_variant(ATSigTypeVariantMember<MemberLens>... members) noexcept {
+  constexpr uint32_t FieldCount = sizeof...(MemberLens);
+  constexpr uint32_t MembersBytes =
+      (sizeof(ATSigTypeVariantMember<MemberLens>) + ... + 0);
+  ATSigTypeVariant<FieldCount, MembersBytes>
+      out{.tag = ATSigTag::VARIANT,
+          .field_count = FieldCount,
+          .fields_data = {}};
+
+  // Append each member's byte representation sequentially into fields_data.
+  uint32_t cursor = 0;
+  auto append_member = [&cursor, &out](const auto &m) {
+    auto bytes = type_to_bytes(m);
+    for (uint32_t i = 0; i < sizeof(m); ++i) {
+      out.fields_data[cursor + i] = bytes[i];
+    }
+    cursor += sizeof(m);
+  };
+  (append_member(members), ...);
+  return out;
+}
+
 
 /// --- Wire-format structs for template types ---
 // Format definitions only; no builder API is exposed to external modules due to
@@ -483,7 +542,20 @@ public:
         case ATSigTag::ARRAY:
         case ATSigTag::POINTER:
         case ATSigTag::FUTURE:
-          patch_offset(d, offset, 1); 
+          patch_offset(d, offset, 1);
+          break;
+        case ATSigTag::VARIANT: {
+          n = read_u32(d, 1);
+          uint32_t cursor = 5;
+          for (int i = 0;i < n; ++i) {
+            uint32_t tmp = read_u32(d, cursor);
+            if (tmp != ATSigTypeVariantMemberNoneTypeIndex)
+              patch_offset(d, offset, cursor);
+            uint32_t name_len = read_u16(d, cursor + 4);
+            cursor += 6 + name_len;
+          }
+          break;
+        }
         default:break;
       }
     }

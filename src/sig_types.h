@@ -19,7 +19,7 @@ namespace at {
 // sig_handler.h/cpp.
 
 struct BinSigType {
-    enum Tag : uint8_t { Prim=0, Named=1, Func=2, Array=3, Ptr=4, Ref=5, Tmpl=6, Future=7 };
+    enum Tag : uint8_t { Prim=0, Named=1, Func=2, Array=3, Ptr=4, Ref=5, Tmpl=6, Future=7, Variant=8 };
     Tag tag = Prim;
     uint8_t primKind = 0; // see PrimKind below
     std::string name;
@@ -42,6 +42,12 @@ struct BinSigType {
     std::vector<std::shared_ptr<BinSigType>> params; // for Func (params) or Tmpl (args)
     std::shared_ptr<BinSigType> returnType; // for Func
     std::shared_ptr<BinSigType> elementType; // for Array, Ptr, Ref
+    // For Variant: member types in declaration order; tag index = member position
+    std::vector<std::shared_ptr<BinSigType>> variantMembers;
+    // For Variant: member names (for cast to .MemberName)
+    std::vector<std::string> variantMemberNames;
+    // For Variant: true if member is a unit member (no payload)
+    std::vector<bool> variantMemberIsUnit;
 
     enum PrimKind : uint8_t { PInt=0, PDecimal=1, PString=2, PVoid=3, PPtr=4, PUnknown=5 };
 

@@ -119,6 +119,15 @@ private:
     // from a pointer value at codegen time.
     std::map<std::string, llvm::Type*> boxedVarTypes_;
 
+    // Maps variant variable name -> variant member type info.
+    // Needed to know tag indices and member types for variant construction/read.
+    struct VariantVarInfo {
+        std::vector<llvm::Type*> memberLlvmTypes;  // LLVM type of each member
+        std::vector<std::string> memberNames;      // member names
+        std::vector<uint8_t> memberIsUnit;         // 1 if unit member (no payload), 0 otherwise
+    };
+    std::map<std::string, VariantVarInfo> variantVarTypes_;
+
     // Maps imported function name -> its return type (from .at.sigs of imported module).
     // Used in the external-call fallback path to generate correct call signatures
     // for functions returning void, double, or pointers instead of always i64.

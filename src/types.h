@@ -68,11 +68,23 @@ struct FutureType : Type {
     TypePtr element;
 };
 
+struct VariantType : Type {
+    // Member types in declaration order; tag index = position in this list
+    std::vector<TypePtr> members;
+    // Member names (for cast to .MemberName)
+    std::vector<std::string> memberNames;
+    // True if member is a unit member (no payload)
+    std::vector<bool> memberIsUnit;
+};
+
 TypePtr makePrimitive(PrimitiveType::Kind kind, const std::string& name);
 TypePtr makePointer(TypePtr pointee);
 TypePtr makeReference(TypePtr referent, bool isMutable);
 TypePtr makeArray(TypePtr element);
 TypePtr makeFunction(std::vector<TypePtr> params, TypePtr returnType);
+TypePtr makeVariant(std::vector<TypePtr> members,
+                    std::vector<std::string> memberNames,
+                    std::vector<bool> memberIsUnit);
 TypePtr makeFuture(TypePtr element);
 TypePtr coroReturnType(TypePtr inner);
 

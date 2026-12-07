@@ -479,9 +479,34 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
     }
 
     if (first && first->kind == "CHAR(42)" && node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(40)") {
-        AstPtr exprList = findChild(node, "expr_list");
         auto savedNamed = namedValues_;
-        if (exprList) {
+        // Handle both unwrap_stmt_list (new: IDENTIFIER:expr) and expr_list (legacy: just expr)
+        AstPtr unwrapList = findChild(node, "unwrap_stmt_list");
+        AstPtr exprList = findChild(node, "expr_list");
+        if (unwrapList) {
+            for (const auto& us : unwrapList->children) {
+                if (!us || us->kind != "unwrap_stmt") continue;
+                // unwrap_stmt: IDENTIFIER ':' expr
+                if (us->children.size() < 3) continue;
+                AstPtr idNode = us->children[0];
+                AstPtr exprNode = us->children[2];
+                if (!idNode || idNode->kind != "IDENTIFIER" || !exprNode || exprNode->kind != "expr") continue;
+
+                std::string varName = idNode->text;
+
+                llvm::Value* ptrVal = lowerExpr(exprNode);
+                if (!ptrVal) continue;
+
+                llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
+                llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), ptr, "unwrap_val");
+
+                llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+                llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn2, varName, builder_.getInt64Ty());
+                builder_.CreateStore(loaded, allocaInst);
+                namedValues_[varName] = allocaInst;
+            }
+        } else if (exprList) {
+            // Legacy: * (expr_list) { scope }
             for (const auto& e : exprList->children) {
                 if (!e || e->kind != "expr") continue;
                 llvm::Value* ptrVal = lowerExpr(e);
@@ -513,6 +538,226 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
     }
 
     if (first && first->kind == "CHAR(63)" && node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(40)") {
+        // ? (cast_stmt_list) { then_scope } [ : { else_scope } ]
+        // Cast/else: try each cast_stmt, execute then_scope on success, else_scope on failure.
+        AstPtr castList = findChild(node, "cast_stmt_list");
+        AstPtr thenScope = nullptr;
+        AstPtr elseScope = nullptr;
+        for (size_t i = 2; i < node->children.size(); ++i) {
+            if (node->children[i] && node->children[i]->kind == "scope") {
+                if (!thenScope) thenScope = node->children[i];
+                else { elseScope = node->children[i]; }
+            }
+        }
+        if (!thenScope) return;
+
+        llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+        llvm::BasicBlock* thenBB = llvm::BasicBlock::Create(context_, "cast.then", fn2);
+        llvm::BasicBlock* elseBB = elseScope ? llvm::BasicBlock::Create(context_, "cast.else", fn2) : nullptr;
+        llvm::BasicBlock* endBB = llvm::BasicBlock::Create(context_, "cast.end", fn2);
+
+        // Collect all cast_stmt children
+        std::vector<AstPtr> castStmts;
+        if (castList) {
+            for (const auto& c : castList->children) {
+                if (c && c->kind == "cast_stmt") castStmts.push_back(c);
+            }
+        }
+
+        // Emit all cast attempts sequentially; each sets a success flag and binds variables
+        // on success. We use a single success flag alloca.
+        llvm::AllocaInst* successFlag = createEntryBlockAlloca(fn2, "cast_success", builder_.getInt1Ty());
+        builder_.CreateStore(builder_.getInt1(false), successFlag);
+
+        // Save named values scope so we can restore bindings if cast fails
+        auto savedNamed = namedValues_;
+
+        for (size_t ci = 0; ci < castStmts.size(); ++ci) {
+            AstPtr cs = castStmts[ci];
+            if (!cs) continue;
+
+            // Find binding name (IDENTIFIER at children[0])
+            std::string bindName;
+            if (cs->children.size() >= 1 && cs->children[0] && cs->children[0]->kind == "IDENTIFIER") {
+                bindName = cs->children[0]->text;
+            }
+
+            // Find expr (value to cast) - children[2]
+            AstPtr exprNode = nullptr;
+            // Find type (target type) - children[4] for type cast, or '.' IDENTIFIER for member cast
+            AstPtr typeNode = nullptr;
+            bool isVariantMemberCast = false;
+            std::string memberName;
+
+            for (size_t i = 0; i < cs->children.size(); ++i) {
+                if (cs->children[i] && cs->children[i]->kind == "expr") {
+                    exprNode = cs->children[i];
+                } else if (cs->children[i] && cs->children[i]->kind == "type") {
+                    typeNode = cs->children[i];
+                } else if (cs->children[i] && cs->children[i]->text == "." && i + 1 < cs->children.size() &&
+                           cs->children[i + 1] && cs->children[i + 1]->kind == "IDENTIFIER") {
+                    isVariantMemberCast = true;
+                    memberName = cs->children[i + 1]->text;
+                }
+            }
+
+            if (!exprNode) continue;
+
+            llvm::Value* exprVal = lowerExpr(exprNode);
+            if (!exprVal) continue;
+
+            // Create a basic block for this cast attempt
+            llvm::BasicBlock* attemptBB = llvm::BasicBlock::Create(context_, "cast.attempt", fn2);
+            llvm::BasicBlock* nextAttemptBB = (ci + 1 < castStmts.size())
+                ? llvm::BasicBlock::Create(context_, "cast.next", fn2) : nullptr;
+
+            // Only attempt this cast if not already succeeded
+            llvm::Value* alreadySuccess = builder_.CreateLoad(builder_.getInt1Ty(), successFlag, "already_success");
+            builder_.CreateCondBr(alreadySuccess, thenBB, attemptBB);
+
+            builder_.SetInsertPoint(attemptBB);
+
+            bool castSucceeded = false;
+
+            if (isVariantMemberCast) {
+                // Variant member cast: x : v -> .MemberName
+                // exprVal should be a variant { i32 tag, i8* payload }
+                // Look up variant type info for the variable
+                // Find the variant variable name from the expr
+                std::string variantVarName;
+                if (exprNode->children.size() == 1 && exprNode->children[0] && exprNode->children[0]->kind == "IDENTIFIER") {
+                    variantVarName = exprNode->children[0]->text;
+                }
+
+                auto vviIt = variantVarTypes_.find(variantVarName);
+                if (vviIt != variantVarTypes_.end()) {
+                    const auto& vvi = vviIt->second;
+                    // Find member index by name
+                    uint32_t memberIdx = 0;
+                    bool found = false;
+                    for (size_t i = 0; i < vvi.memberNames.size(); ++i) {
+                        if (vvi.memberNames[i] == memberName) {
+                            memberIdx = static_cast<uint32_t>(i);
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (found) {
+                        // Load the variant from the variable's alloca
+                        auto nvIt = namedValues_.find(variantVarName);
+                        if (nvIt != namedValues_.end()) {
+                            llvm::Value* variantPtr = nvIt->second;
+                            llvm::Value* tagVal = builder_.CreateLoad(builder_.getInt32Ty(), variantPtr, "variant_tag");
+                            llvm::Value* expectedTag = builder_.getInt32(static_cast<int>(memberIdx));
+                            llvm::Value* tagMatch = builder_.CreateICmpEQ(tagVal, expectedTag, "tag_match");
+
+                            // If tag matches, load payload and bind
+                            llvm::BasicBlock* matchBB = llvm::BasicBlock::Create(context_, "cast.match", fn2);
+                            llvm::BasicBlock* noMatchBB = nextAttemptBB ? nextAttemptBB : elseBB;
+                            if (!noMatchBB) noMatchBB = endBB;
+
+                            builder_.CreateCondBr(tagMatch, matchBB, noMatchBB);
+
+                            builder_.SetInsertPoint(matchBB);
+                            llvm::Value* payloadPtr = builder_.CreateGEP(builder_.getInt32Ty(), variantPtr,
+                                                                          builder_.getInt64(1), "variant_payload_gep");
+                            llvm::Value* payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payloadPtr, "variant_payload");
+
+                            // Determine the payload type based on member type
+                            if (memberIdx < vvi.memberLlvmTypes.size()) {
+                                llvm::Type* payloadTy = vvi.memberLlvmTypes[memberIdx];
+                                if (payloadTy->isDoubleTy()) {
+                                    payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
+                                    payload = builder_.CreateLoad(builder_.getDoubleTy(), payload, "variant_val_dec");
+                                } else if (payloadTy->isPointerTy()) {
+                                    payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
+                                    payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payload, "variant_val_ptr");
+                                } else {
+                                    payload = builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed");
+                                    payload = builder_.CreateLoad(builder_.getInt64Ty(), payload, "variant_val_int");
+                                }
+                            } else {
+                                payload = builder_.CreateLoad(builder_.getInt64Ty(), builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed"), "variant_val_int");
+                            }
+
+                            // Create alloca for the binding and store the value
+                            llvm::AllocaInst* bindAlloca = createEntryBlockAlloca(fn2, bindName, payload->getType());
+                            builder_.CreateStore(payload, bindAlloca);
+                            namedValues_[bindName] = bindAlloca;
+
+                            builder_.CreateStore(builder_.getInt1(true), successFlag);
+                            builder_.CreateBr(thenBB);
+                            castSucceeded = true;
+                        }
+                    }
+                }
+            } else if (typeNode) {
+                // Simple type cast: x : expr -> Type
+                // Just bind the expression value to the name (type compatibility
+                // is checked at the semantic level).
+                llvm::Type* castTy = llvmTypeForAst(typeNode);
+                if (!castTy) castTy = exprVal->getType();
+
+                // Convert exprVal to castTy if needed
+                llvm::Value* finalVal = exprVal;
+                if (castTy->isDoubleTy() && !exprVal->getType()->isDoubleTy()) {
+                    finalVal = builder_.CreateSIToFP(exprVal, builder_.getDoubleTy(), "sitod");
+                } else if (!castTy->isDoubleTy() && exprVal->getType()->isDoubleTy()) {
+                    finalVal = builder_.CreateFPToSI(exprVal, builder_.getInt64Ty(), "dtosi");
+                }
+
+                llvm::AllocaInst* bindAlloca = createEntryBlockAlloca(fn2, bindName, finalVal->getType());
+                builder_.CreateStore(finalVal, bindAlloca);
+                namedValues_[bindName] = bindAlloca;
+
+                builder_.CreateStore(builder_.getInt1(true), successFlag);
+                builder_.CreateBr(thenBB);
+                castSucceeded = true;
+            }
+
+            if (!castSucceeded) {
+                // Cast failed, try next attempt or go to else/end
+                if (nextAttemptBB) {
+                    builder_.CreateBr(nextAttemptBB);
+                } else if (elseBB) {
+                    builder_.CreateBr(elseBB);
+                } else {
+                    builder_.CreateBr(endBB);
+                }
+            }
+
+            builder_.SetInsertPoint(nextAttemptBB ? nextAttemptBB : (elseBB ? elseBB : endBB));
+        }
+
+        // Branch to then or else based on success flag
+        builder_.SetInsertPoint(endBB); // move insert point to end for final branch
+        // Actually we need to branch from the current position
+        // The last attempt's fall-through goes to nextAttemptBB/elseBB/endBB
+        // We need to ensure we end up at thenBB or elseBB/endBB
+
+        // Emit then scope
+        builder_.SetInsertPoint(thenBB);
+        for (const auto& c : castStmts) {
+            // Bindings are already in namedValues_ from successful cast
+        }
+        lowerStmt(thenScope);
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateBr(endBB);
+        }
+
+        // Emit else scope
+        if (elseBB) {
+            builder_.SetInsertPoint(elseBB);
+            // Restore named values (remove bindings from failed casts)
+            namedValues_ = savedNamed;
+            lowerStmt(elseScope);
+            if (!builder_.GetInsertBlock()->getTerminator()) {
+                builder_.CreateBr(endBB);
+            }
+        }
+
+        builder_.SetInsertPoint(endBB);
+        namedValues_ = savedNamed;
         return;
     }
 

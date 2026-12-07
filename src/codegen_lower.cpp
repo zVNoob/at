@@ -131,6 +131,9 @@ llvm::Type* CodeGenLower::llvmTypeForBinSigType(const BinSigType& bt) {
     case BinSigType::Ptr:
     case BinSigType::Ref:
         return builder_.getInt8PtrTy();
+    case BinSigType::Variant:
+        // Variant: { i32 tag, i8* payload } — heap-boxed tagged union
+        return llvm::StructType::get(context_, {builder_.getInt32Ty(), builder_.getInt8PtrTy()});
     default:
         return builder_.getInt64Ty();
     }
@@ -339,6 +342,24 @@ std::unique_ptr<LoweredResult> CodeGenLower::lower(const AstPtr& root,
             }
             case BinSigType::Tmpl: {
                 idx = writer.addPrimType("", ATSigTag::PRIM_INT);
+                break;
+            }
+            case BinSigType::Variant: {
+                // Variant: [tag:1B][field_count:4B][member:(type_off:4B,name_len:2B,name:N)*]
+                std::vector<uint32_t> memberIdxs;
+                std::vector<std::string> memberNames;
+                std::vector<uint8_t> memberIsUnit;
+                for (size_t i = 0; i < bt.variantMembers.size(); ++i) {
+                    uint32_t mIdx = ATSigTypeVariantMemberNoneTypeIndex;
+                    if (bt.variantMembers[i]) {
+                        mIdx = registerType(*bt.variantMembers[i]);
+                    }
+                    memberIdxs.push_back(mIdx);
+                    memberNames.push_back(i < bt.variantMemberNames.size() ? bt.variantMemberNames[i] : "");
+                    memberIsUnit.push_back(i < bt.variantMemberIsUnit.size() && bt.variantMemberIsUnit[i] ? 1 : 0);
+                }
+                idx = writer.addVariantType("", static_cast<uint32_t>(bt.variantMembers.size()),
+                                           memberIdxs, memberNames, memberIsUnit);
                 break;
             }
             }

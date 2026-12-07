@@ -54,6 +54,7 @@ lastReviewed: 2026-12-04
 - [[concepts/import_system]] — Module import system (.at, .o, .so)
 - [[concepts/module_import]] — Module import details (legacy page)
 - [[concepts/template_meta]] — Template meta functions (`*_meta` symbols)
+- [[concepts/variant_types]] — Variant types (`%{ ... }`), integer index tag, heap-boxed tagged union ABI
 - [[concepts/class_layout]] — CLASS types and module object struct layouts
 - [[concepts/dot_self_desugaring]] — `.$` desugaring (`io.$println(x)` → `io.println(io, x)`)
 - [[concepts/build_configuration]] — Build flags, PIC, LTO, linking

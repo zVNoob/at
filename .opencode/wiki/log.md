@@ -107,3 +107,31 @@ Wiki pages updated:
 - `entities/codegen_lower_stmt.md` — Documented P1 closure capture fixes
 - `concepts/decimal_types.md` — Updated lastReviewed
 - `concepts/pointer_types.md` — Documented boxedVarTypes_ and opaque pointer limitation
+
+## [2026-12-07] add | Language-level variant types implemented
+
+Added language-level variant types (`%{ ... }`) with integer index tagging and heap-boxed tagged union ABI `{ i32 tag, i8* payload }`.
+
+Changes:
+- `src/sig_types.h`: Added `BinSigType::Variant` tag (value 8) + variant member storage fields
+- `src/types.h` / `src/types.cpp`: Added `VariantType` struct and `makeVariant()` helper
+- `src/syntax.ast.y`: Added `%{ ... }` base_type, enum/enum_list rules, unwrap_stmt/unwrap_stmt_list rules, updated cast_stmt (binding name required; legacy `expr -> type` kept)
+- `src/semantic.cpp`: Variant type resolution in `resolveType()`; cast_stmt binding registration in `check()`; unwrap_stmt binding registration in `check()`
+- `src/sig_handler.h` / `src/sig_handler.cpp`: VARIANT tag in ATSigTypeEntry; `addVariantType()` writer method; VARIANT reader cases in `read()` and `patch_types()`
+- `src/object_importer.cpp`: VARIANT case in `atsigEntryToBinSigType()`
+- `src/codegen_lower.h`: `VariantVarInfo` struct + `variantVarTypes_` map
+- `src/codegen_lower.cpp`: `llvmTypeForBinSigType()` variant case → `{ i32, i8* }`; Variant case in `.at.sigs` `registerType()`
+- `src/codegen_lower_stmt.cpp`: Variant member cast in `?` cast/else; `unwrap_stmt_list` support in `*` unwrap; legacy `expr_list` backward compat
+- `src/generated/ast_parser.*`: Regenerated with bison
+
+Wiki pages added/updated:
+- `concepts/variant_types.md` — New: variant type concept page
+- `index.md` — Added variant_types to concept catalog
+- `log.md` — This entry
+
+Quirks recorded:
+- `std::vector<bool>` not contiguous → use `uint8_t` with `std::span`
+- LLVM IRBuilder has no `getInt64PtrTy()` → use `getInt64Ty()->getPointerTo()`
+- Legacy cast_stmt and unwrap syntax kept for backward compatibility
+
+All 14 existing tests pass via `make test`.

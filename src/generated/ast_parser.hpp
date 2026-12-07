@@ -45,7 +45,7 @@
 #ifndef YY_YY_SRC_GENERATED_AST_PARSER_HPP_INCLUDED
 # define YY_YY_SRC_GENERATED_AST_PARSER_HPP_INCLUDED
 // "%code requires" blocks.
-#line 12 "src/syntax.ast.y"
+#line 15 "src/syntax.ast.y"
 
 #include "ast.h"
 namespace at { extern AstPtr g_parse_result; }
@@ -451,6 +451,8 @@ namespace parser {
       // base_type
       // complex_type
       // type_list
+      // enum
+      // enum_list
       // class
       // template_arg_declare_list
       // template_arg_list
@@ -458,6 +460,8 @@ namespace parser {
       // declare
       // cast_stmt
       // cast_stmt_list
+      // unwrap_stmt
+      // unwrap_stmt_list
       // tuple
       // id_tuple_list
       // stmt
@@ -641,18 +645,22 @@ namespace parser {
         S_base_type = 72,                        // base_type
         S_complex_type = 73,                     // complex_type
         S_type_list = 74,                        // type_list
-        S_class = 75,                            // class
-        S_template_arg_declare_list = 76,        // template_arg_declare_list
-        S_template_arg_list = 77,                // template_arg_list
-        S_anonymous_template = 78,               // anonymous_template
-        S_declare = 79,                          // declare
-        S_cast_stmt = 80,                        // cast_stmt
-        S_cast_stmt_list = 81,                   // cast_stmt_list
-        S_tuple = 82,                            // tuple
-        S_id_tuple_list = 83,                    // id_tuple_list
-        S_stmt = 84,                             // stmt
-        S_scope = 85,                            // scope
-        S_start = 86                             // start
+        S_enum = 75,                             // enum
+        S_enum_list = 76,                        // enum_list
+        S_class = 77,                            // class
+        S_template_arg_declare_list = 78,        // template_arg_declare_list
+        S_template_arg_list = 79,                // template_arg_list
+        S_anonymous_template = 80,               // anonymous_template
+        S_declare = 81,                          // declare
+        S_cast_stmt = 82,                        // cast_stmt
+        S_cast_stmt_list = 83,                   // cast_stmt_list
+        S_unwrap_stmt = 84,                      // unwrap_stmt
+        S_unwrap_stmt_list = 85,                 // unwrap_stmt_list
+        S_tuple = 86,                            // tuple
+        S_id_tuple_list = 87,                    // id_tuple_list
+        S_stmt = 88,                             // stmt
+        S_scope = 89,                            // scope
+        S_start = 90                             // start
       };
     };
 
@@ -758,6 +766,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -765,6 +775,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -903,6 +915,8 @@ switch (yykind)
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -910,6 +924,8 @@ switch (yykind)
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -925,14 +941,11 @@ switch (yykind)
         Base::clear ();
       }
 
-#if YYDEBUG || 0
       /// The user-facing name of this symbol.
       const char *name () const YY_NOEXCEPT
       {
         return Parser::symbol_name (this->kind ());
       }
-#endif // #if YYDEBUG || 0
-
 
       /// Backward compatibility (Bison 3.6).
       symbol_kind_type type_get () const YY_NOEXCEPT;
@@ -1068,12 +1081,9 @@ switch (yykind)
     /// Report a syntax error.
     void error (const syntax_error& err);
 
-#if YYDEBUG || 0
     /// The user-facing name of the symbol whose (internal) number is
     /// YYSYMBOL.  No bounds checking.
     static const char *symbol_name (symbol_kind_type yysymbol);
-#endif // #if YYDEBUG || 0
-
 
     // Implementation of make_symbol for each token kind.
 #if 201103L <= YY_CPLUSPLUS
@@ -1648,6 +1658,24 @@ switch (yykind)
 #endif
 
 
+    class context
+    {
+    public:
+      context (const Parser& yyparser, const symbol_type& yyla);
+      const symbol_type& lookahead () const YY_NOEXCEPT { return yyla_; }
+      symbol_kind_type token () const YY_NOEXCEPT { return yyla_.kind (); }
+      const location_type& location () const YY_NOEXCEPT { return yyla_.location; }
+
+      /// Put in YYARG at most YYARGN of the expected tokens, and return the
+      /// number of tokens stored in YYARG.  If YYARG is null, return the
+      /// number of expected tokens (guaranteed to be less than YYNTOKENS).
+      int expected_tokens (symbol_kind_type yyarg[], int yyargn) const;
+
+    private:
+      const Parser& yyparser_;
+      const symbol_type& yyla_;
+    };
+
   private:
 #if YY_CPLUSPLUS < 201103L
     /// Non copyable.
@@ -1660,6 +1688,13 @@ switch (yykind)
     /// Stored state numbers (used for stacks).
     typedef short state_type;
 
+    /// The arguments of the error message.
+    int yy_syntax_error_arguments_ (const context& yyctx,
+                                    symbol_kind_type yyarg[], int yyargn) const;
+
+    /// Generate an error message.
+    /// \param yyctx     the context in which the error occurred.
+    virtual std::string yysyntax_error_ (const context& yyctx) const;
     /// Compute post-reduction state.
     /// \param yystate   the current state
     /// \param yysym     the nonterminal to push on the stack
@@ -1681,10 +1716,6 @@ switch (yykind)
     /// are valid, yet not members of the token_kind_type enum.
     static symbol_kind_type yytranslate_ (int t) YY_NOEXCEPT;
 
-#if YYDEBUG || 0
-    /// For a symbol, its name in clear.
-    static const char* const yytname_[];
-#endif // #if YYDEBUG || 0
 
 
     // Tables.
@@ -1950,8 +1981,8 @@ switch (yykind)
     /// Constants.
     enum
     {
-      yylast_ = 2111,     ///< Last index in yytable_.
-      yynnts_ = 21,  ///< Number of nonterminal symbols.
+      yylast_ = 2186,     ///< Last index in yytable_.
+      yynnts_ = 25,  ///< Number of nonterminal symbols.
       yyfinal_ = 44 ///< Termination state number.
     };
 
@@ -1962,14 +1993,14 @@ switch (yykind)
 
 #line 6 "src/syntax.ast.y"
 } // parser
-#line 1966 "src/generated/ast_parser.hpp"
+#line 1997 "src/generated/ast_parser.hpp"
 
 
 // "%code provides" blocks.
-#line 10 "src/syntax.ast.y"
+#line 13 "src/syntax.ast.y"
  int yylex(parser::Parser::semantic_type*, parser::Parser::location_type*); 
 
-#line 1973 "src/generated/ast_parser.hpp"
+#line 2004 "src/generated/ast_parser.hpp"
 
 
 #endif // !YY_YY_SRC_GENERATED_AST_PARSER_HPP_INCLUDED

@@ -233,6 +233,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -240,6 +242,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -348,6 +352,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -355,6 +361,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -533,6 +541,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -540,6 +550,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -632,6 +644,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -639,6 +653,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -731,6 +747,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -738,6 +756,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -829,6 +849,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -836,6 +858,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -1171,6 +1195,8 @@ namespace parser {
       case symbol_kind::S_base_type: // base_type
       case symbol_kind::S_complex_type: // complex_type
       case symbol_kind::S_type_list: // type_list
+      case symbol_kind::S_enum: // enum
+      case symbol_kind::S_enum_list: // enum_list
       case symbol_kind::S_class: // class
       case symbol_kind::S_template_arg_declare_list: // template_arg_declare_list
       case symbol_kind::S_template_arg_list: // template_arg_list
@@ -1178,6 +1204,8 @@ namespace parser {
       case symbol_kind::S_declare: // declare
       case symbol_kind::S_cast_stmt: // cast_stmt
       case symbol_kind::S_cast_stmt_list: // cast_stmt_list
+      case symbol_kind::S_unwrap_stmt: // unwrap_stmt
+      case symbol_kind::S_unwrap_stmt_list: // unwrap_stmt_list
       case symbol_kind::S_tuple: // tuple
       case symbol_kind::S_id_tuple_list: // id_tuple_list
       case symbol_kind::S_stmt: // stmt
@@ -1207,781 +1235,841 @@ namespace parser {
           switch (yyn)
             {
   case 2: // expr: INTEGER
-#line 83 "src/syntax.ast.y"
+#line 87 "src/syntax.ast.y"
               { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1213 "src/generated/ast_parser.cpp"
+#line 1241 "src/generated/ast_parser.cpp"
     break;
 
   case 3: // expr: "@$"
-#line 84 "src/syntax.ast.y"
+#line 88 "src/syntax.ast.y"
                 { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1219 "src/generated/ast_parser.cpp"
+#line 1247 "src/generated/ast_parser.cpp"
     break;
 
   case 4: // expr: "#$"
-#line 85 "src/syntax.ast.y"
+#line 89 "src/syntax.ast.y"
                  { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1225 "src/generated/ast_parser.cpp"
+#line 1253 "src/generated/ast_parser.cpp"
     break;
 
   case 5: // expr: DECIMAL
-#line 86 "src/syntax.ast.y"
+#line 90 "src/syntax.ast.y"
               { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1231 "src/generated/ast_parser.cpp"
+#line 1259 "src/generated/ast_parser.cpp"
     break;
 
   case 6: // expr: STRING
-#line 87 "src/syntax.ast.y"
+#line 91 "src/syntax.ast.y"
              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1237 "src/generated/ast_parser.cpp"
+#line 1265 "src/generated/ast_parser.cpp"
     break;
 
   case 7: // expr: IDENTIFIER
-#line 88 "src/syntax.ast.y"
+#line 92 "src/syntax.ast.y"
                  { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1243 "src/generated/ast_parser.cpp"
+#line 1271 "src/generated/ast_parser.cpp"
     break;
 
   case 8: // expr: IMPORT
-#line 89 "src/syntax.ast.y"
+#line 93 "src/syntax.ast.y"
              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1249 "src/generated/ast_parser.cpp"
+#line 1277 "src/generated/ast_parser.cpp"
     break;
 
   case 9: // expr: expr '+' expr
-#line 90 "src/syntax.ast.y"
+#line 94 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1255 "src/generated/ast_parser.cpp"
+#line 1283 "src/generated/ast_parser.cpp"
     break;
 
   case 10: // expr: expr '-' expr
-#line 91 "src/syntax.ast.y"
+#line 95 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1261 "src/generated/ast_parser.cpp"
+#line 1289 "src/generated/ast_parser.cpp"
     break;
 
   case 11: // expr: expr '*' expr
-#line 92 "src/syntax.ast.y"
+#line 96 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1267 "src/generated/ast_parser.cpp"
+#line 1295 "src/generated/ast_parser.cpp"
     break;
 
   case 12: // expr: expr '/' expr
-#line 93 "src/syntax.ast.y"
+#line 97 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1273 "src/generated/ast_parser.cpp"
+#line 1301 "src/generated/ast_parser.cpp"
     break;
 
   case 13: // expr: expr '%' expr
-#line 94 "src/syntax.ast.y"
+#line 98 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1279 "src/generated/ast_parser.cpp"
+#line 1307 "src/generated/ast_parser.cpp"
     break;
 
   case 14: // expr: expr '^' expr
-#line 95 "src/syntax.ast.y"
+#line 99 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1285 "src/generated/ast_parser.cpp"
+#line 1313 "src/generated/ast_parser.cpp"
     break;
 
   case 15: // expr: expr '|' expr
-#line 96 "src/syntax.ast.y"
+#line 100 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1291 "src/generated/ast_parser.cpp"
+#line 1319 "src/generated/ast_parser.cpp"
     break;
 
   case 16: // expr: expr '&' expr
-#line 97 "src/syntax.ast.y"
+#line 101 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1297 "src/generated/ast_parser.cpp"
+#line 1325 "src/generated/ast_parser.cpp"
     break;
 
   case 17: // expr: expr '?' expr ':' expr
-#line 98 "src/syntax.ast.y"
+#line 102 "src/syntax.ast.y"
                              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1303 "src/generated/ast_parser.cpp"
+#line 1331 "src/generated/ast_parser.cpp"
     break;
 
   case 18: // expr: expr '<' expr
-#line 99 "src/syntax.ast.y"
+#line 103 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1309 "src/generated/ast_parser.cpp"
+#line 1337 "src/generated/ast_parser.cpp"
     break;
 
   case 19: // expr: expr '>' expr
-#line 100 "src/syntax.ast.y"
+#line 104 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1315 "src/generated/ast_parser.cpp"
+#line 1343 "src/generated/ast_parser.cpp"
     break;
 
   case 20: // expr: expr "<=" expr
-#line 101 "src/syntax.ast.y"
+#line 105 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1321 "src/generated/ast_parser.cpp"
+#line 1349 "src/generated/ast_parser.cpp"
     break;
 
   case 21: // expr: expr ">=" expr
-#line 102 "src/syntax.ast.y"
+#line 106 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1327 "src/generated/ast_parser.cpp"
+#line 1355 "src/generated/ast_parser.cpp"
     break;
 
   case 22: // expr: expr "==" expr
-#line 103 "src/syntax.ast.y"
+#line 107 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1333 "src/generated/ast_parser.cpp"
+#line 1361 "src/generated/ast_parser.cpp"
     break;
 
   case 23: // expr: expr "!=" expr
-#line 104 "src/syntax.ast.y"
+#line 108 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1339 "src/generated/ast_parser.cpp"
+#line 1367 "src/generated/ast_parser.cpp"
     break;
 
   case 24: // expr: '-' expr
-#line 105 "src/syntax.ast.y"
+#line 109 "src/syntax.ast.y"
                            { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1345 "src/generated/ast_parser.cpp"
+#line 1373 "src/generated/ast_parser.cpp"
     break;
 
   case 25: // expr: '!' expr
-#line 106 "src/syntax.ast.y"
+#line 110 "src/syntax.ast.y"
                            { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1351 "src/generated/ast_parser.cpp"
+#line 1379 "src/generated/ast_parser.cpp"
     break;
 
   case 26: // expr: expr "||" expr
-#line 107 "src/syntax.ast.y"
+#line 111 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1357 "src/generated/ast_parser.cpp"
+#line 1385 "src/generated/ast_parser.cpp"
     break;
 
   case 27: // expr: expr "&&" expr
-#line 108 "src/syntax.ast.y"
+#line 112 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1363 "src/generated/ast_parser.cpp"
+#line 1391 "src/generated/ast_parser.cpp"
     break;
 
   case 28: // expr: expr "^^" expr
-#line 109 "src/syntax.ast.y"
+#line 113 "src/syntax.ast.y"
                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1369 "src/generated/ast_parser.cpp"
+#line 1397 "src/generated/ast_parser.cpp"
     break;
 
   case 29: // expr: '(' expr ')'
-#line 110 "src/syntax.ast.y"
+#line 114 "src/syntax.ast.y"
                    { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1375 "src/generated/ast_parser.cpp"
+#line 1403 "src/generated/ast_parser.cpp"
     break;
 
   case 30: // expr: expr '.' IDENTIFIER
-#line 111 "src/syntax.ast.y"
+#line 115 "src/syntax.ast.y"
                           { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1381 "src/generated/ast_parser.cpp"
+#line 1409 "src/generated/ast_parser.cpp"
     break;
 
   case 31: // expr: expr ".$" IDENTIFIER '(' expr_list ')'
-#line 112 "src/syntax.ast.y"
+#line 116 "src/syntax.ast.y"
                                              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1387 "src/generated/ast_parser.cpp"
+#line 1415 "src/generated/ast_parser.cpp"
     break;
 
   case 32: // expr: expr '(' expr_list ')'
-#line 113 "src/syntax.ast.y"
+#line 117 "src/syntax.ast.y"
                              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1393 "src/generated/ast_parser.cpp"
+#line 1421 "src/generated/ast_parser.cpp"
     break;
 
   case 33: // expr: expr '[' expr_list ']'
-#line 114 "src/syntax.ast.y"
+#line 118 "src/syntax.ast.y"
                              { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1399 "src/generated/ast_parser.cpp"
+#line 1427 "src/generated/ast_parser.cpp"
     break;
 
   case 34: // expr: '[' expr_list ']'
-#line 115 "src/syntax.ast.y"
+#line 119 "src/syntax.ast.y"
                         { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1405 "src/generated/ast_parser.cpp"
+#line 1433 "src/generated/ast_parser.cpp"
     break;
 
   case 35: // expr: IDENTIFIER "<{" expr_list "}>"
-#line 116 "src/syntax.ast.y"
+#line 120 "src/syntax.ast.y"
                                      { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1411 "src/generated/ast_parser.cpp"
+#line 1439 "src/generated/ast_parser.cpp"
     break;
 
   case 36: // expr: complex_type "<{" expr_list "}>"
-#line 117 "src/syntax.ast.y"
+#line 121 "src/syntax.ast.y"
                                        { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1417 "src/generated/ast_parser.cpp"
+#line 1445 "src/generated/ast_parser.cpp"
     break;
 
   case 37: // expr: '@' '(' func_arg_declare_list ')' '{' scope '}'
-#line 118 "src/syntax.ast.y"
+#line 122 "src/syntax.ast.y"
                                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1423 "src/generated/ast_parser.cpp"
+#line 1451 "src/generated/ast_parser.cpp"
     break;
 
   case 38: // expr: '@' '(' func_arg_declare_list ')' "->" '(' type ')' '{' scope '}'
-#line 119 "src/syntax.ast.y"
+#line 123 "src/syntax.ast.y"
                                                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1429 "src/generated/ast_parser.cpp"
+#line 1457 "src/generated/ast_parser.cpp"
     break;
 
   case 39: // expr: '&' expr
-#line 120 "src/syntax.ast.y"
+#line 124 "src/syntax.ast.y"
                { yylhs.value.as < at::AstPtr > () = at::makeNode("expr", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1435 "src/generated/ast_parser.cpp"
+#line 1463 "src/generated/ast_parser.cpp"
     break;
 
   case 40: // func_arg_declare: IDENTIFIER
-#line 122 "src/syntax.ast.y"
+#line 126 "src/syntax.ast.y"
                              { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1441 "src/generated/ast_parser.cpp"
+#line 1469 "src/generated/ast_parser.cpp"
     break;
 
   case 41: // func_arg_declare: IDENTIFIER '=' expr
-#line 123 "src/syntax.ast.y"
+#line 127 "src/syntax.ast.y"
                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1447 "src/generated/ast_parser.cpp"
+#line 1475 "src/generated/ast_parser.cpp"
     break;
 
   case 42: // func_arg_declare: IDENTIFIER ':' type
-#line 124 "src/syntax.ast.y"
+#line 128 "src/syntax.ast.y"
                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1453 "src/generated/ast_parser.cpp"
+#line 1481 "src/generated/ast_parser.cpp"
     break;
 
   case 43: // func_arg_declare: IDENTIFIER ':' type '=' expr
-#line 125 "src/syntax.ast.y"
+#line 129 "src/syntax.ast.y"
                                                { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1459 "src/generated/ast_parser.cpp"
+#line 1487 "src/generated/ast_parser.cpp"
     break;
 
   case 44: // func_arg_declare_list: %empty
-#line 128 "src/syntax.ast.y"
+#line 132 "src/syntax.ast.y"
                               { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare_list_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
-#line 1465 "src/generated/ast_parser.cpp"
+#line 1493 "src/generated/ast_parser.cpp"
     break;
 
   case 45: // func_arg_declare_list: func_arg_declare
-#line 131 "src/syntax.ast.y"
+#line 135 "src/syntax.ast.y"
                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1471 "src/generated/ast_parser.cpp"
+#line 1499 "src/generated/ast_parser.cpp"
     break;
 
   case 46: // func_arg_declare_list: func_arg_declare_list ',' func_arg_declare
-#line 132 "src/syntax.ast.y"
+#line 136 "src/syntax.ast.y"
                                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("func_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1477 "src/generated/ast_parser.cpp"
+#line 1505 "src/generated/ast_parser.cpp"
     break;
 
   case 47: // expr_list: %empty
-#line 134 "src/syntax.ast.y"
+#line 138 "src/syntax.ast.y"
                   { yylhs.value.as < at::AstPtr > () = at::makeNode("expr_list_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
-#line 1483 "src/generated/ast_parser.cpp"
+#line 1511 "src/generated/ast_parser.cpp"
     break;
 
   case 48: // expr_list: expr
-#line 135 "src/syntax.ast.y"
+#line 139 "src/syntax.ast.y"
                 { yylhs.value.as < at::AstPtr > () = at::makeNode("expr_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1489 "src/generated/ast_parser.cpp"
+#line 1517 "src/generated/ast_parser.cpp"
     break;
 
   case 49: // expr_list: expr_list ',' expr
-#line 136 "src/syntax.ast.y"
+#line 140 "src/syntax.ast.y"
                               { yylhs.value.as < at::AstPtr > () = at::makeNode("expr_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1495 "src/generated/ast_parser.cpp"
+#line 1523 "src/generated/ast_parser.cpp"
     break;
 
   case 50: // type: base_type
-#line 138 "src/syntax.ast.y"
+#line 142 "src/syntax.ast.y"
                 { yylhs.value.as < at::AstPtr > () = at::makeNode("type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1501 "src/generated/ast_parser.cpp"
+#line 1529 "src/generated/ast_parser.cpp"
     break;
 
   case 51: // type: type "::" IDENTIFIER
-#line 139 "src/syntax.ast.y"
+#line 143 "src/syntax.ast.y"
                            { yylhs.value.as < at::AstPtr > () = at::makeNode("type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1507 "src/generated/ast_parser.cpp"
+#line 1535 "src/generated/ast_parser.cpp"
     break;
 
   case 52: // base_type: IDENTIFIER
-#line 141 "src/syntax.ast.y"
+#line 145 "src/syntax.ast.y"
                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1513 "src/generated/ast_parser.cpp"
+#line 1541 "src/generated/ast_parser.cpp"
     break;
 
   case 53: // base_type: complex_type
-#line 142 "src/syntax.ast.y"
-                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1519 "src/generated/ast_parser.cpp"
-    break;
-
-  case 54: // complex_type: '`' expr '`'
-#line 144 "src/syntax.ast.y"
-                           { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1525 "src/generated/ast_parser.cpp"
-    break;
-
-  case 55: // complex_type: IDENTIFIER "<|" template_arg_list "|>"
-#line 145 "src/syntax.ast.y"
-                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1531 "src/generated/ast_parser.cpp"
-    break;
-
-  case 56: // complex_type: anonymous_template "<|" template_arg_list "|>"
 #line 146 "src/syntax.ast.y"
-                                                             { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1537 "src/generated/ast_parser.cpp"
+                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1547 "src/generated/ast_parser.cpp"
     break;
 
-  case 57: // complex_type: "@?" '(' func_arg_declare_list ')'
+  case 54: // base_type: '%' '{' enum_list '}'
 #line 147 "src/syntax.ast.y"
-                                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1543 "src/generated/ast_parser.cpp"
+                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); }
+#line 1553 "src/generated/ast_parser.cpp"
     break;
 
-  case 58: // complex_type: "@?" '(' func_arg_declare_list ')' "->" '(' type ')'
-#line 148 "src/syntax.ast.y"
-                                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1549 "src/generated/ast_parser.cpp"
-    break;
-
-  case 59: // complex_type: '*' type
+  case 55: // complex_type: '`' expr '`'
 #line 149 "src/syntax.ast.y"
-                       { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1555 "src/generated/ast_parser.cpp"
+                           { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1559 "src/generated/ast_parser.cpp"
     break;
 
-  case 60: // complex_type: class
+  case 56: // complex_type: IDENTIFIER "<|" template_arg_list "|>"
 #line 150 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1561 "src/generated/ast_parser.cpp"
+                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1565 "src/generated/ast_parser.cpp"
     break;
 
-  case 61: // type_list: type
+  case 57: // complex_type: anonymous_template "<|" template_arg_list "|>"
+#line 151 "src/syntax.ast.y"
+                                                             { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1571 "src/generated/ast_parser.cpp"
+    break;
+
+  case 58: // complex_type: "@?" '(' func_arg_declare_list ')'
 #line 152 "src/syntax.ast.y"
-                { yylhs.value.as < at::AstPtr > () = at::makeNode("type_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1567 "src/generated/ast_parser.cpp"
+                                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1577 "src/generated/ast_parser.cpp"
     break;
 
-  case 62: // type_list: type_list ',' type
+  case 59: // complex_type: "@?" '(' func_arg_declare_list ')' "->" '(' type ')'
 #line 153 "src/syntax.ast.y"
-                              { yylhs.value.as < at::AstPtr > () = at::makeNode("type_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1573 "src/generated/ast_parser.cpp"
+                                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1583 "src/generated/ast_parser.cpp"
     break;
 
-  case 63: // class: '#' '(' func_arg_declare_list ')' '{' scope '}'
+  case 60: // complex_type: '*' type
+#line 154 "src/syntax.ast.y"
+                       { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1589 "src/generated/ast_parser.cpp"
+    break;
+
+  case 61: // complex_type: class
 #line 155 "src/syntax.ast.y"
-                                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("class", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1579 "src/generated/ast_parser.cpp"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("complex_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1595 "src/generated/ast_parser.cpp"
     break;
 
-  case 64: // class: '#' '(' func_arg_declare_list ')' ':' type_list '{' scope '}'
-#line 156 "src/syntax.ast.y"
-                                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("class", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1585 "src/generated/ast_parser.cpp"
+  case 62: // type_list: type
+#line 157 "src/syntax.ast.y"
+                { yylhs.value.as < at::AstPtr > () = at::makeNode("type_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1601 "src/generated/ast_parser.cpp"
     break;
 
-  case 65: // template_arg_declare_list: IDENTIFIER
+  case 63: // type_list: type_list ',' type
 #line 158 "src/syntax.ast.y"
-                                      { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1591 "src/generated/ast_parser.cpp"
+                              { yylhs.value.as < at::AstPtr > () = at::makeNode("type_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1607 "src/generated/ast_parser.cpp"
     break;
 
-  case 66: // template_arg_declare_list: template_arg_declare_list ',' IDENTIFIER
-#line 159 "src/syntax.ast.y"
-                                                                    { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1597 "src/generated/ast_parser.cpp"
-    break;
-
-  case 67: // template_arg_list: type
+  case 64: // enum: IDENTIFIER ':' type
 #line 161 "src/syntax.ast.y"
-                        { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1603 "src/generated/ast_parser.cpp"
+                          { yylhs.value.as < at::AstPtr > () = at::makeNode("enum", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1613 "src/generated/ast_parser.cpp"
     break;
 
-  case 68: // template_arg_list: template_arg_list ',' type
+  case 65: // enum: IDENTIFIER
 #line 162 "src/syntax.ast.y"
-                                              { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1609 "src/generated/ast_parser.cpp"
+                  { yylhs.value.as < at::AstPtr > () = at::makeNode("enum", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1619 "src/generated/ast_parser.cpp"
     break;
 
-  case 69: // anonymous_template: "<|" template_arg_declare_list "|>" "@?" '(' func_arg_declare_list ')'
+  case 66: // enum_list: enum
+#line 164 "src/syntax.ast.y"
+                { yylhs.value.as < at::AstPtr > () = at::makeNode("enum_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1625 "src/generated/ast_parser.cpp"
+    break;
+
+  case 67: // enum_list: enum_list ',' enum
 #line 165 "src/syntax.ast.y"
-                                                                                           { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1615 "src/generated/ast_parser.cpp"
+                              { yylhs.value.as < at::AstPtr > () = at::makeNode("enum_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1631 "src/generated/ast_parser.cpp"
     break;
 
-  case 70: // anonymous_template: "<|" template_arg_declare_list "|>" "@?" '(' func_arg_declare_list ')' "->" type
-#line 166 "src/syntax.ast.y"
-                                                                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1621 "src/generated/ast_parser.cpp"
-    break;
-
-  case 71: // anonymous_template: "<|" template_arg_declare_list "|>" class
+  case 68: // class: '#' '(' func_arg_declare_list ')' '{' scope '}'
 #line 167 "src/syntax.ast.y"
-                                                              { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1627 "src/generated/ast_parser.cpp"
+                                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("class", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1637 "src/generated/ast_parser.cpp"
     break;
 
-  case 72: // anonymous_template: "<|" template_arg_declare_list "|>" '@' '(' func_arg_declare_list ')' '{' scope '}'
+  case 69: // class: '#' '(' func_arg_declare_list ')' ':' type_list '{' scope '}'
 #line 168 "src/syntax.ast.y"
-                                                                                                        { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1633 "src/generated/ast_parser.cpp"
+                                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("class", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1643 "src/generated/ast_parser.cpp"
     break;
 
-  case 73: // anonymous_template: "<|" template_arg_declare_list "|>" '@' '(' func_arg_declare_list ')' "->" '(' type ')' '{' scope '}'
-#line 169 "src/syntax.ast.y"
-                                                                                                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[13].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[13].value.as < at::AstPtr > ()); if (yystack_[12].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[12].value.as < at::AstPtr > ()); if (yystack_[11].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[11].value.as < at::AstPtr > ()); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1639 "src/generated/ast_parser.cpp"
+  case 70: // template_arg_declare_list: IDENTIFIER
+#line 170 "src/syntax.ast.y"
+                                      { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1649 "src/generated/ast_parser.cpp"
     break;
 
-  case 74: // declare: ':'
+  case 71: // template_arg_declare_list: template_arg_declare_list ',' IDENTIFIER
 #line 171 "src/syntax.ast.y"
-             { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1645 "src/generated/ast_parser.cpp"
+                                                                    { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_declare_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1655 "src/generated/ast_parser.cpp"
     break;
 
-  case 75: // declare: "^:"
-#line 172 "src/syntax.ast.y"
-              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1651 "src/generated/ast_parser.cpp"
-    break;
-
-  case 76: // declare: "~:"
+  case 72: // template_arg_list: type
 #line 173 "src/syntax.ast.y"
-              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1657 "src/generated/ast_parser.cpp"
+                        { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1661 "src/generated/ast_parser.cpp"
     break;
 
-  case 77: // declare: "!:"
+  case 73: // template_arg_list: template_arg_list ',' type
 #line 174 "src/syntax.ast.y"
-              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1663 "src/generated/ast_parser.cpp"
+                                              { yylhs.value.as < at::AstPtr > () = at::makeNode("template_arg_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1667 "src/generated/ast_parser.cpp"
     break;
 
-  case 78: // declare: "!^:"
-#line 175 "src/syntax.ast.y"
-               { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1669 "src/generated/ast_parser.cpp"
+  case 74: // anonymous_template: "<|" template_arg_declare_list "|>" "@?" '(' func_arg_declare_list ')'
+#line 177 "src/syntax.ast.y"
+                                                                                           { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1673 "src/generated/ast_parser.cpp"
     break;
 
-  case 79: // declare: "!~:"
-#line 176 "src/syntax.ast.y"
-               { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1675 "src/generated/ast_parser.cpp"
-    break;
-
-  case 80: // cast_stmt: expr "->" type
+  case 75: // anonymous_template: "<|" template_arg_declare_list "|>" "@?" '(' func_arg_declare_list ')' "->" type
 #line 178 "src/syntax.ast.y"
-                          { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1681 "src/generated/ast_parser.cpp"
+                                                                                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1679 "src/generated/ast_parser.cpp"
     break;
 
-  case 81: // cast_stmt: IDENTIFIER ':' expr "->" type
+  case 76: // anonymous_template: "<|" template_arg_declare_list "|>" class
 #line 179 "src/syntax.ast.y"
-                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1687 "src/generated/ast_parser.cpp"
+                                                              { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1685 "src/generated/ast_parser.cpp"
     break;
 
-  case 82: // cast_stmt_list: cast_stmt
+  case 77: // anonymous_template: "<|" template_arg_declare_list "|>" '@' '(' func_arg_declare_list ')' '{' scope '}'
+#line 180 "src/syntax.ast.y"
+                                                                                                        { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1691 "src/generated/ast_parser.cpp"
+    break;
+
+  case 78: // anonymous_template: "<|" template_arg_declare_list "|>" '@' '(' func_arg_declare_list ')' "->" '(' type ')' '{' scope '}'
 #line 181 "src/syntax.ast.y"
-                          { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1693 "src/generated/ast_parser.cpp"
+                                                                                                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("anonymous_template", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[13].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[13].value.as < at::AstPtr > ()); if (yystack_[12].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[12].value.as < at::AstPtr > ()); if (yystack_[11].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[11].value.as < at::AstPtr > ()); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1697 "src/generated/ast_parser.cpp"
     break;
 
-  case 83: // cast_stmt_list: cast_stmt_list ',' cast_stmt
-#line 182 "src/syntax.ast.y"
-                                             { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1699 "src/generated/ast_parser.cpp"
+  case 79: // declare: ':'
+#line 183 "src/syntax.ast.y"
+             { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1703 "src/generated/ast_parser.cpp"
     break;
 
-  case 84: // tuple: expr ',' expr
+  case 80: // declare: "^:"
+#line 184 "src/syntax.ast.y"
+              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1709 "src/generated/ast_parser.cpp"
+    break;
+
+  case 81: // declare: "~:"
+#line 185 "src/syntax.ast.y"
+              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1715 "src/generated/ast_parser.cpp"
+    break;
+
+  case 82: // declare: "!:"
 #line 186 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("tuple", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1705 "src/generated/ast_parser.cpp"
+              { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1721 "src/generated/ast_parser.cpp"
     break;
 
-  case 85: // tuple: tuple ',' expr
+  case 83: // declare: "!^:"
 #line 187 "src/syntax.ast.y"
-                      { yylhs.value.as < at::AstPtr > () = at::makeNode("tuple", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1711 "src/generated/ast_parser.cpp"
+               { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1727 "src/generated/ast_parser.cpp"
     break;
 
-  case 86: // id_tuple_list: IDENTIFIER ',' IDENTIFIER
-#line 189 "src/syntax.ast.y"
-                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("id_tuple_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1717 "src/generated/ast_parser.cpp"
+  case 84: // declare: "!~:"
+#line 188 "src/syntax.ast.y"
+               { yylhs.value.as < at::AstPtr > () = at::makeNode("declare", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1733 "src/generated/ast_parser.cpp"
     break;
 
-  case 87: // id_tuple_list: id_tuple_list ',' IDENTIFIER
+  case 85: // cast_stmt: IDENTIFIER ':' expr "->" type
 #line 190 "src/syntax.ast.y"
-                                            { yylhs.value.as < at::AstPtr > () = at::makeNode("id_tuple_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1723 "src/generated/ast_parser.cpp"
+                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1739 "src/generated/ast_parser.cpp"
     break;
 
-  case 88: // stmt: %empty
-#line 192 "src/syntax.ast.y"
-             { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
-#line 1729 "src/generated/ast_parser.cpp"
+  case 86: // cast_stmt: IDENTIFIER ':' expr "->" '.' IDENTIFIER
+#line 191 "src/syntax.ast.y"
+                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1745 "src/generated/ast_parser.cpp"
     break;
 
-  case 89: // stmt: "@<" expr
+  case 87: // cast_stmt_list: cast_stmt
 #line 193 "src/syntax.ast.y"
-                { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1735 "src/generated/ast_parser.cpp"
+                          { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1751 "src/generated/ast_parser.cpp"
     break;
 
-  case 90: // stmt: "@<"
+  case 88: // cast_stmt_list: cast_stmt_list ',' cast_stmt
 #line 194 "src/syntax.ast.y"
-           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1741 "src/generated/ast_parser.cpp"
+                                             { yylhs.value.as < at::AstPtr > () = at::makeNode("cast_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1757 "src/generated/ast_parser.cpp"
     break;
 
-  case 91: // stmt: "$^"
-#line 195 "src/syntax.ast.y"
-           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1747 "src/generated/ast_parser.cpp"
-    break;
-
-  case 92: // stmt: "$!"
-#line 196 "src/syntax.ast.y"
-           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1753 "src/generated/ast_parser.cpp"
-    break;
-
-  case 93: // stmt: expr
+  case 89: // unwrap_stmt: IDENTIFIER ':' expr
 #line 197 "src/syntax.ast.y"
-           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1759 "src/generated/ast_parser.cpp"
+                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("unwrap_stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1763 "src/generated/ast_parser.cpp"
     break;
 
-  case 94: // stmt: expr '=' expr
-#line 198 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1765 "src/generated/ast_parser.cpp"
-    break;
-
-  case 95: // stmt: expr "^=" expr
+  case 90: // unwrap_stmt_list: unwrap_stmt
 #line 199 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1771 "src/generated/ast_parser.cpp"
+                              { yylhs.value.as < at::AstPtr > () = at::makeNode("unwrap_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1769 "src/generated/ast_parser.cpp"
     break;
 
-  case 96: // stmt: tuple '=' tuple
+  case 91: // unwrap_stmt_list: unwrap_stmt_list ',' unwrap_stmt
 #line 200 "src/syntax.ast.y"
-                      { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1777 "src/generated/ast_parser.cpp"
+                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("unwrap_stmt_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1775 "src/generated/ast_parser.cpp"
     break;
 
-  case 97: // stmt: IDENTIFIER declare expr
-#line 201 "src/syntax.ast.y"
-                              { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1783 "src/generated/ast_parser.cpp"
-    break;
-
-  case 98: // stmt: '(' id_tuple_list ')' declare tuple
+  case 92: // tuple: expr ',' expr
 #line 202 "src/syntax.ast.y"
-                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1789 "src/generated/ast_parser.cpp"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("tuple", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1781 "src/generated/ast_parser.cpp"
     break;
 
-  case 99: // stmt: IDENTIFIER declare type '=' expr
+  case 93: // tuple: tuple ',' expr
 #line 203 "src/syntax.ast.y"
-                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1795 "src/generated/ast_parser.cpp"
+                      { yylhs.value.as < at::AstPtr > () = at::makeNode("tuple", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1787 "src/generated/ast_parser.cpp"
     break;
 
-  case 100: // stmt: IDENTIFIER declare type '@' INTEGER
-#line 204 "src/syntax.ast.y"
-                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1801 "src/generated/ast_parser.cpp"
-    break;
-
-  case 101: // stmt: IDENTIFIER ":=" type
+  case 94: // id_tuple_list: IDENTIFIER ',' IDENTIFIER
 #line 205 "src/syntax.ast.y"
-                           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1807 "src/generated/ast_parser.cpp"
+                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("id_tuple_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1793 "src/generated/ast_parser.cpp"
     break;
 
-  case 102: // stmt: IDENTIFIER "!:=" type
+  case 95: // id_tuple_list: id_tuple_list ',' IDENTIFIER
 #line 206 "src/syntax.ast.y"
-                            { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1813 "src/generated/ast_parser.cpp"
+                                            { yylhs.value.as < at::AstPtr > () = at::makeNode("id_tuple_list", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1799 "src/generated/ast_parser.cpp"
     break;
 
-  case 103: // stmt: IDENTIFIER ":=" anonymous_template
-#line 207 "src/syntax.ast.y"
-                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1819 "src/generated/ast_parser.cpp"
-    break;
-
-  case 104: // stmt: IDENTIFIER "!:=" anonymous_template
+  case 96: // stmt: %empty
 #line 208 "src/syntax.ast.y"
-                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1825 "src/generated/ast_parser.cpp"
+             { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
+#line 1805 "src/generated/ast_parser.cpp"
     break;
 
-  case 105: // stmt: '{' scope '}'
+  case 97: // stmt: "@<" expr
 #line 209 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1831 "src/generated/ast_parser.cpp"
+                { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1811 "src/generated/ast_parser.cpp"
     break;
 
-  case 106: // stmt: expr '?' '{' scope '}'
+  case 98: // stmt: "@<"
 #line 210 "src/syntax.ast.y"
-                             { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1837 "src/generated/ast_parser.cpp"
+           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1817 "src/generated/ast_parser.cpp"
     break;
 
-  case 107: // stmt: expr '?' '{' scope '}' ':' '{' scope '}'
+  case 99: // stmt: "$^"
 #line 211 "src/syntax.ast.y"
-                                               { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1843 "src/generated/ast_parser.cpp"
+           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1823 "src/generated/ast_parser.cpp"
     break;
 
-  case 108: // stmt: '$' '(' expr ')' '{' scope '}'
+  case 100: // stmt: "$!"
 #line 212 "src/syntax.ast.y"
-                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1849 "src/generated/ast_parser.cpp"
+           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1829 "src/generated/ast_parser.cpp"
     break;
 
-  case 109: // stmt: '$' '(' IDENTIFIER ':' expr ')' '{' scope '}'
+  case 101: // stmt: expr
 #line 213 "src/syntax.ast.y"
-                                                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1855 "src/generated/ast_parser.cpp"
+           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1835 "src/generated/ast_parser.cpp"
     break;
 
-  case 110: // stmt: '*' '(' expr_list ')' '{' scope '}'
+  case 102: // stmt: expr '=' expr
 #line 214 "src/syntax.ast.y"
-                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1861 "src/generated/ast_parser.cpp"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1841 "src/generated/ast_parser.cpp"
     break;
 
-  case 111: // stmt: '*' '(' expr_list ')' '{' scope '}' ':' '{' scope '}'
+  case 103: // stmt: expr "^=" expr
 #line 215 "src/syntax.ast.y"
-                                                            { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1867 "src/generated/ast_parser.cpp"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1847 "src/generated/ast_parser.cpp"
     break;
 
-  case 112: // stmt: '?' '(' cast_stmt_list ')' '{' scope '}'
+  case 104: // stmt: tuple '=' tuple
 #line 216 "src/syntax.ast.y"
-                                               { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1873 "src/generated/ast_parser.cpp"
+                      { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1853 "src/generated/ast_parser.cpp"
     break;
 
-  case 113: // stmt: '?' '(' cast_stmt_list ')' '{' scope '}' ':' '{' scope '}'
+  case 105: // stmt: IDENTIFIER declare expr
 #line 217 "src/syntax.ast.y"
-                                                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1879 "src/generated/ast_parser.cpp"
+                              { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1859 "src/generated/ast_parser.cpp"
     break;
 
-  case 114: // stmt: '+' "^=" expr
+  case 106: // stmt: '(' id_tuple_list ')' declare tuple
 #line 218 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1885 "src/generated/ast_parser.cpp"
+                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1865 "src/generated/ast_parser.cpp"
     break;
 
-  case 115: // stmt: '-' "^=" expr
+  case 107: // stmt: IDENTIFIER declare type '=' expr
 #line 219 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1891 "src/generated/ast_parser.cpp"
+                                       { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1871 "src/generated/ast_parser.cpp"
     break;
 
-  case 116: // stmt: '*' "^=" expr
+  case 108: // stmt: IDENTIFIER declare type '@' INTEGER
 #line 220 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1897 "src/generated/ast_parser.cpp"
+                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1877 "src/generated/ast_parser.cpp"
     break;
 
-  case 117: // stmt: '/' "^=" expr
+  case 109: // stmt: IDENTIFIER ":=" type
 #line 221 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1903 "src/generated/ast_parser.cpp"
+                           { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1883 "src/generated/ast_parser.cpp"
     break;
 
-  case 118: // stmt: '%' "^=" expr
+  case 110: // stmt: IDENTIFIER "!:=" type
 #line 222 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1909 "src/generated/ast_parser.cpp"
+                            { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1889 "src/generated/ast_parser.cpp"
     break;
 
-  case 119: // stmt: '^' "^=" expr
+  case 111: // stmt: IDENTIFIER ":=" anonymous_template
 #line 223 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1915 "src/generated/ast_parser.cpp"
+                                         { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1895 "src/generated/ast_parser.cpp"
     break;
 
-  case 120: // stmt: '&' "^=" expr
+  case 112: // stmt: IDENTIFIER "!:=" anonymous_template
 #line 224 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1921 "src/generated/ast_parser.cpp"
+                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1901 "src/generated/ast_parser.cpp"
     break;
 
-  case 121: // stmt: '|' "^=" expr
+  case 113: // stmt: '{' scope '}'
 #line 225 "src/syntax.ast.y"
                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1927 "src/generated/ast_parser.cpp"
+#line 1907 "src/generated/ast_parser.cpp"
     break;
 
-  case 122: // stmt: "||" "^=" expr
+  case 114: // stmt: expr '?' '{' scope '}'
 #line 226 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1933 "src/generated/ast_parser.cpp"
+                             { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1913 "src/generated/ast_parser.cpp"
     break;
 
-  case 123: // stmt: "&&" "^=" expr
+  case 115: // stmt: expr '?' '{' scope '}' ':' '{' scope '}'
 #line 227 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1939 "src/generated/ast_parser.cpp"
+                                               { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1919 "src/generated/ast_parser.cpp"
     break;
 
-  case 124: // stmt: "^^" "^=" expr
+  case 116: // stmt: '$' '(' expr ')' '{' scope '}'
 #line 228 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1945 "src/generated/ast_parser.cpp"
+                                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1925 "src/generated/ast_parser.cpp"
     break;
 
-  case 125: // stmt: "==" "^=" expr
+  case 117: // stmt: '$' '(' IDENTIFIER ':' expr ')' '{' scope '}'
 #line 229 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1951 "src/generated/ast_parser.cpp"
+                                                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1931 "src/generated/ast_parser.cpp"
     break;
 
-  case 126: // stmt: "<=" "^=" expr
+  case 118: // stmt: '*' '(' unwrap_stmt_list ')' '{' scope '}'
 #line 230 "src/syntax.ast.y"
-                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1957 "src/generated/ast_parser.cpp"
+                                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1937 "src/generated/ast_parser.cpp"
     break;
 
-  case 127: // stmt: '<' "^=" expr
+  case 119: // stmt: '*' '(' expr_list ')' '{' scope '}'
 #line 231 "src/syntax.ast.y"
-                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1963 "src/generated/ast_parser.cpp"
+                                          { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1943 "src/generated/ast_parser.cpp"
     break;
 
-  case 128: // scope: %empty
+  case 120: // stmt: '*' '(' unwrap_stmt_list ')' '{' scope '}' ':' '{' scope '}'
 #line 232 "src/syntax.ast.y"
-              { yylhs.value.as < at::AstPtr > () = at::makeNode("scope_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
-#line 1969 "src/generated/ast_parser.cpp"
+                                                                   { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1949 "src/generated/ast_parser.cpp"
     break;
 
-  case 129: // scope: scope stmt ';'
+  case 121: // stmt: '*' '(' expr_list ')' '{' scope '}' ':' '{' scope '}'
 #line 233 "src/syntax.ast.y"
-                      { yylhs.value.as < at::AstPtr > () = at::makeNode("scope", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
-#line 1975 "src/generated/ast_parser.cpp"
+                                                            { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1955 "src/generated/ast_parser.cpp"
     break;
 
-  case 130: // start: scope
+  case 122: // stmt: '?' '(' cast_stmt_list ')' '{' scope '}'
+#line 234 "src/syntax.ast.y"
+                                               { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1961 "src/generated/ast_parser.cpp"
+    break;
+
+  case 123: // stmt: '?' '(' cast_stmt_list ')' '{' scope '}' ':' '{' scope '}'
 #line 235 "src/syntax.ast.y"
+                                                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[10].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[10].value.as < at::AstPtr > ()); if (yystack_[9].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[9].value.as < at::AstPtr > ()); if (yystack_[8].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[8].value.as < at::AstPtr > ()); if (yystack_[7].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[7].value.as < at::AstPtr > ()); if (yystack_[6].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[6].value.as < at::AstPtr > ()); if (yystack_[5].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[5].value.as < at::AstPtr > ()); if (yystack_[4].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[4].value.as < at::AstPtr > ()); if (yystack_[3].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[3].value.as < at::AstPtr > ()); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1967 "src/generated/ast_parser.cpp"
+    break;
+
+  case 124: // stmt: '+' "^=" expr
+#line 236 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1973 "src/generated/ast_parser.cpp"
+    break;
+
+  case 125: // stmt: '-' "^=" expr
+#line 237 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1979 "src/generated/ast_parser.cpp"
+    break;
+
+  case 126: // stmt: '*' "^=" expr
+#line 238 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1985 "src/generated/ast_parser.cpp"
+    break;
+
+  case 127: // stmt: '/' "^=" expr
+#line 239 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1991 "src/generated/ast_parser.cpp"
+    break;
+
+  case 128: // stmt: '%' "^=" expr
+#line 240 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 1997 "src/generated/ast_parser.cpp"
+    break;
+
+  case 129: // stmt: '^' "^=" expr
+#line 241 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2003 "src/generated/ast_parser.cpp"
+    break;
+
+  case 130: // stmt: '&' "^=" expr
+#line 242 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2009 "src/generated/ast_parser.cpp"
+    break;
+
+  case 131: // stmt: '|' "^=" expr
+#line 243 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2015 "src/generated/ast_parser.cpp"
+    break;
+
+  case 132: // stmt: "||" "^=" expr
+#line 244 "src/syntax.ast.y"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2021 "src/generated/ast_parser.cpp"
+    break;
+
+  case 133: // stmt: "&&" "^=" expr
+#line 245 "src/syntax.ast.y"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2027 "src/generated/ast_parser.cpp"
+    break;
+
+  case 134: // stmt: "^^" "^=" expr
+#line 246 "src/syntax.ast.y"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2033 "src/generated/ast_parser.cpp"
+    break;
+
+  case 135: // stmt: "==" "^=" expr
+#line 247 "src/syntax.ast.y"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2039 "src/generated/ast_parser.cpp"
+    break;
+
+  case 136: // stmt: "<=" "^=" expr
+#line 248 "src/syntax.ast.y"
+                     { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2045 "src/generated/ast_parser.cpp"
+    break;
+
+  case 137: // stmt: '<' "^=" expr
+#line 249 "src/syntax.ast.y"
+                    { yylhs.value.as < at::AstPtr > () = at::makeNode("stmt", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2051 "src/generated/ast_parser.cpp"
+    break;
+
+  case 138: // scope: %empty
+#line 250 "src/syntax.ast.y"
+              { yylhs.value.as < at::AstPtr > () = at::makeNode("scope_empty", "", {yylhs.location.begin.line, yylhs.location.begin.column}); }
+#line 2057 "src/generated/ast_parser.cpp"
+    break;
+
+  case 139: // scope: scope stmt ';'
+#line 251 "src/syntax.ast.y"
+                      { yylhs.value.as < at::AstPtr > () = at::makeNode("scope", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+#line 2063 "src/generated/ast_parser.cpp"
+    break;
+
+  case 140: // start: scope
+#line 253 "src/syntax.ast.y"
              { yylhs.value.as < at::AstPtr > () = at::makeNode("start", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); at::g_parse_result = yylhs.value.as < at::AstPtr > (); }
-#line 1981 "src/generated/ast_parser.cpp"
+#line 2069 "src/generated/ast_parser.cpp"
     break;
 
 
-#line 1985 "src/generated/ast_parser.cpp"
+#line 2073 "src/generated/ast_parser.cpp"
 
             default:
               break;
@@ -2013,7 +2101,8 @@ namespace parser {
     if (!yyerrstatus_)
       {
         ++yynerrs_;
-        std::string msg = YY_("syntax error");
+        context yyctx (*this, yyla);
+        std::string msg = yysyntax_error_ (yyctx);
         error (yyla.location, YY_MOVE (msg));
       }
 
@@ -2158,501 +2247,659 @@ namespace parser {
     error (yyexc.location, yyexc.what ());
   }
 
-#if YYDEBUG || 0
   const char *
   Parser::symbol_name (symbol_kind_type yysymbol)
   {
-    return yytname_[yysymbol];
+    static const char *const yy_sname[] =
+    {
+    "end of file", "error", "invalid token", "INTEGER", "DECIMAL", "STRING",
+  "IMPORT", "IDENTIFIER", "::", "<|", "|>", "||", "&&", "^^", "<=", "==",
+  ">=", "!=", "<{", "}>", "->", "@?", "@<", "$^", "$!", "@$", "#$", ".$",
+  "^:", "~:", "!:", "!^:", "!~:", ":=", "!:=", "^=", "'+'", "'-'", "'*'",
+  "'/'", "'%'", "'^'", "'|'", "'&'", "'<'", "'>'", "':'", "'='", "'?'",
+  "'['", "']'", "'('", "')'", "'{'", "'}'", "'.'", "'`'", "'!'", "'@'",
+  "'#'", "'$'", "'~'", "','", "';'", "TYPE_REDUCE", "UNARY", "$accept",
+  "expr", "func_arg_declare", "func_arg_declare_list", "expr_list", "type",
+  "base_type", "complex_type", "type_list", "enum", "enum_list", "class",
+  "template_arg_declare_list", "template_arg_list", "anonymous_template",
+  "declare", "cast_stmt", "cast_stmt_list", "unwrap_stmt",
+  "unwrap_stmt_list", "tuple", "id_tuple_list", "stmt", "scope", "start", YY_NULLPTR
+    };
+    return yy_sname[yysymbol];
   }
-#endif // #if YYDEBUG || 0
+
+
+
+  // Parser::context.
+  Parser::context::context (const Parser& yyparser, const symbol_type& yyla)
+    : yyparser_ (yyparser)
+    , yyla_ (yyla)
+  {}
+
+  int
+  Parser::context::expected_tokens (symbol_kind_type yyarg[], int yyargn) const
+  {
+    // Actual number of expected tokens
+    int yycount = 0;
+
+    const int yyn = yypact_[+yyparser_.yystack_[0].state];
+    if (!yy_pact_value_is_default_ (yyn))
+      {
+        /* Start YYX at -YYN if negative to avoid negative indexes in
+           YYCHECK.  In other words, skip the first -YYN actions for
+           this state because they are default actions.  */
+        const int yyxbegin = yyn < 0 ? -yyn : 0;
+        // Stay within bounds of both yycheck and yytname.
+        const int yychecklim = yylast_ - yyn + 1;
+        const int yyxend = yychecklim < YYNTOKENS ? yychecklim : YYNTOKENS;
+        for (int yyx = yyxbegin; yyx < yyxend; ++yyx)
+          if (yycheck_[yyx + yyn] == yyx && yyx != symbol_kind::S_YYerror
+              && !yy_table_value_is_error_ (yytable_[yyx + yyn]))
+            {
+              if (!yyarg)
+                ++yycount;
+              else if (yycount == yyargn)
+                return 0;
+              else
+                yyarg[yycount++] = YY_CAST (symbol_kind_type, yyx);
+            }
+      }
+
+    if (yyarg && yycount == 0 && 0 < yyargn)
+      yyarg[0] = symbol_kind::S_YYEMPTY;
+    return yycount;
+  }
 
 
 
 
 
 
+  int
+  Parser::yy_syntax_error_arguments_ (const context& yyctx,
+                                                 symbol_kind_type yyarg[], int yyargn) const
+  {
+    /* There are many possibilities here to consider:
+       - If this state is a consistent state with a default action, then
+         the only way this function was invoked is if the default action
+         is an error action.  In that case, don't check for expected
+         tokens because there are none.
+       - The only way there can be no lookahead present (in yyla) is
+         if this state is a consistent state with a default action.
+         Thus, detecting the absence of a lookahead is sufficient to
+         determine that there is no unexpected or expected token to
+         report.  In that case, just report a simple "syntax error".
+       - Don't assume there isn't a lookahead just because this state is
+         a consistent state with a default action.  There might have
+         been a previous inconsistent state, consistent state with a
+         non-default action, or user semantic action that manipulated
+         yyla.  (However, yyla is currently not documented for users.)
+       - Of course, the expected token list depends on states to have
+         correct lookahead information, and it depends on the parser not
+         to perform extra reductions after fetching a lookahead from the
+         scanner and before detecting a syntax error.  Thus, state merging
+         (from LALR or IELR) and default reductions corrupt the expected
+         token list.  However, the list is correct for canonical LR with
+         one exception: it will still contain any token that will not be
+         accepted due to an error action in a later state.
+    */
+
+    if (!yyctx.lookahead ().empty ())
+      {
+        if (yyarg)
+          yyarg[0] = yyctx.token ();
+        int yyn = yyctx.expected_tokens (yyarg ? yyarg + 1 : yyarg, yyargn - 1);
+        return yyn + 1;
+      }
+    return 0;
+  }
+
+  // Generate an error message.
+  std::string
+  Parser::yysyntax_error_ (const context& yyctx) const
+  {
+    // Its maximum.
+    enum { YYARGS_MAX = 5 };
+    // Arguments of yyformat.
+    symbol_kind_type yyarg[YYARGS_MAX];
+    int yycount = yy_syntax_error_arguments_ (yyctx, yyarg, YYARGS_MAX);
+
+    char const* yyformat = YY_NULLPTR;
+    switch (yycount)
+      {
+#define YYCASE_(N, S)                         \
+        case N:                               \
+          yyformat = S;                       \
+        break
+      default: // Avoid compiler warnings.
+        YYCASE_ (0, YY_("syntax error"));
+        YYCASE_ (1, YY_("syntax error, unexpected %s"));
+        YYCASE_ (2, YY_("syntax error, unexpected %s, expecting %s"));
+        YYCASE_ (3, YY_("syntax error, unexpected %s, expecting %s or %s"));
+        YYCASE_ (4, YY_("syntax error, unexpected %s, expecting %s or %s or %s"));
+        YYCASE_ (5, YY_("syntax error, unexpected %s, expecting %s or %s or %s or %s"));
+#undef YYCASE_
+      }
+
+    std::string yyres;
+    // Argument number.
+    std::ptrdiff_t yyi = 0;
+    for (char const* yyp = yyformat; *yyp; ++yyp)
+      if (yyp[0] == '%' && yyp[1] == 's' && yyi < yycount)
+        {
+          yyres += symbol_name (yyarg[yyi++]);
+          ++yyp;
+        }
+      else
+        yyres += *yyp;
+    return yyres;
+  }
 
 
+  const signed char Parser::yypact_ninf_ = -125;
 
-  const signed char Parser::yypact_ninf_ = -121;
-
-  const short Parser::yytable_ninf_ = -131;
+  const short Parser::yytable_ninf_ = -141;
 
   const short
   Parser::yypact_[] =
   {
-    -121,   120,    26,  -121,  -121,  -121,  -121,   177,    23,    -7,
-      72,   101,   113,   132,   119,  1377,  -121,  -121,  -121,  -121,
-     137,    37,     1,   152,   154,   178,   181,  1309,   182,   134,
-    1377,  1404,  -121,  1377,  1377,   170,   180,   183,  1562,   214,
-    -121,   224,    50,   173,  -121,    28,  1377,  -121,  -121,  -121,
-    -121,  -121,    28,    28,  -121,  1445,  -121,    -1,  1377,  1377,
-    1377,  1377,  1377,   233,   209,  1377,    28,  1377,  1377,  1982,
-    1377,  1377,    84,   232,  1377,  1377,  -121,  -121,  -121,  1377,
-    1377,  1377,  1377,  1377,  2056,  1377,  1472,  1982,    56,    -3,
-    1712,    52,   393,  1666,    84,   233,   233,  1513,  1377,  1377,
-    1377,  1377,  1377,  1377,  1377,   235,  1377,  1377,  1377,  1377,
-    1377,  1377,  1377,  1377,  1377,  1377,  1377,  1377,  1336,  1377,
-    1377,   236,  1377,  1377,    28,  1377,  1377,  -121,   237,     2,
-     -12,   237,   224,   237,   224,    61,  1982,     9,   214,    33,
-     239,  1982,  1982,  1982,  1982,  1982,   108,  -121,    53,  1377,
-    1982,  1982,  1982,    78,   240,  1982,  1982,  1982,  1982,  1982,
-    1982,     5,  1757,  -121,    85,  -121,  1377,   242,  -121,   169,
-     244,  -121,  -121,   122,   129,    67,  1802,  2024,  2024,  2024,
-      62,    62,    62,    62,   193,  1982,   111,   111,    84,    84,
-      84,  2056,  2056,  2056,    62,    62,  1982,  -121,  1847,    60,
-     130,  -121,  1982,     6,     3,  1614,   191,  1982,  -121,    28,
-    -121,  1377,   251,   204,   205,  -121,  -121,    28,  1377,   241,
-     233,   207,  -121,  1377,    28,   212,  1472,  1982,  -121,  1377,
-    -121,     0,    75,  1377,   213,  1377,   497,  1377,  -121,  -121,
-    -121,  -121,   237,  1982,  -121,   233,   233,     8,  1982,   206,
-    -121,  -121,  1892,   237,  -121,  -121,   191,   217,  -121,    28,
-    -121,  1937,  -121,   142,   223,  1982,   150,   162,  1377,    28,
-     555,    28,   613,    28,   671,   237,   167,   729,   219,   787,
-    -121,   220,   250,    63,  1982,    19,   228,   237,   238,    21,
-    -121,  -121,    28,  -121,  -121,  -121,  -121,    28,   227,  -121,
-    -121,   229,   234,   245,   845,   237,   903,   961,   237,    28,
-    1019,  -121,  -121,  -121,  -121,  -121,  -121,    30,  -121,  1077,
-    1135,  1193,   246,  -121,  -121,  -121,  -121,  1251,  -121
+    -125,    94,    76,  -125,  -125,  -125,  -125,   243,    80,    -8,
+      54,    58,    78,    91,    89,  1590,  -125,  -125,  -125,  -125,
+     106,  1454,     1,   109,   111,   114,   129,  1481,   135,   124,
+    1590,  1617,  -125,  1590,  1590,   139,   140,   143,   169,   153,
+    -125,   186,    26,   134,  -125,   118,  1590,  -125,  -125,  -125,
+    -125,  -125,   118,   118,  -125,  1522,  -125,    -1,  1590,  1590,
+    1590,  1590,  1590,   165,    31,  1590,   118,  1590,  1590,  2057,
+    1590,  1590,    -7,   193,  1590,   168,  1658,  -125,  -125,  -125,
+    1590,  1590,  1590,  1590,  1590,  2131,  1590,   215,  2057,    60,
+      -3,  1832,    40,   418,  1786,    -7,   165,   165,  1685,  1590,
+    1590,  1590,  1590,  1590,  1590,  1590,   216,  1590,  1590,  1590,
+    1590,  1590,  1590,  1590,  1590,  1590,  1590,  1590,  1590,  1549,
+    1590,  1590,   220,  1590,  1590,   118,  1590,  1590,  -125,   222,
+       2,   -12,   222,   186,   222,   186,     8,  2057,    21,   153,
+      25,   227,  2057,  2057,  2057,  2057,  2057,    82,  -125,    59,
+    1590,  2057,  2057,  2057,   228,    44,   103,  -125,   105,   229,
+    2057,  2057,  2057,  2057,  2057,  2057,   196,  -125,   116,  -125,
+    1590,   237,  -125,   338,   239,  -125,  -125,   136,   137,    77,
+    1877,  2099,  2099,  2099,   289,   289,   289,   289,   197,  2057,
+     121,   121,    -7,    -7,    -7,  2131,  2131,  2131,   289,   289,
+    2057,  -125,  1922,    62,   141,  -125,  2057,    23,     3,  1734,
+     185,  2057,  -125,   118,  -125,  1590,   246,   200,   203,  -125,
+    -125,   118,  1590,   236,   165,   212,  -125,   -11,  1590,   206,
+     207,   255,  -125,  1590,   211,   215,  2057,  -125,  1590,  -125,
+      27,   120,  1590,   213,  1590,   526,  1590,  -125,  -125,  -125,
+    -125,   222,  2057,  -125,   165,   165,    20,  2057,   214,  -125,
+     118,  -125,   228,  2057,  -125,  -125,   221,  -125,  1967,  -125,
+    -125,   185,   218,  -125,   118,  -125,  2012,  -125,   163,   234,
+    2057,   167,   176,  1590,   118,   222,  -125,   584,   642,    16,
+     700,   118,   758,   222,   -18,   816,   232,   874,  -125,   233,
+     261,    43,  2057,     6,   242,   244,   285,   222,   248,    22,
+    -125,  -125,   118,  -125,  -125,  -125,  -125,   118,   247,  -125,
+    -125,   253,   254,  -125,   260,   262,   932,   222,   990,  1048,
+     222,   118,  1106,  -125,  -125,  -125,  -125,  -125,  -125,  -125,
+      30,  -125,  1164,  1222,  1280,  1338,   264,  -125,  -125,  -125,
+    -125,  -125,  1396,  -125
   };
 
   const unsigned char
   Parser::yydefact_[] =
   {
-     128,    88,     0,     2,     5,     6,     8,     7,     0,     0,
-       0,     0,     0,     0,     0,    90,    91,    92,     3,     4,
+     138,    96,     0,     2,     5,     6,     8,     7,     0,     0,
+       0,     0,     0,     0,     0,    98,    99,   100,     3,     4,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      47,     0,   128,     0,     0,     0,     0,     0,    93,     0,
-      60,     0,     0,     0,     1,     0,    47,    75,    76,    77,
-      78,    79,     0,     0,    74,     0,    65,     0,     0,     0,
-       0,     0,     0,    44,     7,     0,     0,     0,     0,    89,
-       0,     0,    24,    52,     0,    47,    59,    50,    53,     0,
-       0,     0,     0,     0,    39,     0,     0,    48,     0,     7,
-       0,     0,    88,     0,    25,    44,    44,     0,     0,     0,
+      47,     0,   138,     0,     0,     0,     0,     0,   101,     0,
+      61,     0,     0,     0,     1,     0,    47,    80,    81,    82,
+      83,    84,     0,     0,    79,     0,    70,     0,     0,     0,
+       0,     0,     0,    44,     7,     0,     0,     0,     0,    97,
+       0,     0,    24,    52,     0,     0,    47,    60,    50,    53,
+       0,     0,     0,     0,     0,    39,     0,     0,    48,     0,
+       7,     0,     0,    96,     0,    25,    44,    44,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,    47,
-      47,     0,     0,    47,     0,     0,     0,   129,    67,     0,
-       0,   101,   103,   102,   104,     7,    97,     0,    53,     0,
-       0,   122,   123,   124,   126,   125,    40,    45,     0,     0,
-     114,   115,   116,     0,     0,   117,   118,   119,   121,   120,
-     127,     7,     0,    82,     0,    34,     0,     0,    29,     0,
-       0,   105,    54,     0,     0,     7,     0,    26,    27,    28,
-      20,    22,    21,    23,     0,    95,     9,    10,    11,    12,
-      13,    14,    15,    16,    18,    19,    94,   128,     0,     0,
-       0,    30,    84,     0,     0,     0,    96,    85,    55,     0,
-      35,     0,     0,     0,     0,    71,    66,     0,     0,    57,
-       0,     0,    51,     0,     0,     0,     0,    49,    86,     0,
-      87,     0,     0,     0,     0,    47,    88,     0,    33,    32,
-      36,    56,    68,    99,   100,    44,    44,    42,    41,     0,
-      46,   128,     0,    80,   128,    83,    98,     0,   128,     0,
-     128,     0,   128,     0,   106,    17,     0,     0,     0,     0,
-      88,     0,    88,     0,    88,    61,     0,    88,     0,    88,
-      31,     0,    69,     0,    43,     0,   110,    81,   112,     0,
-      37,   128,     0,    63,   128,   108,   128,     0,     0,   128,
-      58,     0,     0,     0,    88,    62,    88,    88,    70,     0,
-      88,   128,   128,   128,    64,   109,   107,     0,    72,    88,
-      88,    88,     0,   111,   113,    38,   128,    88,    73
+       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      47,    47,     0,     0,    47,     0,     0,     0,   139,    72,
+       0,     0,   109,   111,   110,   112,     7,   105,     0,    53,
+       0,     0,   132,   133,   134,   136,   135,    40,    45,     0,
+       0,   124,   125,   126,     0,     7,     0,    90,     0,     0,
+     127,   128,   129,   131,   130,   137,     0,    87,     0,    34,
+       0,     0,    29,     0,     0,   113,    55,     0,     0,     7,
+       0,    26,    27,    28,    20,    22,    21,    23,     0,   103,
+       9,    10,    11,    12,    13,    14,    15,    16,    18,    19,
+     102,   138,     0,     0,     0,    30,    92,     0,     0,     0,
+     104,    93,    56,     0,    35,     0,     0,     0,     0,    76,
+      71,     0,     0,    58,     0,    65,    66,     0,     0,     0,
+       0,     0,    51,     0,     0,     0,    49,    94,     0,    95,
+       0,     0,     0,     0,    47,    96,     0,    33,    32,    36,
+      57,    73,   107,   108,    44,    44,    42,    41,     0,    46,
+       0,    54,     0,    89,   138,   138,     0,    91,     0,   138,
+      88,   106,     0,   138,     0,   138,     0,   138,     0,   114,
+      17,     0,     0,     0,     0,    64,    67,    96,    96,     0,
+      96,     0,    96,    62,     0,    96,     0,    96,    31,     0,
+      74,     0,    43,     0,   119,   118,     0,    85,   122,     0,
+      37,   138,     0,    68,   138,   116,   138,     0,     0,   138,
+      59,     0,     0,    86,     0,     0,    96,    63,    96,    96,
+      75,     0,    96,   138,   138,   138,   138,    69,   117,   115,
+       0,    77,    96,    96,    96,    96,     0,   121,   120,   123,
+      38,   138,    96,    78
   };
 
   const short
   Parser::yypgoto_[] =
   {
-    -121,   262,    65,   -93,   -42,   -34,  -121,   -21,  -121,   147,
-    -121,   166,    -5,   128,    74,  -121,  -120,  -121,  -121,   -32,
-    -121
+    -125,   278,    71,   -92,   -43,   -34,  -125,   -21,  -125,    38,
+    -125,   174,  -125,   195,    17,   145,    86,  -125,    92,  -125,
+    -124,  -125,  -125,   -32,  -125
   };
 
   const short
   Parser::yydefgoto_[] =
   {
-       0,    38,   147,   148,    88,    76,    77,    39,   276,    40,
-      57,   129,    41,    55,   163,   164,    42,    91,    43,     1,
-       2
+       0,    38,   148,   149,    89,    77,    78,    39,   294,   226,
+     227,    40,    57,   130,    41,    55,   167,   168,   157,   158,
+      42,    92,    43,     1,     2
   };
 
   const short
   Parser::yytable_[] =
   {
-      92,    78,   173,   174,   130,   206,    45,   210,    73,   139,
-       8,   128,   208,   241,    45,    46,   154,   154,   131,   133,
-     257,   137,    14,    46,    78,   240,    44,   154,    58,   154,
-      56,    78,    78,   153,   138,    73,    74,     8,   154,    66,
-       3,     4,     5,     6,    64,    78,     8,   132,   134,    14,
-     166,   223,    75,   258,   213,   268,   211,    33,    14,   167,
-      36,   140,    18,    19,   209,   209,    66,   212,   166,   -52,
-      45,   300,    71,   303,    65,    66,    45,   199,   200,    46,
-      67,   203,   322,   298,    33,    46,    30,    36,    68,   105,
-     128,   214,    36,    33,    34,    35,    36,   125,   107,   108,
-     109,   110,   111,    78,   169,   219,   165,    59,   -52,   256,
-     238,   105,   126,   233,   170,   220,   299,   121,   166,   -52,
-    -130,   259,   166,     3,     4,     5,     6,     7,   260,     8,
-     221,     9,    10,    11,    12,    13,    60,   225,   105,   121,
-     166,    14,    15,    16,    17,    18,    19,   226,    61,   109,
-     110,   111,   266,   267,   217,   218,    20,    21,    22,    23,
-      24,    25,    26,    27,    28,   236,   121,    62,    29,    30,
-      63,    31,    70,    32,   231,   242,    33,    34,    35,    36,
-      37,   232,   239,   247,   220,    86,    45,    79,    78,    80,
-     253,   220,   166,   263,   280,    46,    78,    47,    48,    49,
-      50,    51,   282,    78,   166,    47,    48,    49,    50,    51,
-      52,    53,   220,    81,   283,    54,    82,    85,    45,   270,
-     291,    95,   272,    54,   220,   275,   274,    46,   277,   292,
-     279,    96,   123,   124,    97,   285,   127,   287,    78,   289,
-     146,    45,   184,   201,   235,   154,   216,   222,    78,   228,
-      78,   230,    78,   126,   244,   245,   246,   269,   305,   304,
-     251,   249,   306,   308,   307,   254,   262,   310,   273,   281,
-     297,    78,   294,   296,   301,   317,    78,    69,   309,   319,
-     320,   321,   311,    72,   302,   250,   215,   312,    78,    84,
-     204,     0,    87,    90,   327,    93,    94,   229,   313,   326,
-     255,     0,     0,     0,     0,     0,     0,     0,    87,     0,
-       0,     0,     0,     0,     0,     0,     0,   136,     0,     0,
-     141,   142,   143,   144,   145,     0,     0,    72,     0,    84,
-      90,     0,   150,   151,     0,     0,   152,    87,     0,     0,
-       0,   155,   156,   157,   158,   159,     0,   160,   162,     0,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,   176,
-     177,   178,   179,   180,   181,   182,   183,     0,   185,   186,
-     187,   188,   189,   190,   191,   192,   193,   194,   195,   196,
-     198,    87,    87,     0,   202,    87,     0,   205,   207,     0,
-       0,     0,     0,     0,     0,     0,     3,     4,     5,     6,
-       7,     0,     8,     0,     9,    10,    11,    12,    13,     0,
-       0,   198,     0,     0,    14,    15,    16,    17,    18,    19,
-       0,     0,     0,     0,     0,     0,     0,     0,   227,    20,
-      21,    22,    23,    24,    25,    26,    27,    28,     0,     0,
-       0,    29,    30,     0,    31,     0,    32,   171,     0,    33,
-      34,    35,    36,    37,     0,     0,     0,     0,     0,     0,
+      93,    79,   210,   131,   177,   178,    45,   214,    73,   140,
+       8,   129,   212,   250,   159,    46,   -52,    45,   132,   134,
+     106,   138,    14,    73,    79,     8,    46,    58,   159,   159,
+     159,    79,    79,   156,   139,   311,    74,    14,   159,    66,
+      45,    75,   249,   261,   312,    79,   217,   272,   122,    46,
+     170,   262,    76,    45,    66,   -52,    75,    33,   320,   171,
+      36,   141,    46,   318,   213,   213,   -52,   283,   215,   133,
+     135,   306,    33,   126,   325,    36,    44,   203,   204,   216,
+     273,   207,   346,   218,    36,   170,    45,    56,   127,    59,
+     228,   129,   173,    60,  -140,    46,   319,     3,     4,     5,
+       6,     7,   174,     8,    79,     9,    10,    11,    12,    13,
+     169,   223,   247,    61,   271,    14,    15,    16,    17,    18,
+      19,   224,   170,   242,   170,    73,    62,     8,   221,   222,
+      20,    21,    22,    23,    24,    25,    26,    27,    28,    14,
+      63,    70,    29,    30,    80,    31,    81,    32,   106,    82,
+      33,    34,    35,    36,    37,   229,    66,   230,    75,   110,
+     111,   112,   281,   282,    83,   170,   274,   231,   234,   245,
+      86,   124,   147,   275,    33,    87,   122,    36,   235,   251,
+      99,   100,   101,   102,   103,   104,   105,   256,   240,   241,
+      96,    97,    79,   248,    98,   125,   106,   128,   224,   224,
+      79,   278,    45,   170,   107,   108,   109,   110,   111,   112,
+     113,   114,   115,   116,   117,   298,   118,   119,   120,   300,
+     121,   154,   166,   188,   122,   170,   285,   205,   301,   224,
+     159,   123,   287,   288,   220,   225,   232,   290,   224,    79,
+     293,   292,   233,   295,   237,   297,   239,   127,   244,   253,
+     303,   254,    45,    79,   255,   307,   258,   309,   260,   264,
+     265,    46,   266,    79,   269,   284,   277,   228,    79,   291,
+      79,    47,    48,    49,    50,    51,    52,    53,   327,   326,
+     299,   317,   328,   330,   329,   314,   316,   332,   321,    54,
+     322,    79,   323,    69,   324,   259,    79,   340,   331,    72,
+     286,   342,   343,   344,   345,    85,   333,   334,    88,    91,
+      79,    94,    95,   335,   219,   336,   106,   351,   238,   352,
+     208,   270,     0,   267,    88,   108,   109,   110,   111,   112,
+       0,     0,     0,   137,     0,     0,   142,   143,   144,   145,
+     146,     0,     0,    72,   122,    85,    91,     0,   151,   152,
+       0,     0,   153,     0,    88,     0,     0,     0,   160,   161,
+     162,   163,   164,     0,   165,     0,    47,    48,    49,    50,
+      51,     0,     0,     0,     0,     0,   180,   181,   182,   183,
+     184,   185,   186,   187,    54,   189,   190,   191,   192,   193,
+     194,   195,   196,   197,   198,   199,   200,   202,    88,    88,
+       0,   206,    88,     0,   209,   211,     0,     0,     0,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,   243,     0,     0,     0,     0,     0,     0,
-     248,     0,     0,     0,     0,   252,     0,     0,   162,     0,
-       0,   205,     0,     0,     0,   261,     0,    87,     0,   265,
-       3,     4,     5,     6,     7,     0,     8,     0,     9,    10,
-      11,    12,    13,     0,     0,     0,     0,     0,    14,    15,
-      16,    17,    18,    19,     0,     0,     0,     0,     0,     0,
-     284,     0,     0,    20,    21,    22,    23,    24,    25,    26,
-      27,    28,     0,     0,     0,    29,    30,     0,    31,     0,
-      32,   264,     0,    33,    34,    35,    36,    37,     3,     4,
-       5,     6,     7,     0,     8,     0,     9,    10,    11,    12,
-      13,     0,     0,     0,     0,     0,    14,    15,    16,    17,
-      18,    19,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    20,    21,    22,    23,    24,    25,    26,    27,    28,
-       0,     0,     0,    29,    30,     0,    31,     0,    32,   286,
-       0,    33,    34,    35,    36,    37,     3,     4,     5,     6,
-       7,     0,     8,     0,     9,    10,    11,    12,    13,     0,
-       0,     0,     0,     0,    14,    15,    16,    17,    18,    19,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,    20,
-      21,    22,    23,    24,    25,    26,    27,    28,     0,     0,
-       0,    29,    30,     0,    31,     0,    32,   288,     0,    33,
-      34,    35,    36,    37,     3,     4,     5,     6,     7,     0,
-       8,     0,     9,    10,    11,    12,    13,     0,     0,     0,
-       0,     0,    14,    15,    16,    17,    18,    19,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,    20,    21,    22,
-      23,    24,    25,    26,    27,    28,     0,     0,     0,    29,
-      30,     0,    31,     0,    32,   290,     0,    33,    34,    35,
-      36,    37,     3,     4,     5,     6,     7,     0,     8,     0,
-       9,    10,    11,    12,    13,     0,     0,     0,     0,     0,
-      14,    15,    16,    17,    18,    19,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,    20,    21,    22,    23,    24,
-      25,    26,    27,    28,     0,     0,     0,    29,    30,     0,
-      31,     0,    32,   293,     0,    33,    34,    35,    36,    37,
-       3,     4,     5,     6,     7,     0,     8,     0,     9,    10,
-      11,    12,    13,     0,     0,     0,     0,     0,    14,    15,
-      16,    17,    18,    19,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,    20,    21,    22,    23,    24,    25,    26,
-      27,    28,     0,     0,     0,    29,    30,     0,    31,     0,
-      32,   295,     0,    33,    34,    35,    36,    37,     3,     4,
-       5,     6,     7,     0,     8,     0,     9,    10,    11,    12,
-      13,     0,     0,     0,     0,     0,    14,    15,    16,    17,
-      18,    19,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    20,    21,    22,    23,    24,    25,    26,    27,    28,
-       0,     0,     0,    29,    30,     0,    31,     0,    32,   314,
-       0,    33,    34,    35,    36,    37,     3,     4,     5,     6,
-       7,     0,     8,     0,     9,    10,    11,    12,    13,     0,
-       0,     0,     0,     0,    14,    15,    16,    17,    18,    19,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,    20,
-      21,    22,    23,    24,    25,    26,    27,    28,     0,     0,
-       0,    29,    30,     0,    31,     0,    32,   315,     0,    33,
-      34,    35,    36,    37,     3,     4,     5,     6,     7,     0,
-       8,     0,     9,    10,    11,    12,    13,     0,     0,     0,
-       0,     0,    14,    15,    16,    17,    18,    19,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,    20,    21,    22,
-      23,    24,    25,    26,    27,    28,     0,     0,     0,    29,
-      30,     0,    31,     0,    32,   316,     0,    33,    34,    35,
-      36,    37,     3,     4,     5,     6,     7,     0,     8,     0,
-       9,    10,    11,    12,    13,     0,     0,     0,     0,     0,
-      14,    15,    16,    17,    18,    19,     0,     0,     0,     0,
-       0,     0,     0,     0,     0,    20,    21,    22,    23,    24,
-      25,    26,    27,    28,     0,     0,     0,    29,    30,     0,
-      31,     0,    32,   318,     0,    33,    34,    35,    36,    37,
-       3,     4,     5,     6,     7,     0,     8,     0,     9,    10,
-      11,    12,    13,     0,     0,     0,     0,     0,    14,    15,
-      16,    17,    18,    19,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,    20,    21,    22,    23,    24,    25,    26,
-      27,    28,     0,     0,     0,    29,    30,     0,    31,     0,
-      32,   323,     0,    33,    34,    35,    36,    37,     3,     4,
-       5,     6,     7,     0,     8,     0,     9,    10,    11,    12,
-      13,     0,     0,     0,     0,     0,    14,    15,    16,    17,
-      18,    19,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,    20,    21,    22,    23,    24,    25,    26,    27,    28,
-       0,     0,     0,    29,    30,     0,    31,     0,    32,   324,
-       0,    33,    34,    35,    36,    37,     3,     4,     5,     6,
-       7,     0,     8,     0,     9,    10,    11,    12,    13,     0,
-       0,     0,     0,     0,    14,    15,    16,    17,    18,    19,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,    20,
-      21,    22,    23,    24,    25,    26,    27,    28,     0,     0,
-       0,    29,    30,     0,    31,     0,    32,   325,     0,    33,
-      34,    35,    36,    37,     3,     4,     5,     6,     7,     0,
-       8,     0,     9,    10,    11,    12,    13,     0,     0,     0,
-       0,     0,    14,    15,    16,    17,    18,    19,     0,     0,
-       0,     0,     0,     0,     0,     0,     0,    20,    21,    22,
-      23,    24,    25,    26,    27,    28,     0,     0,     0,    29,
-      30,     0,    31,     0,    32,   328,     0,    33,    34,    35,
-      36,    37,     3,     4,     5,     6,    64,     0,     8,     0,
+       0,     3,     4,     5,     6,     7,     0,     8,   202,     9,
+      10,    11,    12,    13,     0,     0,     0,     0,     0,    14,
+      15,    16,    17,    18,    19,     0,     0,     0,   236,     0,
+       0,     0,     0,     0,    20,    21,    22,    23,    24,    25,
+      26,    27,    28,     0,     0,     0,    29,    30,     0,    31,
+       0,    32,   175,     0,    33,    34,    35,    36,    37,     0,
        0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      14,     0,     0,     0,    18,    19,     0,     0,     0,     3,
-       4,     5,     6,    64,    83,     8,    65,    66,     0,     0,
-       0,     0,    67,     0,     0,     0,     0,    14,    30,     0,
-      68,    18,    19,     0,     0,    33,    34,    35,    36,     0,
-       0,     0,     0,    65,    66,     0,     0,     0,     0,    67,
-       3,     4,     5,     6,    64,    30,     8,    68,     0,   197,
-       0,     0,    33,    34,    35,    36,     0,     0,    14,     0,
-       0,     0,    18,    19,     0,     0,     0,     3,     4,     5,
-       6,    89,     0,     8,    65,    66,     0,     0,     0,     0,
-      67,     0,     0,     0,     0,    14,    30,     0,    68,    18,
-      19,     0,     0,    33,    34,    35,    36,     0,     0,     0,
-       0,    65,    66,     0,     0,     0,     0,    67,     3,     4,
-       5,     6,   135,    30,     8,    68,     0,     0,     0,     0,
-      33,    34,    35,    36,     0,     0,    14,     0,     0,     0,
-      18,    19,     0,     0,     0,     3,     4,     5,     6,   161,
-       0,     8,    65,    66,     0,     0,     0,     0,    67,     0,
-       0,     0,     0,    14,    30,     0,    68,    18,    19,     0,
-       0,    33,    34,    35,    36,     0,     0,     0,     0,    65,
-      66,     0,     0,     0,     0,    67,     3,     4,     5,     6,
-     175,    30,     8,    68,     0,     0,     0,     0,    33,    34,
-      35,    36,     0,     0,    14,     0,     0,     0,    18,    19,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,     0,
-      65,    66,     0,     0,     0,     0,    67,     0,     0,     0,
-       0,     0,    30,     0,    68,     0,     0,     0,     0,    33,
-      34,    35,    36,    98,    99,   100,   101,   102,   103,   104,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,   105,
-       0,     0,     0,     0,     0,     0,     0,   106,   107,   108,
-     109,   110,   111,   112,   113,   114,   115,   116,     0,   117,
-     118,   119,     0,   120,     0,     0,     0,   121,     0,     0,
-       0,     0,     0,     0,   122,    98,    99,   100,   101,   102,
-     103,   104,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,   105,     0,     0,     0,     0,     0,     0,     0,     0,
-     107,   108,   109,   110,   111,   112,   113,   114,   115,   116,
-       0,     0,   149,   119,     0,   120,     0,     0,     0,   121,
-       0,     0,     0,     0,     0,     0,   122,    98,    99,   100,
-     101,   102,   103,   104,     0,     0,     0,     0,     0,     0,
-       0,     0,     0,   105,     0,     0,     0,     0,     0,     0,
-       0,     0,   107,   108,   109,   110,   111,   112,   113,   114,
-     115,   116,     0,     0,   149,   119,     0,   120,     0,     0,
-       0,   121,   172,    98,    99,   100,   101,   102,   103,   104,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,   105,
-       0,     0,     0,     0,     0,     0,     0,     0,   107,   108,
-     109,   110,   111,   112,   113,   114,   115,   116,     0,     0,
-     149,   119,     0,   120,   168,     0,     0,   121,    98,    99,
-     100,   101,   102,   103,   104,     0,     0,   224,     0,     0,
-       0,     0,     0,     0,   105,     0,     0,     0,     0,     0,
-       0,     0,     0,   107,   108,   109,   110,   111,   112,   113,
-     114,   115,   116,     0,     0,   149,   119,     0,   120,     0,
-       0,     0,   121,    98,    99,   100,   101,   102,   103,   104,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,   105,
-       0,     0,     0,     0,     0,     0,     0,     0,   107,   108,
-     109,   110,   111,   112,   113,   114,   115,   116,     0,     0,
-     149,   119,     0,   120,   234,     0,     0,   121,    98,    99,
-     100,   101,   102,   103,   104,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,   105,     0,     0,     0,     0,     0,
-       0,     0,     0,   107,   108,   109,   110,   111,   112,   113,
-     114,   115,   116,   237,     0,   149,   119,     0,   120,     0,
-       0,     0,   121,    98,    99,   100,   101,   102,   103,   104,
-       0,     0,   271,     0,     0,     0,     0,     0,     0,   105,
-       0,     0,     0,     0,     0,     0,     0,     0,   107,   108,
-     109,   110,   111,   112,   113,   114,   115,   116,     0,     0,
-     149,   119,     0,   120,     0,     0,     0,   121,    98,    99,
-     100,   101,   102,   103,   104,     0,     0,     0,     0,     0,
-       0,     0,     0,     0,   105,     0,     0,     0,     0,     0,
-       0,     0,     0,   107,   108,   109,   110,   111,   112,   113,
-     114,   115,   116,     0,     0,   149,   119,     0,   120,   278,
-       0,     0,   121,    98,    99,   100,   101,   102,   103,   104,
-       0,     0,     0,     0,     0,     0,     0,     0,     0,   105,
-       0,     0,     0,     0,     0,     0,     0,     0,   107,   108,
-     109,   110,   111,   112,   113,   114,   115,   116,     0,     0,
-     149,   119,     0,   120,     0,     0,     0,   121,   101,   102,
-     103,   104,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,   105,     0,     0,     0,     0,     0,     0,     0,     0,
-     107,   108,   109,   110,   111,   112,   113,   114,   115,   116,
-     101,   102,   103,   104,     0,     0,     0,     0,     0,   121,
-       0,     0,     0,   105,     0,     0,     0,     0,     0,     0,
-       0,     0,   107,   108,   109,   110,   111,     0,     0,     0,
-     115,   116,     0,     0,     0,     0,     0,     0,     0,     0,
-       0,   121
+       0,     0,     0,   252,     0,     0,     0,     0,     0,     0,
+     257,     0,     0,     0,     0,     0,   263,     0,     0,     0,
+       0,   268,     0,     0,     0,     0,   209,     0,     0,     0,
+     276,     0,    88,     0,   280,     0,     0,     0,     0,     3,
+       4,     5,     6,     7,     0,     8,     0,     9,    10,    11,
+      12,    13,     0,     0,     0,     0,     0,    14,    15,    16,
+      17,    18,    19,     0,     0,     0,     0,     0,     0,     0,
+       0,   302,    20,    21,    22,    23,    24,    25,    26,    27,
+      28,     0,     0,     0,    29,    30,     0,    31,     0,    32,
+     279,     0,    33,    34,    35,    36,    37,     3,     4,     5,
+       6,     7,     0,     8,     0,     9,    10,    11,    12,    13,
+       0,     0,     0,     0,     0,    14,    15,    16,    17,    18,
+      19,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      20,    21,    22,    23,    24,    25,    26,    27,    28,     0,
+       0,     0,    29,    30,     0,    31,     0,    32,   304,     0,
+      33,    34,    35,    36,    37,     3,     4,     5,     6,     7,
+       0,     8,     0,     9,    10,    11,    12,    13,     0,     0,
+       0,     0,     0,    14,    15,    16,    17,    18,    19,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    20,    21,
+      22,    23,    24,    25,    26,    27,    28,     0,     0,     0,
+      29,    30,     0,    31,     0,    32,   305,     0,    33,    34,
+      35,    36,    37,     3,     4,     5,     6,     7,     0,     8,
+       0,     9,    10,    11,    12,    13,     0,     0,     0,     0,
+       0,    14,    15,    16,    17,    18,    19,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    20,    21,    22,    23,
+      24,    25,    26,    27,    28,     0,     0,     0,    29,    30,
+       0,    31,     0,    32,   308,     0,    33,    34,    35,    36,
+      37,     3,     4,     5,     6,     7,     0,     8,     0,     9,
+      10,    11,    12,    13,     0,     0,     0,     0,     0,    14,
+      15,    16,    17,    18,    19,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    20,    21,    22,    23,    24,    25,
+      26,    27,    28,     0,     0,     0,    29,    30,     0,    31,
+       0,    32,   310,     0,    33,    34,    35,    36,    37,     3,
+       4,     5,     6,     7,     0,     8,     0,     9,    10,    11,
+      12,    13,     0,     0,     0,     0,     0,    14,    15,    16,
+      17,    18,    19,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    20,    21,    22,    23,    24,    25,    26,    27,
+      28,     0,     0,     0,    29,    30,     0,    31,     0,    32,
+     313,     0,    33,    34,    35,    36,    37,     3,     4,     5,
+       6,     7,     0,     8,     0,     9,    10,    11,    12,    13,
+       0,     0,     0,     0,     0,    14,    15,    16,    17,    18,
+      19,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      20,    21,    22,    23,    24,    25,    26,    27,    28,     0,
+       0,     0,    29,    30,     0,    31,     0,    32,   315,     0,
+      33,    34,    35,    36,    37,     3,     4,     5,     6,     7,
+       0,     8,     0,     9,    10,    11,    12,    13,     0,     0,
+       0,     0,     0,    14,    15,    16,    17,    18,    19,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    20,    21,
+      22,    23,    24,    25,    26,    27,    28,     0,     0,     0,
+      29,    30,     0,    31,     0,    32,   337,     0,    33,    34,
+      35,    36,    37,     3,     4,     5,     6,     7,     0,     8,
+       0,     9,    10,    11,    12,    13,     0,     0,     0,     0,
+       0,    14,    15,    16,    17,    18,    19,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    20,    21,    22,    23,
+      24,    25,    26,    27,    28,     0,     0,     0,    29,    30,
+       0,    31,     0,    32,   338,     0,    33,    34,    35,    36,
+      37,     3,     4,     5,     6,     7,     0,     8,     0,     9,
+      10,    11,    12,    13,     0,     0,     0,     0,     0,    14,
+      15,    16,    17,    18,    19,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    20,    21,    22,    23,    24,    25,
+      26,    27,    28,     0,     0,     0,    29,    30,     0,    31,
+       0,    32,   339,     0,    33,    34,    35,    36,    37,     3,
+       4,     5,     6,     7,     0,     8,     0,     9,    10,    11,
+      12,    13,     0,     0,     0,     0,     0,    14,    15,    16,
+      17,    18,    19,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    20,    21,    22,    23,    24,    25,    26,    27,
+      28,     0,     0,     0,    29,    30,     0,    31,     0,    32,
+     341,     0,    33,    34,    35,    36,    37,     3,     4,     5,
+       6,     7,     0,     8,     0,     9,    10,    11,    12,    13,
+       0,     0,     0,     0,     0,    14,    15,    16,    17,    18,
+      19,     0,     0,     0,     0,     0,     0,     0,     0,     0,
+      20,    21,    22,    23,    24,    25,    26,    27,    28,     0,
+       0,     0,    29,    30,     0,    31,     0,    32,   347,     0,
+      33,    34,    35,    36,    37,     3,     4,     5,     6,     7,
+       0,     8,     0,     9,    10,    11,    12,    13,     0,     0,
+       0,     0,     0,    14,    15,    16,    17,    18,    19,     0,
+       0,     0,     0,     0,     0,     0,     0,     0,    20,    21,
+      22,    23,    24,    25,    26,    27,    28,     0,     0,     0,
+      29,    30,     0,    31,     0,    32,   348,     0,    33,    34,
+      35,    36,    37,     3,     4,     5,     6,     7,     0,     8,
+       0,     9,    10,    11,    12,    13,     0,     0,     0,     0,
+       0,    14,    15,    16,    17,    18,    19,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,    20,    21,    22,    23,
+      24,    25,    26,    27,    28,     0,     0,     0,    29,    30,
+       0,    31,     0,    32,   349,     0,    33,    34,    35,    36,
+      37,     3,     4,     5,     6,     7,     0,     8,     0,     9,
+      10,    11,    12,    13,     0,     0,     0,     0,     0,    14,
+      15,    16,    17,    18,    19,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,    20,    21,    22,    23,    24,    25,
+      26,    27,    28,     0,     0,     0,    29,    30,     0,    31,
+       0,    32,   350,     0,    33,    34,    35,    36,    37,     3,
+       4,     5,     6,     7,     0,     8,     0,     9,    10,    11,
+      12,    13,     0,     0,     0,     0,     0,    14,    15,    16,
+      17,    18,    19,     0,     0,     0,     0,     0,     0,     0,
+       0,     0,    20,    21,    22,    23,    24,    25,    26,    27,
+      28,     0,     0,     0,    29,    30,     0,    31,     0,    32,
+     353,     0,    33,    34,    35,    36,    37,     3,     4,     5,
+       6,    64,     0,     8,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,     0,    14,     0,     0,     0,    18,
+      19,     0,     0,     0,     3,     4,     5,     6,    64,    71,
+       8,    65,    66,     0,     0,     0,     0,    67,     0,     0,
+       0,     0,    14,    30,     0,    68,    18,    19,     0,     0,
+      33,    34,    35,    36,     0,     0,    84,     0,    65,    66,
+       0,     0,     0,     0,    67,     3,     4,     5,     6,   136,
+      30,     8,    68,     0,     0,     0,     0,    33,    34,    35,
+      36,     0,     0,    14,     0,     0,     0,    18,    19,     0,
+       0,     0,     3,     4,     5,     6,    64,     0,     8,    65,
+      66,     0,    75,     0,     0,    67,     0,     0,     0,     0,
+      14,    30,     0,    68,    18,    19,     0,     0,    33,    34,
+      35,    36,     0,     0,     0,     0,    65,    66,     0,     0,
+       0,     0,    67,     3,     4,     5,     6,    64,    30,     8,
+      68,     0,   201,     0,     0,    33,    34,    35,    36,     0,
+       0,    14,     0,     0,     0,    18,    19,     0,     0,     0,
+       3,     4,     5,     6,    90,     0,     8,    65,    66,     0,
+       0,     0,     0,    67,     0,     0,     0,     0,    14,    30,
+       0,    68,    18,    19,     0,     0,    33,    34,    35,    36,
+       0,     0,     0,     0,    65,    66,     0,     0,     0,     0,
+      67,     3,     4,     5,     6,   155,    30,     8,    68,     0,
+       0,     0,     0,    33,    34,    35,    36,     0,     0,    14,
+       0,     0,     0,    18,    19,     0,     0,     0,     3,     4,
+       5,     6,   179,     0,     8,    65,    66,     0,     0,     0,
+       0,    67,     0,     0,     0,     0,    14,    30,     0,    68,
+      18,    19,     0,     0,    33,    34,    35,    36,     0,     0,
+       0,     0,    65,    66,     0,     0,     0,     0,    67,     0,
+       0,     0,     0,     0,    30,     0,    68,     0,     0,     0,
+       0,    33,    34,    35,    36,    99,   100,   101,   102,   103,
+     104,   105,     0,     0,     0,     0,     0,     0,     0,     0,
+       0,   106,     0,     0,     0,     0,     0,     0,     0,     0,
+     108,   109,   110,   111,   112,   113,   114,   115,   116,   117,
+       0,     0,   150,   120,     0,   121,     0,     0,     0,   122,
+       0,     0,     0,     0,     0,     0,   123,    99,   100,   101,
+     102,   103,   104,   105,     0,     0,     0,     0,     0,     0,
+       0,     0,     0,   106,     0,     0,     0,     0,     0,     0,
+       0,     0,   108,   109,   110,   111,   112,   113,   114,   115,
+     116,   117,     0,     0,   150,   120,     0,   121,     0,     0,
+       0,   122,   176,    99,   100,   101,   102,   103,   104,   105,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,   106,
+       0,     0,     0,     0,     0,     0,     0,     0,   108,   109,
+     110,   111,   112,   113,   114,   115,   116,   117,     0,     0,
+     150,   120,     0,   121,   172,     0,     0,   122,    99,   100,
+     101,   102,   103,   104,   105,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,   106,     0,     0,     0,     0,     0,
+       0,     0,     0,   108,   109,   110,   111,   112,   113,   114,
+     115,   116,   117,     0,     0,   150,   120,     0,   121,   243,
+       0,     0,   122,    99,   100,   101,   102,   103,   104,   105,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,   106,
+       0,     0,     0,     0,     0,     0,     0,     0,   108,   109,
+     110,   111,   112,   113,   114,   115,   116,   117,   246,     0,
+     150,   120,     0,   121,     0,     0,     0,   122,    99,   100,
+     101,   102,   103,   104,   105,     0,     0,   289,     0,     0,
+       0,     0,     0,     0,   106,     0,     0,     0,     0,     0,
+       0,     0,     0,   108,   109,   110,   111,   112,   113,   114,
+     115,   116,   117,     0,     0,   150,   120,     0,   121,     0,
+       0,     0,   122,    99,   100,   101,   102,   103,   104,   105,
+       0,     0,     0,     0,     0,     0,     0,     0,     0,   106,
+       0,     0,     0,     0,     0,     0,     0,     0,   108,   109,
+     110,   111,   112,   113,   114,   115,   116,   117,     0,     0,
+     150,   120,     0,   121,   296,     0,     0,   122,    99,   100,
+     101,   102,   103,   104,   105,     0,     0,     0,     0,     0,
+       0,     0,     0,     0,   106,     0,     0,     0,     0,     0,
+       0,     0,     0,   108,   109,   110,   111,   112,   113,   114,
+     115,   116,   117,     0,     0,   150,   120,     0,   121,     0,
+       0,     0,   122,   102,   103,   104,   105,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,   106,     0,     0,     0,
+       0,     0,     0,     0,     0,   108,   109,   110,   111,   112,
+     113,   114,   115,   116,   117,   102,   103,   104,   105,     0,
+       0,     0,     0,     0,   122,     0,     0,     0,   106,     0,
+       0,     0,     0,     0,     0,     0,     0,   108,   109,   110,
+     111,   112,     0,     0,     0,   116,   117,     0,     0,     0,
+       0,     0,     0,     0,     0,     0,   122
   };
 
   const short
   Parser::yycheck_[] =
   {
-      32,    22,    95,    96,    46,   125,     9,    19,     7,    10,
-       9,    45,    10,    10,     9,    18,     8,     8,    52,    53,
-      20,    55,    21,    18,    45,    19,     0,     8,    35,     8,
-       7,    52,    53,    75,    55,     7,    35,     9,     8,    38,
-       3,     4,     5,     6,     7,    66,     9,    52,    53,    21,
-      62,    46,    51,    53,    21,    47,    47,    56,    21,    62,
-      59,    62,    25,    26,    62,    62,    38,    58,    62,     8,
-       9,    52,    35,    52,    37,    38,     9,   119,   120,    18,
-      43,   123,    52,    20,    56,    18,    49,    59,    51,    27,
-     124,    58,    59,    56,    57,    58,    59,    47,    36,    37,
-      38,    39,    40,   124,    52,    52,    50,    35,    47,   229,
-      50,    27,    62,    46,    62,    62,    53,    55,    62,    58,
-       0,    46,    62,     3,     4,     5,     6,     7,    53,     9,
-      52,    11,    12,    13,    14,    15,    35,    52,    27,    55,
-      62,    21,    22,    23,    24,    25,    26,    62,    35,    38,
-      39,    40,   245,   246,    46,    47,    36,    37,    38,    39,
-      40,    41,    42,    43,    44,   197,    55,    35,    48,    49,
-      51,    51,    35,    53,    52,   209,    56,    57,    58,    59,
-      60,    52,    52,   217,    62,    51,     9,    35,   209,    35,
-     224,    62,    62,   235,    52,    18,   217,    28,    29,    30,
-      31,    32,    52,   224,    62,    28,    29,    30,    31,    32,
-      33,    34,    62,    35,    52,    46,    35,    35,     9,   251,
-      53,    51,   254,    46,    62,   259,   258,    18,   260,    62,
-     262,    51,    18,     9,    51,   269,    63,   271,   259,   273,
-       7,     9,     7,     7,    51,     8,     7,     7,   269,     7,
-     271,     7,   273,    62,     3,    51,    51,    51,   292,   291,
-      53,    20,   294,   297,   296,    53,    53,   299,    51,    46,
-      20,   292,    53,    53,    46,   309,   297,    15,    51,   311,
-     312,   313,    53,    21,    46,   220,   139,    53,   309,    27,
-     124,    -1,    30,    31,   326,    33,    34,   169,    53,    53,
-     226,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    46,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    55,    -1,    -1,
-      58,    59,    60,    61,    62,    -1,    -1,    65,    -1,    67,
-      68,    -1,    70,    71,    -1,    -1,    74,    75,    -1,    -1,
-      -1,    79,    80,    81,    82,    83,    -1,    85,    86,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    97,
-      98,    99,   100,   101,   102,   103,   104,    -1,   106,   107,
-     108,   109,   110,   111,   112,   113,   114,   115,   116,   117,
-     118,   119,   120,    -1,   122,   123,    -1,   125,   126,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,     3,     4,     5,     6,
-       7,    -1,     9,    -1,    11,    12,    13,    14,    15,    -1,
-      -1,   149,    -1,    -1,    21,    22,    23,    24,    25,    26,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,   166,    36,
-      37,    38,    39,    40,    41,    42,    43,    44,    -1,    -1,
-      -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,    56,
-      57,    58,    59,    60,    -1,    -1,    -1,    -1,    -1,    -1,
+      32,    22,   126,    46,    96,    97,     9,    19,     7,    10,
+       9,    45,    10,    10,     8,    18,     8,     9,    52,    53,
+      27,    55,    21,     7,    45,     9,    18,    35,     8,     8,
+       8,    52,    53,    76,    55,    53,    35,    21,     8,    38,
+       9,    40,    19,    54,    62,    66,    21,    20,    55,    18,
+      62,    62,    51,     9,    38,    47,    40,    56,    52,    62,
+      59,    62,    18,    20,    62,    62,    58,    47,    47,    52,
+      53,    55,    56,    47,    52,    59,     0,   120,   121,    58,
+      53,   124,    52,    58,    59,    62,     9,     7,    62,    35,
+      46,   125,    52,    35,     0,    18,    53,     3,     4,     5,
+       6,     7,    62,     9,   125,    11,    12,    13,    14,    15,
+      50,    52,    50,    35,   238,    21,    22,    23,    24,    25,
+      26,    62,    62,    46,    62,     7,    35,     9,    46,    47,
+      36,    37,    38,    39,    40,    41,    42,    43,    44,    21,
+      51,    35,    48,    49,    35,    51,    35,    53,    27,    35,
+      56,    57,    58,    59,    60,    52,    38,    52,    40,    38,
+      39,    40,   254,   255,    35,    62,    46,    62,    52,   201,
+      35,    18,     7,    53,    56,    51,    55,    59,    62,   213,
+      11,    12,    13,    14,    15,    16,    17,   221,    52,    52,
+      51,    51,   213,    52,    51,     9,    27,    63,    62,    62,
+     221,   244,     9,    62,    35,    36,    37,    38,    39,    40,
+      41,    42,    43,    44,    45,    52,    47,    48,    49,    52,
+      51,    53,     7,     7,    55,    62,   260,     7,    52,    62,
+       8,    62,   264,   265,     7,     7,     7,   269,    62,   260,
+     274,   273,    46,   275,     7,   277,     7,    62,    51,     3,
+     284,    51,     9,   274,    51,   289,    20,   291,    46,    53,
+      53,    18,     7,   284,    53,    51,    53,    46,   289,    51,
+     291,    28,    29,    30,    31,    32,    33,    34,   312,   311,
+      46,    20,   314,   317,   316,    53,    53,   319,    46,    46,
+      46,   312,     7,    15,    46,   224,   317,   331,    51,    21,
+     262,   333,   334,   335,   336,    27,    53,    53,    30,    31,
+     331,    33,    34,    53,   140,    53,    27,    53,   173,   351,
+     125,   235,    -1,   231,    46,    36,    37,    38,    39,    40,
+      -1,    -1,    -1,    55,    -1,    -1,    58,    59,    60,    61,
+      62,    -1,    -1,    65,    55,    67,    68,    -1,    70,    71,
+      -1,    -1,    74,    -1,    76,    -1,    -1,    -1,    80,    81,
+      82,    83,    84,    -1,    86,    -1,    28,    29,    30,    31,
+      32,    -1,    -1,    -1,    -1,    -1,    98,    99,   100,   101,
+     102,   103,   104,   105,    46,   107,   108,   109,   110,   111,
+     112,   113,   114,   115,   116,   117,   118,   119,   120,   121,
+      -1,   123,   124,    -1,   126,   127,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,   211,    -1,    -1,    -1,    -1,    -1,    -1,
-     218,    -1,    -1,    -1,    -1,   223,    -1,    -1,   226,    -1,
-      -1,   229,    -1,    -1,    -1,   233,    -1,   235,    -1,   237,
-       3,     4,     5,     6,     7,    -1,     9,    -1,    11,    12,
-      13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,
-      23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,
-     268,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,
-      53,    54,    -1,    56,    57,    58,    59,    60,     3,     4,
-       5,     6,     7,    -1,     9,    -1,    11,    12,    13,    14,
-      15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,
-      25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    36,    37,    38,    39,    40,    41,    42,    43,    44,
-      -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,
-      -1,    56,    57,    58,    59,    60,     3,     4,     5,     6,
-       7,    -1,     9,    -1,    11,    12,    13,    14,    15,    -1,
-      -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,    26,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,
-      37,    38,    39,    40,    41,    42,    43,    44,    -1,    -1,
-      -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,    56,
-      57,    58,    59,    60,     3,     4,     5,     6,     7,    -1,
-       9,    -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,
-      -1,    -1,    21,    22,    23,    24,    25,    26,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,
-      39,    40,    41,    42,    43,    44,    -1,    -1,    -1,    48,
-      49,    -1,    51,    -1,    53,    54,    -1,    56,    57,    58,
-      59,    60,     3,     4,     5,     6,     7,    -1,     9,    -1,
-      11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,
-      21,    22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,
-      51,    -1,    53,    54,    -1,    56,    57,    58,    59,    60,
-       3,     4,     5,     6,     7,    -1,     9,    -1,    11,    12,
-      13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,
-      23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,
-      53,    54,    -1,    56,    57,    58,    59,    60,     3,     4,
-       5,     6,     7,    -1,     9,    -1,    11,    12,    13,    14,
-      15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,
-      25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    36,    37,    38,    39,    40,    41,    42,    43,    44,
-      -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,
-      -1,    56,    57,    58,    59,    60,     3,     4,     5,     6,
-       7,    -1,     9,    -1,    11,    12,    13,    14,    15,    -1,
-      -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,    26,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,
-      37,    38,    39,    40,    41,    42,    43,    44,    -1,    -1,
-      -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,    56,
-      57,    58,    59,    60,     3,     4,     5,     6,     7,    -1,
-       9,    -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,
-      -1,    -1,    21,    22,    23,    24,    25,    26,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,
-      39,    40,    41,    42,    43,    44,    -1,    -1,    -1,    48,
-      49,    -1,    51,    -1,    53,    54,    -1,    56,    57,    58,
-      59,    60,     3,     4,     5,     6,     7,    -1,     9,    -1,
-      11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,
-      21,    22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,
-      41,    42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,
-      51,    -1,    53,    54,    -1,    56,    57,    58,    59,    60,
-       3,     4,     5,     6,     7,    -1,     9,    -1,    11,    12,
-      13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,
-      23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,
-      53,    54,    -1,    56,    57,    58,    59,    60,     3,     4,
-       5,     6,     7,    -1,     9,    -1,    11,    12,    13,    14,
-      15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,
-      25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    36,    37,    38,    39,    40,    41,    42,    43,    44,
-      -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,
-      -1,    56,    57,    58,    59,    60,     3,     4,     5,     6,
-       7,    -1,     9,    -1,    11,    12,    13,    14,    15,    -1,
-      -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,    26,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,
-      37,    38,    39,    40,    41,    42,    43,    44,    -1,    -1,
-      -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,    56,
-      57,    58,    59,    60,     3,     4,     5,     6,     7,    -1,
-       9,    -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,
-      -1,    -1,    21,    22,    23,    24,    25,    26,    -1,    -1,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,
-      39,    40,    41,    42,    43,    44,    -1,    -1,    -1,    48,
-      49,    -1,    51,    -1,    53,    54,    -1,    56,    57,    58,
-      59,    60,     3,     4,     5,     6,     7,    -1,     9,    -1,
+      -1,     3,     4,     5,     6,     7,    -1,     9,   150,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,
+      22,    23,    24,    25,    26,    -1,    -1,    -1,   170,    -1,
+      -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,    41,
+      42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,
+      -1,    53,    54,    -1,    56,    57,    58,    59,    60,    -1,
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      21,    -1,    -1,    -1,    25,    26,    -1,    -1,    -1,     3,
-       4,     5,     6,     7,    35,     9,    37,    38,    -1,    -1,
-      -1,    -1,    43,    -1,    -1,    -1,    -1,    21,    49,    -1,
-      51,    25,    26,    -1,    -1,    56,    57,    58,    59,    -1,
-      -1,    -1,    -1,    37,    38,    -1,    -1,    -1,    -1,    43,
-       3,     4,     5,     6,     7,    49,     9,    51,    -1,    53,
-      -1,    -1,    56,    57,    58,    59,    -1,    -1,    21,    -1,
-      -1,    -1,    25,    26,    -1,    -1,    -1,     3,     4,     5,
-       6,     7,    -1,     9,    37,    38,    -1,    -1,    -1,    -1,
-      43,    -1,    -1,    -1,    -1,    21,    49,    -1,    51,    25,
-      26,    -1,    -1,    56,    57,    58,    59,    -1,    -1,    -1,
-      -1,    37,    38,    -1,    -1,    -1,    -1,    43,     3,     4,
-       5,     6,     7,    49,     9,    51,    -1,    -1,    -1,    -1,
-      56,    57,    58,    59,    -1,    -1,    21,    -1,    -1,    -1,
-      25,    26,    -1,    -1,    -1,     3,     4,     5,     6,     7,
-      -1,     9,    37,    38,    -1,    -1,    -1,    -1,    43,    -1,
-      -1,    -1,    -1,    21,    49,    -1,    51,    25,    26,    -1,
-      -1,    56,    57,    58,    59,    -1,    -1,    -1,    -1,    37,
-      38,    -1,    -1,    -1,    -1,    43,     3,     4,     5,     6,
-       7,    49,     9,    51,    -1,    -1,    -1,    -1,    56,    57,
-      58,    59,    -1,    -1,    21,    -1,    -1,    -1,    25,    26,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      37,    38,    -1,    -1,    -1,    -1,    43,    -1,    -1,    -1,
-      -1,    -1,    49,    -1,    51,    -1,    -1,    -1,    -1,    56,
-      57,    58,    59,    11,    12,    13,    14,    15,    16,    17,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    27,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    35,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    -1,    47,
-      48,    49,    -1,    51,    -1,    -1,    -1,    55,    -1,    -1,
-      -1,    -1,    -1,    -1,    62,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,   215,    -1,    -1,    -1,    -1,    -1,    -1,
+     222,    -1,    -1,    -1,    -1,    -1,   228,    -1,    -1,    -1,
+      -1,   233,    -1,    -1,    -1,    -1,   238,    -1,    -1,    -1,
+     242,    -1,   244,    -1,   246,    -1,    -1,    -1,    -1,     3,
+       4,     5,     6,     7,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,   283,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,
+      54,    -1,    56,    57,    58,    59,    60,     3,     4,     5,
+       6,     7,    -1,     9,    -1,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,
+      26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      36,    37,    38,    39,    40,    41,    42,    43,    44,    -1,
+      -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,
+      56,    57,    58,    59,    60,     3,     4,     5,     6,     7,
+      -1,     9,    -1,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    21,    22,    23,    24,    25,    26,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    -1,    -1,    -1,
+      48,    49,    -1,    51,    -1,    53,    54,    -1,    56,    57,
+      58,    59,    60,     3,     4,     5,     6,     7,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    21,    22,    23,    24,    25,    26,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    -1,    -1,    -1,    48,    49,
+      -1,    51,    -1,    53,    54,    -1,    56,    57,    58,    59,
+      60,     3,     4,     5,     6,     7,    -1,     9,    -1,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,
+      22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,    41,
+      42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,
+      -1,    53,    54,    -1,    56,    57,    58,    59,    60,     3,
+       4,     5,     6,     7,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,
+      54,    -1,    56,    57,    58,    59,    60,     3,     4,     5,
+       6,     7,    -1,     9,    -1,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,
+      26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      36,    37,    38,    39,    40,    41,    42,    43,    44,    -1,
+      -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,
+      56,    57,    58,    59,    60,     3,     4,     5,     6,     7,
+      -1,     9,    -1,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    21,    22,    23,    24,    25,    26,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    -1,    -1,    -1,
+      48,    49,    -1,    51,    -1,    53,    54,    -1,    56,    57,
+      58,    59,    60,     3,     4,     5,     6,     7,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    21,    22,    23,    24,    25,    26,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    -1,    -1,    -1,    48,    49,
+      -1,    51,    -1,    53,    54,    -1,    56,    57,    58,    59,
+      60,     3,     4,     5,     6,     7,    -1,     9,    -1,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,
+      22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,    41,
+      42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,
+      -1,    53,    54,    -1,    56,    57,    58,    59,    60,     3,
+       4,     5,     6,     7,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,
+      54,    -1,    56,    57,    58,    59,    60,     3,     4,     5,
+       6,     7,    -1,     9,    -1,    11,    12,    13,    14,    15,
+      -1,    -1,    -1,    -1,    -1,    21,    22,    23,    24,    25,
+      26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      36,    37,    38,    39,    40,    41,    42,    43,    44,    -1,
+      -1,    -1,    48,    49,    -1,    51,    -1,    53,    54,    -1,
+      56,    57,    58,    59,    60,     3,     4,     5,     6,     7,
+      -1,     9,    -1,    11,    12,    13,    14,    15,    -1,    -1,
+      -1,    -1,    -1,    21,    22,    23,    24,    25,    26,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    -1,    -1,    -1,
+      48,    49,    -1,    51,    -1,    53,    54,    -1,    56,    57,
+      58,    59,    60,     3,     4,     5,     6,     7,    -1,     9,
+      -1,    11,    12,    13,    14,    15,    -1,    -1,    -1,    -1,
+      -1,    21,    22,    23,    24,    25,    26,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,
+      40,    41,    42,    43,    44,    -1,    -1,    -1,    48,    49,
+      -1,    51,    -1,    53,    54,    -1,    56,    57,    58,    59,
+      60,     3,     4,     5,     6,     7,    -1,     9,    -1,    11,
+      12,    13,    14,    15,    -1,    -1,    -1,    -1,    -1,    21,
+      22,    23,    24,    25,    26,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,    41,
+      42,    43,    44,    -1,    -1,    -1,    48,    49,    -1,    51,
+      -1,    53,    54,    -1,    56,    57,    58,    59,    60,     3,
+       4,     5,     6,     7,    -1,     9,    -1,    11,    12,    13,
+      14,    15,    -1,    -1,    -1,    -1,    -1,    21,    22,    23,
+      24,    25,    26,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    36,    37,    38,    39,    40,    41,    42,    43,
+      44,    -1,    -1,    -1,    48,    49,    -1,    51,    -1,    53,
+      54,    -1,    56,    57,    58,    59,    60,     3,     4,     5,
+       6,     7,    -1,     9,    -1,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    21,    -1,    -1,    -1,    25,
+      26,    -1,    -1,    -1,     3,     4,     5,     6,     7,    35,
+       9,    37,    38,    -1,    -1,    -1,    -1,    43,    -1,    -1,
+      -1,    -1,    21,    49,    -1,    51,    25,    26,    -1,    -1,
+      56,    57,    58,    59,    -1,    -1,    35,    -1,    37,    38,
+      -1,    -1,    -1,    -1,    43,     3,     4,     5,     6,     7,
+      49,     9,    51,    -1,    -1,    -1,    -1,    56,    57,    58,
+      59,    -1,    -1,    21,    -1,    -1,    -1,    25,    26,    -1,
+      -1,    -1,     3,     4,     5,     6,     7,    -1,     9,    37,
+      38,    -1,    40,    -1,    -1,    43,    -1,    -1,    -1,    -1,
+      21,    49,    -1,    51,    25,    26,    -1,    -1,    56,    57,
+      58,    59,    -1,    -1,    -1,    -1,    37,    38,    -1,    -1,
+      -1,    -1,    43,     3,     4,     5,     6,     7,    49,     9,
+      51,    -1,    53,    -1,    -1,    56,    57,    58,    59,    -1,
+      -1,    21,    -1,    -1,    -1,    25,    26,    -1,    -1,    -1,
+       3,     4,     5,     6,     7,    -1,     9,    37,    38,    -1,
+      -1,    -1,    -1,    43,    -1,    -1,    -1,    -1,    21,    49,
+      -1,    51,    25,    26,    -1,    -1,    56,    57,    58,    59,
+      -1,    -1,    -1,    -1,    37,    38,    -1,    -1,    -1,    -1,
+      43,     3,     4,     5,     6,     7,    49,     9,    51,    -1,
+      -1,    -1,    -1,    56,    57,    58,    59,    -1,    -1,    21,
+      -1,    -1,    -1,    25,    26,    -1,    -1,    -1,     3,     4,
+       5,     6,     7,    -1,     9,    37,    38,    -1,    -1,    -1,
+      -1,    43,    -1,    -1,    -1,    -1,    21,    49,    -1,    51,
+      25,    26,    -1,    -1,    56,    57,    58,    59,    -1,    -1,
+      -1,    -1,    37,    38,    -1,    -1,    -1,    -1,    43,    -1,
+      -1,    -1,    -1,    -1,    49,    -1,    51,    -1,    -1,    -1,
+      -1,    56,    57,    58,    59,    11,    12,    13,    14,    15,
       16,    17,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       -1,    27,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
       36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
@@ -2667,6 +2914,15 @@ namespace parser {
       -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
       38,    39,    40,    41,    42,    43,    44,    45,    -1,    -1,
       48,    49,    -1,    51,    52,    -1,    -1,    55,    11,    12,
+      13,    14,    15,    16,    17,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,    -1,
+      -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
+      43,    44,    45,    -1,    -1,    48,    49,    -1,    51,    52,
+      -1,    -1,    55,    11,    12,    13,    14,    15,    16,    17,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    27,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    45,    46,    -1,
+      48,    49,    -1,    51,    -1,    -1,    -1,    55,    11,    12,
       13,    14,    15,    16,    17,    -1,    -1,    20,    -1,    -1,
       -1,    -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
@@ -2679,67 +2935,56 @@ namespace parser {
       13,    14,    15,    16,    17,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,    -1,
       -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    45,    46,    -1,    48,    49,    -1,    51,    -1,
-      -1,    -1,    55,    11,    12,    13,    14,    15,    16,    17,
-      -1,    -1,    20,    -1,    -1,    -1,    -1,    -1,    -1,    27,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    -1,    -1,
-      48,    49,    -1,    51,    -1,    -1,    -1,    55,    11,    12,
-      13,    14,    15,    16,    17,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    -1,    36,    37,    38,    39,    40,    41,    42,
-      43,    44,    45,    -1,    -1,    48,    49,    -1,    51,    52,
-      -1,    -1,    55,    11,    12,    13,    14,    15,    16,    17,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    27,
-      -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,
-      38,    39,    40,    41,    42,    43,    44,    45,    -1,    -1,
-      48,    49,    -1,    51,    -1,    -1,    -1,    55,    14,    15,
-      16,    17,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    27,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      36,    37,    38,    39,    40,    41,    42,    43,    44,    45,
-      14,    15,    16,    17,    -1,    -1,    -1,    -1,    -1,    55,
-      -1,    -1,    -1,    27,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    -1,    36,    37,    38,    39,    40,    -1,    -1,    -1,
-      44,    45,    -1,    -1,    -1,    -1,    -1,    -1,    -1,    -1,
-      -1,    55
+      43,    44,    45,    -1,    -1,    48,    49,    -1,    51,    -1,
+      -1,    -1,    55,    14,    15,    16,    17,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    27,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    36,    37,    38,    39,    40,
+      41,    42,    43,    44,    45,    14,    15,    16,    17,    -1,
+      -1,    -1,    -1,    -1,    55,    -1,    -1,    -1,    27,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    -1,    36,    37,    38,
+      39,    40,    -1,    -1,    -1,    44,    45,    -1,    -1,    -1,
+      -1,    -1,    -1,    -1,    -1,    -1,    55
   };
 
   const signed char
   Parser::yystos_[] =
   {
-       0,    85,    86,     3,     4,     5,     6,     7,     9,    11,
+       0,    89,    90,     3,     4,     5,     6,     7,     9,    11,
       12,    13,    14,    15,    21,    22,    23,    24,    25,    26,
       36,    37,    38,    39,    40,    41,    42,    43,    44,    48,
       49,    51,    53,    56,    57,    58,    59,    60,    67,    73,
-      75,    78,    82,    84,     0,     9,    18,    28,    29,    30,
-      31,    32,    33,    34,    46,    79,     7,    76,    35,    35,
+      77,    80,    86,    88,     0,     9,    18,    28,    29,    30,
+      31,    32,    33,    34,    46,    81,     7,    78,    35,    35,
       35,    35,    35,    51,     7,    37,    38,    43,    51,    67,
-      35,    35,    67,     7,    35,    51,    71,    72,    73,    35,
-      35,    35,    35,    35,    67,    35,    51,    67,    70,     7,
-      67,    83,    85,    67,    67,    51,    51,    51,    11,    12,
-      13,    14,    15,    16,    17,    27,    35,    36,    37,    38,
-      39,    40,    41,    42,    43,    44,    45,    47,    48,    49,
-      51,    55,    62,    18,     9,    47,    62,    63,    71,    77,
-      70,    71,    78,    71,    78,     7,    67,    71,    73,    10,
-      62,    67,    67,    67,    67,    67,     7,    68,    69,    48,
-      67,    67,    67,    70,     8,    67,    67,    67,    67,    67,
-      67,     7,    67,    80,    81,    50,    62,    62,    52,    52,
-      62,    54,    56,    69,    69,     7,    67,    67,    67,    67,
-      67,    67,    67,    67,     7,    67,    67,    67,    67,    67,
-      67,    67,    67,    67,    67,    67,    67,    53,    67,    70,
-      70,     7,    67,    70,    77,    67,    82,    67,    10,    62,
-      19,    47,    58,    21,    58,    75,     7,    46,    47,    52,
-      62,    52,     7,    46,    20,    52,    62,    67,     7,    79,
-       7,    52,    52,    46,    52,    51,    85,    46,    50,    52,
-      19,    10,    71,    67,     3,    51,    51,    71,    67,    20,
-      68,    53,    67,    71,    53,    80,    82,    20,    53,    46,
-      53,    67,    53,    70,    54,    67,    69,    69,    47,    51,
-      85,    20,    85,    51,    85,    71,    74,    85,    52,    85,
-      52,    46,    52,    52,    67,    71,    54,    71,    54,    71,
+      35,    35,    67,     7,    35,    40,    51,    71,    72,    73,
+      35,    35,    35,    35,    35,    67,    35,    51,    67,    70,
+       7,    67,    87,    89,    67,    67,    51,    51,    51,    11,
+      12,    13,    14,    15,    16,    17,    27,    35,    36,    37,
+      38,    39,    40,    41,    42,    43,    44,    45,    47,    48,
+      49,    51,    55,    62,    18,     9,    47,    62,    63,    71,
+      79,    70,    71,    80,    71,    80,     7,    67,    71,    73,
+      10,    62,    67,    67,    67,    67,    67,     7,    68,    69,
+      48,    67,    67,    67,    53,     7,    70,    84,    85,     8,
+      67,    67,    67,    67,    67,    67,     7,    82,    83,    50,
+      62,    62,    52,    52,    62,    54,    56,    69,    69,     7,
+      67,    67,    67,    67,    67,    67,    67,    67,     7,    67,
+      67,    67,    67,    67,    67,    67,    67,    67,    67,    67,
+      67,    53,    67,    70,    70,     7,    67,    70,    79,    67,
+      86,    67,    10,    62,    19,    47,    58,    21,    58,    77,
+       7,    46,    47,    52,    62,     7,    75,    76,    46,    52,
+      52,    62,     7,    46,    52,    62,    67,     7,    81,     7,
+      52,    52,    46,    52,    51,    89,    46,    50,    52,    19,
+      10,    71,    67,     3,    51,    51,    71,    67,    20,    68,
+      46,    54,    62,    67,    53,    53,     7,    84,    67,    53,
+      82,    86,    20,    53,    46,    53,    67,    53,    70,    54,
+      67,    69,    69,    47,    51,    71,    75,    89,    89,    20,
+      89,    51,    89,    71,    74,    89,    52,    89,    52,    46,
+      52,    52,    67,    71,    54,    54,    55,    71,    54,    71,
       54,    53,    62,    54,    53,    54,    53,    20,    20,    53,
-      52,    46,    46,    52,    85,    71,    85,    85,    71,    51,
-      85,    53,    53,    53,    54,    54,    54,    71,    54,    85,
-      85,    85,    52,    54,    54,    54,    53,    85,    54
+      52,    46,    46,     7,    46,    52,    89,    71,    89,    89,
+      71,    51,    89,    53,    53,    53,    53,    54,    54,    54,
+      71,    54,    89,    89,    89,    89,    52,    54,    54,    54,
+      54,    53,    89,    54
   };
 
   const signed char
@@ -2750,15 +2995,16 @@ namespace parser {
       67,    67,    67,    67,    67,    67,    67,    67,    67,    67,
       67,    67,    67,    67,    67,    67,    67,    67,    67,    67,
       68,    68,    68,    68,    69,    69,    69,    70,    70,    70,
-      71,    71,    72,    72,    73,    73,    73,    73,    73,    73,
-      73,    74,    74,    75,    75,    76,    76,    77,    77,    78,
-      78,    78,    78,    78,    79,    79,    79,    79,    79,    79,
-      80,    80,    81,    81,    82,    82,    83,    83,    84,    84,
-      84,    84,    84,    84,    84,    84,    84,    84,    84,    84,
-      84,    84,    84,    84,    84,    84,    84,    84,    84,    84,
-      84,    84,    84,    84,    84,    84,    84,    84,    84,    84,
-      84,    84,    84,    84,    84,    84,    84,    84,    85,    85,
-      86
+      71,    71,    72,    72,    72,    73,    73,    73,    73,    73,
+      73,    73,    74,    74,    75,    75,    76,    76,    77,    77,
+      78,    78,    79,    79,    80,    80,    80,    80,    80,    81,
+      81,    81,    81,    81,    81,    82,    82,    83,    83,    84,
+      85,    85,    86,    86,    87,    87,    88,    88,    88,    88,
+      88,    88,    88,    88,    88,    88,    88,    88,    88,    88,
+      88,    88,    88,    88,    88,    88,    88,    88,    88,    88,
+      88,    88,    88,    88,    88,    88,    88,    88,    88,    88,
+      88,    88,    88,    88,    88,    88,    88,    88,    89,    89,
+      90
   };
 
   const signed char
@@ -2769,60 +3015,40 @@ namespace parser {
        3,     3,     3,     3,     2,     2,     3,     3,     3,     3,
        3,     6,     4,     4,     3,     4,     4,     7,    11,     2,
        1,     3,     3,     5,     0,     1,     3,     0,     1,     3,
-       1,     3,     1,     1,     3,     4,     4,     4,     8,     2,
-       1,     1,     3,     7,     9,     1,     3,     1,     3,     7,
-       9,     4,    10,    14,     1,     1,     1,     1,     1,     1,
-       3,     5,     1,     3,     3,     3,     3,     3,     0,     2,
-       1,     1,     1,     1,     3,     3,     3,     3,     5,     5,
-       5,     3,     3,     3,     3,     3,     5,     9,     7,     9,
-       7,    11,     7,    11,     3,     3,     3,     3,     3,     3,
+       1,     3,     1,     1,     4,     3,     4,     4,     4,     8,
+       2,     1,     1,     3,     3,     1,     1,     3,     7,     9,
+       1,     3,     1,     3,     7,     9,     4,    10,    14,     1,
+       1,     1,     1,     1,     1,     5,     6,     1,     3,     3,
+       1,     3,     3,     3,     3,     3,     0,     2,     1,     1,
+       1,     1,     3,     3,     3,     3,     5,     5,     5,     3,
+       3,     3,     3,     3,     5,     9,     7,     9,     7,     7,
+      11,    11,     7,    11,     3,     3,     3,     3,     3,     3,
        3,     3,     3,     3,     3,     3,     3,     3,     0,     3,
        1
   };
 
 
-#if YYDEBUG
-  // YYTNAME[SYMBOL-NUM] -- String name of the symbol SYMBOL-NUM.
-  // First, the terminals, then, starting at \a YYNTOKENS, nonterminals.
-  const char*
-  const Parser::yytname_[] =
-  {
-  "\"end of file\"", "error", "\"invalid token\"", "INTEGER", "DECIMAL",
-  "STRING", "IMPORT", "IDENTIFIER", "\"::\"", "\"<|\"", "\"|>\"", "\"||\"",
-  "\"&&\"", "\"^^\"", "\"<=\"", "\"==\"", "\">=\"", "\"!=\"", "\"<{\"",
-  "\"}>\"", "\"->\"", "\"@?\"", "\"@<\"", "\"$^\"", "\"$!\"", "\"@$\"",
-  "\"#$\"", "\".$\"", "\"^:\"", "\"~:\"", "\"!:\"", "\"!^:\"", "\"!~:\"",
-  "\":=\"", "\"!:=\"", "\"^=\"", "'+'", "'-'", "'*'", "'/'", "'%'", "'^'",
-  "'|'", "'&'", "'<'", "'>'", "':'", "'='", "'?'", "'['", "']'", "'('",
-  "')'", "'{'", "'}'", "'.'", "'`'", "'!'", "'@'", "'#'", "'$'", "'~'",
-  "','", "';'", "TYPE_REDUCE", "UNARY", "$accept", "expr",
-  "func_arg_declare", "func_arg_declare_list", "expr_list", "type",
-  "base_type", "complex_type", "type_list", "class",
-  "template_arg_declare_list", "template_arg_list", "anonymous_template",
-  "declare", "cast_stmt", "cast_stmt_list", "tuple", "id_tuple_list",
-  "stmt", "scope", "start", YY_NULLPTR
-  };
-#endif
 
 
 #if YYDEBUG
   const unsigned char
   Parser::yyrline_[] =
   {
-       0,    83,    83,    84,    85,    86,    87,    88,    89,    90,
-      91,    92,    93,    94,    95,    96,    97,    98,    99,   100,
-     101,   102,   103,   104,   105,   106,   107,   108,   109,   110,
-     111,   112,   113,   114,   115,   116,   117,   118,   119,   120,
-     122,   123,   124,   125,   128,   131,   132,   134,   135,   136,
-     138,   139,   141,   142,   144,   145,   146,   147,   148,   149,
-     150,   152,   153,   155,   156,   158,   159,   161,   162,   165,
-     166,   167,   168,   169,   171,   172,   173,   174,   175,   176,
-     178,   179,   181,   182,   186,   187,   189,   190,   192,   193,
-     194,   195,   196,   197,   198,   199,   200,   201,   202,   203,
-     204,   205,   206,   207,   208,   209,   210,   211,   212,   213,
-     214,   215,   216,   217,   218,   219,   220,   221,   222,   223,
-     224,   225,   226,   227,   228,   229,   230,   231,   232,   233,
-     235
+       0,    87,    87,    88,    89,    90,    91,    92,    93,    94,
+      95,    96,    97,    98,    99,   100,   101,   102,   103,   104,
+     105,   106,   107,   108,   109,   110,   111,   112,   113,   114,
+     115,   116,   117,   118,   119,   120,   121,   122,   123,   124,
+     126,   127,   128,   129,   132,   135,   136,   138,   139,   140,
+     142,   143,   145,   146,   147,   149,   150,   151,   152,   153,
+     154,   155,   157,   158,   161,   162,   164,   165,   167,   168,
+     170,   171,   173,   174,   177,   178,   179,   180,   181,   183,
+     184,   185,   186,   187,   188,   190,   191,   193,   194,   197,
+     199,   200,   202,   203,   205,   206,   208,   209,   210,   211,
+     212,   213,   214,   215,   216,   217,   218,   219,   220,   221,
+     222,   223,   224,   225,   226,   227,   228,   229,   230,   231,
+     232,   233,   234,   235,   236,   237,   238,   239,   240,   241,
+     242,   243,   244,   245,   246,   247,   248,   249,   250,   251,
+     253
   };
 
   void
@@ -2905,7 +3131,7 @@ namespace parser {
 
 #line 6 "src/syntax.ast.y"
 } // parser
-#line 2909 "src/generated/ast_parser.cpp"
+#line 3135 "src/generated/ast_parser.cpp"
 
-#line 236 "src/syntax.ast.y"
+#line 254 "src/syntax.ast.y"
 

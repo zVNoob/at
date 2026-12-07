@@ -107,6 +107,17 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             t.tag = BinSigType::Named;
             t.name = "instantiated";
             break;
+        case ATSigTag::VARIANT: {
+            t.tag = BinSigType::Variant;
+            // Variant member types are stored as type indices into the module's type table.
+            // We resolve them by index. The variant entry itself doesn't store members
+            // inline; instead, the reader already resolved them. Here we create a placeholder
+            // that will be filled in by semantic analysis/codegen using the variant's
+            // type index to look up members from the imported module's type table.
+            // For now, mark as variant with empty members; actual member resolution
+            // happens via the imported module's .at.sigs data.
+            break;
+        }
         default:
             t.tag = BinSigType::Named;
             t.name = "unknown";

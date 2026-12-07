@@ -392,6 +392,43 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                 break;
             }
 
+            case ATSigTag::VARIANT: {
+                // [tag:1B][field_count:4B][member:(type_off:4B,name_len:2B,name:N)*]
+                if (p + 4 > type_end) {
+                    std::cerr << "sig_handler: truncated VARIANT field_count\n";
+                    return false;
+                }
+                uint32_t field_count = read_u32(p);
+                p += 4;
+                typeDataCursor += 4;
+                entry.variant_field_count = field_count;
+                for (uint32_t i = 0; i < field_count; ++i) {
+                    // member: [type_off:4B][name_len:2B][name:N]
+                    if (p + 6 > type_end) {
+                        std::cerr << "sig_handler: truncated VARIANT member header\n";
+                        return false;
+                    }
+                    uint32_t type_abs = read_u32(p);
+                    p += 4;
+                    typeDataCursor += 4;
+                    uint16_t name_len = read_u16(p);
+                    p += 2;
+                    typeDataCursor += 2;
+                    if (p + name_len > type_end) {
+                        std::cerr << "sig_handler: truncated VARIANT member name\n";
+                        return false;
+                    }
+                    std::string name(reinterpret_cast<const char*>(p), name_len);
+                    p += name_len;
+                    typeDataCursor += name_len;
+                    ATSigTypeEntry::VariantMember m;
+                    m.type_index = type_abs; // temporary absolute offset, remapped later
+                    m.name = std::move(name);
+                    entry.variant_members.push_back(std::move(m));
+                }
+                break;
+            }
+
             default:
                 std::cerr << "sig_handler: unknown type tag "
                           << static_cast<uint32_t>(entry.tag) << "\n";
@@ -451,6 +488,13 @@ bool ATSigReader::read(const std::vector<uint8_t>& data, ATSigModule& out) {
                     resolveAbsOffset(entry.return_type_index);
                 for (auto& pi : entry.param_type_indices)
                     pi = resolveAbsOffset(pi);
+                break;
+            case ATSigTag::VARIANT:
+                for (auto& m : entry.variant_members) {
+                    if (m.type_index != ATSigTypeVariantMemberNoneTypeIndex) {
+                        m.type_index = resolveAbsOffset(m.type_index);
+                    }
+                }
                 break;
             default:
                 break;
@@ -600,6 +644,21 @@ void ATSigWriter::patch_types() {
             write_u32(type_data_, coff + 1,
                       type_entry_offsets_[read_u32(type_data_.data() + coff + 1)]);
             coff += 5;
+            break;
+        }
+
+        case ATSigTag::VARIANT: {
+            // [tag:1B][field_count:4B][member:(type_off:4B,name_len:2B,name:N)*]
+            coff += 1; // skip tag
+            uint32_t field_count = read_u32(type_data_.data() + coff);
+            coff += 4; // skip field_count
+            for (uint32_t i = 0; i < field_count; ++i) {
+                // member: [type_off:4B][name_len:2B][name:N]
+                write_u32(type_data_, coff,
+                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                uint16_t name_len = read_u16(type_data_.data() + coff + 4);
+                coff += 6 + name_len;
+            }
             break;
         }
         }
@@ -770,6 +829,43 @@ uint32_t ATSigWriter::addClosureType(std::string_view name,
     for (uint32_t i = 0; i < numUserParams; ++i) {
         size_t paramPos = base + 7 + i * 4;
         write_u32(type_data_, paramPos, userParamTypeIdxs[i]);
+    }
+
+    return idx;
+}
+
+uint32_t ATSigWriter::addVariantType(std::string_view name,
+                                      uint32_t fieldCount,
+                                      std::span<const uint32_t> memberTypeIdxs,
+                                      std::span<const std::string> memberNames,
+                                      std::span<const uint8_t> memberIsUnit) {
+    uint32_t idx = static_cast<uint32_t>(names_.size());
+    names_.push_back(std::string(name));
+    type_entry_offsets_.push_back(static_cast<uint32_t>(type_data_.size()));
+
+    // [tag:1B][field_count:4B]
+    type_data_.push_back(static_cast<uint8_t>(ATSigTag::VARIANT));
+    type_data_.push_back(fieldCount & 0xFF);
+    type_data_.push_back((fieldCount >> 8) & 0xFF);
+    type_data_.push_back((fieldCount >> 16) & 0xFF);
+    type_data_.push_back((fieldCount >> 24) & 0xFF);
+
+    // For each member: [type_off:4B][name_len:2B][name:N]
+    // type_off is written as type index; patch_types() will convert to absolute offset.
+    for (uint32_t i = 0; i < fieldCount; ++i) {
+        // type_off (4 bytes)
+        type_data_.push_back(memberTypeIdxs[i] & 0xFF);
+        type_data_.push_back((memberTypeIdxs[i] >> 8) & 0xFF);
+        type_data_.push_back((memberTypeIdxs[i] >> 16) & 0xFF);
+        type_data_.push_back((memberTypeIdxs[i] >> 24) & 0xFF);
+        // name_len (2 bytes)
+        uint16_t nameLen = static_cast<uint16_t>(memberNames[i].size());
+        type_data_.push_back(nameLen & 0xFF);
+        type_data_.push_back((nameLen >> 8) & 0xFF);
+        // name literal
+        for (char c : memberNames[i]) {
+            type_data_.push_back(static_cast<uint8_t>(c));
+        }
     }
 
     return idx;

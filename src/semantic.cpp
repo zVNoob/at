@@ -438,6 +438,43 @@ TypePtr SemanticAnalyzer::resolveType(const AstPtr& node, SymbolTable* scope) {
 
     const bool isTypeofNode = node->kind == "complex_type" && !node->children.empty() &&
                               node->children[0] && node->children[0]->text == "`";
+
+    // Variant/enum type: %{ ... } — base_type with enum_list child
+    if (node->kind == "base_type") {
+        for (const auto& c : node->children) {
+            if (c && c->kind == "enum_list") {
+                std::vector<TypePtr> members;
+                std::vector<std::string> memberNames;
+                std::vector<bool> memberIsUnit;
+                for (const auto& e : c->children) {
+                    if (!e || e->kind != "enum") continue;
+                    // enum: IDENTIFIER ':' type (typed) or IDENTIFIER (unit)
+                    if (e->children.size() >= 3 &&
+                        e->children[1] && e->children[1]->kind == "CHAR(58)") {
+                        // Typed member: Name: type
+                        std::string mname = e->children[0]->text;
+                        TypePtr mtype = resolveType(e->children[2], scope);
+                        if (!mtype) mtype = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+                        members.push_back(mtype);
+                        memberNames.push_back(mname);
+                        memberIsUnit.push_back(false);
+                    } else if (e->children.size() >= 1 &&
+                               e->children[0] && e->children[0]->kind == "IDENTIFIER") {
+                        // Unit member: Name
+                        std::string mname = e->children[0]->text;
+                        auto unitType = makePrimitive(PrimitiveType::Kind::Unknown, mname);
+                        members.push_back(unitType);
+                        memberNames.push_back(mname);
+                        memberIsUnit.push_back(true);
+                    }
+                }
+                auto vt = makeVariant(std::move(members), std::move(memberNames), std::move(memberIsUnit));
+                types_[node] = vt;
+                return vt;
+            }
+        }
+    }
+
     if (!isTypeofNode && (node->kind == "base_type" || node->kind == "type" || node->kind == "complex_type")) {
         for (const auto& c : node->children) {
             if (auto t = resolveType(c, scope)) return t;
@@ -945,10 +982,37 @@ void SemanticAnalyzer::check(const AstPtr& node, SymbolTable* scope) {
         return;
     }
 
-    // Unwrap: '*' '(' expr_list ')' '{' scope '}' (':' '{' scope '}')?
+    // Unwrap: '*' '(' unwrap_stmt_list ')' '{' scope '}' (':' '{' scope '}')?
     if (first && first->kind == "CHAR(42)" && node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(40)") {
+        // Register unwrap bindings in current scope, then check exprs and scope bodies
+        AstPtr unwrapList = findChild(node, "unwrap_stmt_list");
+        if (unwrapList) {
+            for (const auto& us : unwrapList->children) {
+                if (us && us->kind == "unwrap_stmt") {
+                    // unwrap_stmt: IDENTIFIER ':' expr
+                    if (us->children.size() >= 3 &&
+                        us->children[0] && us->children[0]->kind == "IDENTIFIER") {
+                        std::string bindName = us->children[0]->text;
+                        if (!scope->lookup(bindName)) {
+                            auto sym = std::make_shared<Symbol>();
+                            sym->name = bindName;
+                            sym->kind = SymbolKind::Variable;
+                            sym->type = nullptr;
+                            if (!scope->insert(sym)) {
+                                error(us->children[0], "redefinition of '" + bindName + "'");
+                            }
+                        } else {
+                            error(us->children[0], "redefinition of '" + bindName + "'");
+                        }
+                    }
+                    // Check the expr child
+                    for (const auto& cc : us->children) {
+                        if (cc && cc->kind == "expr") checkExpr(cc, scope);
+                    }
+                }
+            }
+        }
         for (const auto& c : node->children) {
-            if (c && c->kind == "expr") checkExpr(c, scope);
             if (c && c->kind == "scope") {
                 auto childScope = std::make_shared<SymbolTable>();
                 childScope->setParent(scope);
@@ -960,13 +1024,43 @@ void SemanticAnalyzer::check(const AstPtr& node, SymbolTable* scope) {
 
     // Try cast: '?' '(' cast_stmt_list ')' '{' scope '}' (':' '{' scope '}')?
     if (first && first->kind == "CHAR(63)" && node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(40)") {
-        // check cast stmt exprs
+        // check cast stmt exprs and register bindings
         AstPtr castList = findChild(node, "cast_stmt_list");
         if (castList) {
             for (const auto& c : castList->children) {
                 if (c && c->kind == "cast_stmt") {
+                    // cast_stmt: IDENTIFIER ':' expr "->" type
+                    //         | IDENTIFIER ':' expr "->" '.' IDENTIFIER
+                    // Register binding name in current scope
+                    if (c->children.size() >= 3 &&
+                        c->children[0] && c->children[0]->kind == "IDENTIFIER") {
+                        std::string bindName = c->children[0]->text;
+                        if (!scope->lookup(bindName)) {
+                            auto sym = std::make_shared<Symbol>();
+                            sym->name = bindName;
+                            sym->kind = SymbolKind::Variable;
+                            sym->type = nullptr;
+                            if (!scope->insert(sym)) {
+                                error(c->children[0], "redefinition of '" + bindName + "'");
+                            }
+                        } else {
+                            error(c->children[0], "redefinition of '" + bindName + "'");
+                        }
+                    }
+                    // Check the expr child (the value being cast)
                     for (const auto& cc : c->children) {
-                        if (cc && cc->kind == "expr") checkExpr(cc, scope);
+                        if (cc && cc->kind == "expr") {
+                            TypePtr et = checkExpr(cc, scope);
+                            // Store the expression's type on the cast_stmt node for codegen
+                            types_[c] = et;
+                        }
+                    }
+                    // Resolve the type child (cast target type)
+                    for (const auto& cc : c->children) {
+                        if (cc && cc->kind == "type") {
+                            TypePtr tt = resolveType(cc, scope);
+                            types_[cc] = tt;
+                        }
                     }
                 }
             }

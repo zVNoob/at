@@ -79,6 +79,7 @@ namespace at { extern AstPtr g_parse_result; }
 %type <at::AstPtr> class template_arg_declare_list template_arg_list
 %type <at::AstPtr> anonymous_template declare cast_stmt cast_stmt_list
 %type <at::AstPtr> tuple id_tuple_list
+%type <at::AstPtr> enum_list enum unwrap_stmt unwrap_stmt_list
 
 %start start
 %%
@@ -143,6 +144,7 @@ type: base_type { $$ = at::makeNode("type", "", {@$.begin.line, @$.begin.column}
 
 base_type: IDENTIFIER %prec TYPE_REDUCE { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
          | complex_type %prec TYPE_REDUCE { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
+         | '%' '{' enum_list '}' { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($2) $$->children.push_back($2); } // Variant/enum type: %{ Int: int, Dec: decimal, None }
 
 complex_type: '`' expr '`' { $$ = at::makeNode("complex_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Typeof
             | IDENTIFIER "<|" template_arg_list "|>" { $$ = at::makeNode("complex_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); } // template
@@ -154,6 +156,13 @@ complex_type: '`' expr '`' { $$ = at::makeNode("complex_type", "", {@$.begin.lin
 
 type_list: type { $$ = at::makeNode("type_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
          | type_list ',' type { $$ = at::makeNode("type_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
+
+// Variant/enum member: IDENTIFIER ':' type (typed) or IDENTIFIER (unit)
+enum: IDENTIFIER ':' type { $$ = at::makeNode("enum", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($3) $$->children.push_back($3); } // Typed variant member: Int: int
+     | IDENTIFIER { $$ = at::makeNode("enum", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); } // Unit variant member: None
+
+enum_list: enum { $$ = at::makeNode("enum_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
+         | enum_list ',' enum { $$ = at::makeNode("enum_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($3) $$->children.push_back($3); }
 
 class: '#' '(' func_arg_declare_list ')' '{' scope '}' { $$ = at::makeNode("class", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // Declare a class and the constructor
      | '#' '(' func_arg_declare_list ')' ':' type_list '{' scope '}' { $$ = at::makeNode("class", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); } // With base classes
@@ -178,13 +187,17 @@ declare: ':' { $$ = at::makeNode("declare", "", {@$.begin.line, @$.begin.column}
        | "!^:" { $$ = at::makeNode("declare", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); } // Const protected
        | "!~:" { $$ = at::makeNode("declare", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); } // Const private
 
-cast_stmt: expr "->" type { $$ = at::makeNode("cast_stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Cast expr to type
-         | IDENTIFIER ':' expr "->" type { $$ = at::makeNode("cast_stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); } // Cast expr to type, with name IDENTIFIER, useful in case of same value casting to 2 different type
+cast_stmt: IDENTIFIER ':' expr "->" type { $$ = at::makeNode("cast_stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); } // Cast expr to type, bind result to IDENTIFIER
+         | IDENTIFIER ':' expr "->" '.' IDENTIFIER { $$ = at::makeNode("cast_stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); } // Cast variant to member by name: x : v -> .IntMember
 
 cast_stmt_list: cast_stmt { $$ = at::makeNode("cast_stmt_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
               | cast_stmt_list ',' cast_stmt { $$ = at::makeNode("cast_stmt_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
 
+// Unwrap statement: IDENTIFIER ':' expr — binds expr result to IDENTIFIER
+unwrap_stmt: IDENTIFIER ':' expr { $$ = at::makeNode("unwrap_stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
 
+unwrap_stmt_list: unwrap_stmt { $$ = at::makeNode("unwrap_stmt_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
+                | unwrap_stmt_list ',' unwrap_stmt { $$ = at::makeNode("unwrap_stmt_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
 
 tuple: expr ',' expr { $$ = at::makeNode("tuple", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
      | tuple ',' expr { $$ = at::makeNode("tuple", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
@@ -214,8 +227,10 @@ stmt: %empty { $$ = at::makeNode("stmt_empty", "", {@$.begin.line, @$.begin.colu
     | expr '?' '{' scope '}' ':' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); } // If-else
     | '$' '(' expr ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // while loop
     | '$' '(' IDENTIFIER ':' expr ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); } // for loop
-    | '*' '(' expr_list ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // Unwrap: bind each expr to alias name, execute scope if all non-null
-    | '*' '(' expr_list ')' '{' scope '}' ':' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); if ($10) $$->children.push_back($10); if ($11) $$->children.push_back($11); } // If any null, run else block
+    | '*' '(' unwrap_stmt_list ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // Unwrap: bind each IDENTIFIER:expr to alias name, execute scope if all match
+    | '*' '(' expr_list ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // Unwrap (legacy): bind each expr result, execute scope
+    | '*' '(' unwrap_stmt_list ')' '{' scope '}' ':' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); if ($10) $$->children.push_back($10); if ($11) $$->children.push_back($11); } // If any fails, run else block
+    | '*' '(' expr_list ')' '{' scope '}' ':' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); if ($10) $$->children.push_back($10); if ($11) $$->children.push_back($11); } // Unwrap (legacy): if any null, run else block
     | '?' '(' cast_stmt_list ')' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); } // Try cast, execute sccope if success
     | '?' '(' cast_stmt_list ')' '{' scope '}' ':' '{' scope '}' { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); if ($5) $$->children.push_back($5); if ($6) $$->children.push_back($6); if ($7) $$->children.push_back($7); if ($8) $$->children.push_back($8); if ($9) $$->children.push_back($9); if ($10) $$->children.push_back($10); if ($11) $$->children.push_back($11); } // Otherwise, run else block
     | '+' "^=" expr { $$ = at::makeNode("stmt", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Operator overloading

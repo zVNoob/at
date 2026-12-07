@@ -60,6 +60,14 @@ struct ATSigTypeEntry {
     uint32_t template_index = 0;
     uint32_t tmpl_type_count = 0;
     std::vector<uint32_t> tmpl_type_indices;
+
+    // VARIANT
+    uint32_t variant_field_count = 0;
+    struct VariantMember {
+        uint32_t type_index;       // type table index, or UINT32_MAX for unit members
+        std::string name;
+    };
+    std::vector<VariantMember> variant_members;
 };
 
 // A parsed declaration from .at.sigs decl_data section.
@@ -205,6 +213,16 @@ public:
     uint32_t addClosureType(std::string_view name,
                             uint32_t returnTypeIdx,
                             std::span<const uint32_t> userParamTypeIdxs);
+
+    // Append a variant type record:
+    // [tag:1B][field_count:4B][member:(type_off:4B,name_len:2B,name:N)*]
+    // Unit members use type_idx = UINT32_MAX (ATSigTypeVariantMemberNoneTypeIndex).
+    // memberIsUnit uses 0/1 values (uint8_t) since vector<bool> is not contiguous.
+    uint32_t addVariantType(std::string_view name,
+                            uint32_t fieldCount,
+                            std::span<const uint32_t> memberTypeIdxs,
+                            std::span<const std::string> memberNames,
+                            std::span<const uint8_t> memberIsUnit);
 
     // Patch offsets and assemble [ATSigHeader][decl_data][type_data].
     // main_name and main_type_index are the v1 header entry-point metadata;

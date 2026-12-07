@@ -46,6 +46,28 @@ TypePtr makeFuture(TypePtr element) {
     return t;
 }
 
+TypePtr makeVariant(std::vector<TypePtr> members,
+                    std::vector<std::string> memberNames,
+                    std::vector<bool> memberIsUnit) {
+    auto t = std::make_shared<VariantType>();
+    t->members = std::move(members);
+    t->memberNames = std::move(memberNames);
+    t->memberIsUnit = std::move(memberIsUnit);
+    // Build a readable name like "variant<int, decimal, None>"
+    std::string nm = "variant<";
+    for (size_t i = 0; i < t->members.size(); ++i) {
+        if (i > 0) nm += ", ";
+        if (t->memberIsUnit[i]) {
+            nm += t->memberNames[i];
+        } else {
+            nm += t->memberNames[i] + ": " + (t->members[i] ? t->members[i]->name : "?");
+        }
+    }
+    nm += ">";
+    t->name = nm;
+    return t;
+}
+
 TypePtr coroReturnType(TypePtr inner) {
     return makeFuture(inner);
 }
