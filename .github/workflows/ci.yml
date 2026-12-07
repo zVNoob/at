@@ -27,7 +27,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-build-
 
-      - name: Debug: inspect source tree
+      - name: "Debug: inspect source tree"
         run: |
           echo "=== src directory ==="
           ls -la src/
@@ -42,7 +42,7 @@ jobs:
       - name: Build debug
         run: make debug -j$(nproc)
 
-      - name: Debug: capture build failure state
+      - name: "Debug: capture build failure state"
         if: failure()
         run: |
           echo "=== .build directory ==="
