@@ -27,6 +27,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-build-
 
+      - name: Debug: inspect source tree
+        run: |
+          echo "=== src directory ==="
+          ls -la src/
+          echo "=== sig_binary.h check ==="
+          test -f src/sig_binary.h && echo "FOUND" || echo "MISSING"
+          test -f src/sig_format.h && echo "FOUND" || echo "MISSING"
+          echo "=== git status ==="
+          git status --short | head -30
+          echo "=== Makefile SRC_DIRS ==="
+          grep "SRC_DIRS" Makefile
+
       - name: Build debug
         run: make debug -j$(nproc)
 
