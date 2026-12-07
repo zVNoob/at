@@ -9,6 +9,15 @@ llvm::Type* CodeGenLower::llvmTypeForAst(const AstPtr& typeNode) {
     // the actual type specifier (IDENTIFIER with `0`, `3.14`, etc.).
     if (typeNode->kind == "type" || typeNode->kind == "base_type" ||
         typeNode->kind == "complex_type" || typeNode->kind == "expr") {
+        // Check if this is a variant type base_type with enum_list child.
+        if (typeNode->kind == "base_type") {
+            for (const auto& c : typeNode->children) {
+                if (c && c->kind == "enum_list") {
+                    // Variant: { i32 tag, i8* payload } — heap-boxed tagged union
+                    return llvm::StructType::get(context_, {builder_.getInt32Ty(), builder_.getInt8PtrTy()});
+                }
+            }
+        }
         for (const auto& c : typeNode->children) {
             if (c && (c->kind == "IDENTIFIER" || c->kind == "type" ||
                       c->kind == "base_type" || c->kind == "complex_type" ||

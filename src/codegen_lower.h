@@ -132,6 +132,12 @@ private:
     // populate variantVarTypes_[varName]. Returns true if the type is a variant.
     bool registerVariantVar(const std::string& varName, const AstPtr& typeNode);
 
+    // Box a variable for closure capture. If the variable is already boxed
+    // (captured by a previous closure), reuse its existing heap cell so that
+    // multiple closures share the same captured cell (capture-by-reference).
+    // Returns the cell address (i64) suitable for storage in freeVarValues.
+    llvm::Value* boxVariableForCapture(const std::string& name);
+
     // Maps imported function name -> its return type (from .at.sigs of imported module).
     // Used in the external-call fallback path to generate correct call signatures
     // for functions returning void, double, or pointers instead of always i64.

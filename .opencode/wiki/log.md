@@ -236,3 +236,46 @@ entry point symbol in math module) instead of `"main"`.
 
 All 16 tests pass via `make test` (15 original + calculator_test + variant_semantic + std_module_test).
 
+## [2026-12-08] fix | Variant type metadata registration fixes (6 fixes)
+
+Fixed six variant type issues across the codegen pipeline:
+
+1. **registerVariantVar() unwrap wrapper nodes**: `registerVariantVar()` in
+   `codegen_lower.cpp` rejected type nodes that weren't exactly `base_type`.
+   Declaration paths pass `type` wrapper nodes. FIX: Recursively unwrap
+   `type`/`base_type`/`complex_type`/`expr` wrapper nodes to find the
+   `base_type` containing `enum_list`.
+
+2. **Imported variants with unit members**: `object_importer.cpp` pushed
+   `nullptr` for unit variant members, but `binSigToType()` in `sig_bridge.cpp`
+   dereferenced every member → null pointer crash. FIX: Push a placeholder
+   `PUnknown` type instead of null for unit members. Added null check in
+   `binSigToType()` Variant case.
+
+3. **Unit-member casts**: `codegen_lower_stmt.cpp` variant member cast loaded
+   payload without checking `memberIsUnit` → null pointer dereference for unit
+   members. FIX: Branch on `memberIsUnit` before accessing payload. Unit member
+   casts bind the tag value (i64) since payload is null.
+
+4. **Nested variant lowering**: `llvmTypeForAst()` in `codegen_lower_module.cpp`
+   didn't recognize variant `base_type` with `enum_list` child → fell back to
+   i64. FIX: Added variant detection in wrapper-node recursion — returns
+   `{i32, i8*}` struct for variant base_type nodes.
+
+5. **Captured-variable reads inside closures**: `emitClosure()` in
+   `codegen_lower_closure.cpp` stored cell address (i64) into `capAlloca`
+   (i64 alloca) → reads got cell address, not cell value. FIX: Store cell
+   pointer (bitcast from addr) directly in `namedValues_` with `boxedVarTypes_`
+   type info. IDENTIFIER reads now dereference via cell pointer.
+
+6. **Multiple closures share captured cell**: Both closure-creation paths in
+   `codegen_lower_stmt.cpp` allocated new heap cells unconditionally → captured
+   variables copied instead of shared (violated capture-by-reference). FIX:
+   Extracted `boxVariableForCapture()` helper in `codegen_lower.cpp` — reuses
+   existing boxed cell if already captured, allocates new cell otherwise.
+   Replaced both inline boxing blocks with helper calls.
+
+Wiki pages updated:
+- `concepts/variant_types.md` — Documented value construction syntax, cell
+  sharing, and captured-variable read behavior
+

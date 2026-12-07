@@ -145,12 +145,67 @@ llvm::Type* CodeGenLower::llvmTypeForBinSigType(const BinSigType& bt) {
     }
 }
 
+llvm::Value* CodeGenLower::boxVariableForCapture(const std::string& name) {
+    // If already boxed, reuse existing cell pointer (capture-by-reference).
+    auto bit = boxedVarTypes_.find(name);
+    if (bit != boxedVarTypes_.end()) {
+        auto nvIt = namedValues_.find(name);
+        if (nvIt != namedValues_.end()) {
+            return builder_.CreatePtrToInt(nvIt->second, builder_.getInt64Ty(), name + "_cell_addr");
+        }
+    }
+
+    // Not boxed yet — allocate a new cell and move the variable's value into it.
+    llvm::Function* fn = builder_.GetInsertBlock()->getParent();
+    llvm::AllocaInst* alloca = nullptr;
+    auto nvIt = namedValues_.find(name);
+    if (nvIt != namedValues_.end())
+        alloca = llvm::dyn_cast<llvm::AllocaInst>(nvIt->second);
+    llvm::Type* cellTy = alloca ? alloca->getAllocatedType() : builder_.getInt64Ty();
+
+    llvm::Value* cellSize = builder_.getInt64(8);
+    llvm::Function* mallocFn = module_->getFunction("at_malloc");
+    if (!mallocFn) {
+        llvm::FunctionType* mallocType =
+            llvm::FunctionType::get(builder_.getPtrTy(), {builder_.getInt64Ty()}, false);
+        mallocFn = llvm::Function::Create(mallocType,
+                                          llvm::Function::ExternalLinkage, "at_malloc", module_.get());
+    }
+    llvm::Value* cellPtr = builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
+    llvm::Value* val = builder_.CreateLoad(cellTy, nvIt->second, name + "_val");
+    llvm::Value* cellPtrTyped =
+        builder_.CreateBitCast(cellPtr, cellTy->getPointerTo(), name + "_cell_typed");
+    builder_.CreateStore(val, cellPtrTyped);
+    namedValues_[name] = cellPtrTyped;
+    boxedVarTypes_[name] = cellTy;
+
+    return builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(), name + "_cell_addr");
+}
+
 bool CodeGenLower::registerVariantVar(const std::string& varName, const AstPtr& typeNode) {
-    if (!typeNode || typeNode->kind != "base_type") return false;
+    if (!typeNode) return false;
+
+    // Recursively unwrap wrapper nodes (type / base_type / complex_type / expr)
+    // to find the actual base_type node containing the enum_list.
+    AstPtr baseType = typeNode;
+    while (baseType && baseType->kind != "base_type") {
+        bool foundChild = false;
+        for (const auto& c : baseType->children) {
+            if (c && (c->kind == "type" || c->kind == "base_type" ||
+                      c->kind == "complex_type" || c->kind == "expr")) {
+                baseType = c;
+                foundChild = true;
+                break;
+            }
+        }
+        if (!foundChild) break;
+    }
+
+    if (!baseType || baseType->kind != "base_type") return false;
 
     // Find enum_list child
     AstPtr enumList = nullptr;
-    for (const auto& c : typeNode->children) {
+    for (const auto& c : baseType->children) {
         if (c && c->kind == "enum_list") { enumList = c; break; }
     }
     if (!enumList) return false;

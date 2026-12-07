@@ -55,9 +55,16 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
                                                    builder_.getInt64((int64_t)(i + 1)), "cap_field_" + capturedNames[i]);
         llvm::Value* addr_val = builder_.CreateLoad(builder_.getInt64Ty(), fieldPtr, capturedNames[i] + "_addr");
 
-        llvm::AllocaInst* capAlloca = createEntryBlockAlloca(innerFn, capturedNames[i], builder_.getInt64Ty());
-        builder_.CreateStore(addr_val, capAlloca);
-        namedValues_[capturedNames[i]] = capAlloca;
+        // Determine the cell's LLVM type (set during capture in enclosing scope).
+        auto bit = boxedVarTypes_.find(capturedNames[i]);
+        llvm::Type* cellTy = (bit != boxedVarTypes_.end()) ? bit->second : builder_.getInt64Ty();
+
+        // Convert cell address to typed pointer. Store the pointer directly in
+        // namedValues_ so that IDENTIFIER reads dereference via boxedVarTypes_
+        // (load the actual value from the cell, not the cell address).
+        llvm::Value* cellPtr = builder_.CreateIntToPtr(addr_val, cellTy->getPointerTo(), capturedNames[i] + "_cell_ptr");
+        namedValues_[capturedNames[i]] = cellPtr;
+        boxedVarTypes_[capturedNames[i]] = cellTy;
         capturedVarOffsets_[capturedNames[i]] = i + 1;
     }
 

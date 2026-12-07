@@ -100,7 +100,11 @@ TypePtr binSigToType(const BinSigType& t) {
         case BinSigType::Variant: {
             auto vt = std::make_shared<VariantType>();
             for (const auto& m : t.variantMembers) {
-                vt->members.push_back(binSigToType(*m));
+                if (m) {
+                    vt->members.push_back(binSigToType(*m));
+                } else {
+                    vt->members.push_back(makePrimitive(PrimitiveType::Kind::Unknown, "unknown"));
+                }
             }
             vt->memberNames = t.variantMemberNames;
             vt->memberIsUnit.reserve(t.variantMemberIsUnit.size());

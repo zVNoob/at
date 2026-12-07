@@ -59,6 +59,25 @@ x : expr -> Type                   // Cast expr to type, bind to x
 - No RTTI IDs needed — integer index is the tag
 - No variant type equality required — member order defines identity
 - Nested variants supported (member can be another VARIANT type)
+- `registerVariantVar()` unwraps wrapper nodes (`type`, `base_type`, `complex_type`, `expr`) to find the `base_type` containing `enum_list`
+- Unit member casts bind the tag value (i64) since payload is null
+- Captured variables inside closures are read via cell pointer (stored in `namedValues_` with `boxedVarTypes_` type info), not via capAlloca address
+- Multiple closures share the same captured cell via `boxVariableForCapture()` helper — reuses existing boxed cell if already captured
+
+## Variant Value Construction
+
+Variant values are constructed as `{ i32 tag, i8* payload }` heap-allocated structs:
+
+```
+// Construct typed member:
+%{ Int: int, Dec: decimal } v = %{ Int: 42 };   // tag=0, payload=&heap_cell(42)
+%{ Int: int, Dec: decimal } v = %{ Dec: 3.14 };  // tag=1, payload=&heap_cell(3.14)
+
+// Construct unit member:
+%{ Red, Green, Blue } v = %{ Red };              // tag=0, payload=null
+```
+
+The tag is the 0-based index of the member in the declaration order. The payload is a pointer to a heap cell containing the member's value (for typed members) or null (for unit members).
 
 ## Related Pages
 

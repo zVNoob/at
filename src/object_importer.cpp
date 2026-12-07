@@ -112,8 +112,10 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             // Resolve variant members from the imported module's type table.
             for (const auto& m : entry.variant_members) {
                 if (m.type_index == ATSigTypeVariantMemberNoneTypeIndex) {
-                    // Unit member — no type reference
-                    t.variantMembers.push_back(nullptr);
+                    // Unit member — no type reference. Use a placeholder type
+                    // (PUnknown) so that binSigToType() doesn't dereference null.
+                    t.variantMembers.push_back(std::make_shared<BinSigType>(
+                        BinSigType::prim(BinSigType::PUnknown)));
                     t.variantMemberNames.push_back(m.name);
                     t.variantMemberIsUnit.push_back(true);
                 } else if (m.type_index < module.type_table.size()) {

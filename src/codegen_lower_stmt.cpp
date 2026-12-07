@@ -84,40 +84,8 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                         if (paramNames.count(name)) continue;
                         auto it = namedValues_.find(name);
                         if (it != namedValues_.end()) {
-                            llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
-                            llvm::Value* cellSize = builder_.getInt64(8);
-                            llvm::Function* mallocFn = module_->getFunction("at_malloc");
-                            if (!mallocFn) {
-                                llvm::FunctionType* mallocType =
-                                    llvm::FunctionType::get(builder_.getPtrTy(),
-                                                            {builder_.getInt64Ty()}, false);
-                                mallocFn = llvm::Function::Create(mallocType,
-                                    llvm::Function::ExternalLinkage, "at_malloc", module_.get());
-                            }
-                            llvm::Value* cellPtr =
-                                builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
-                            // Determine the captured variable's type from its alloca.
-                            llvm::AllocaInst* boxedAlloca =
-                                llvm::dyn_cast<llvm::AllocaInst>(it->second);
-                            llvm::Type* cellTy = boxedAlloca
-                                ? boxedAlloca->getAllocatedType()
-                                : builder_.getInt64Ty();
-                            // Load the current value using the alloca's type.
-                            llvm::Value* val =
-                                builder_.CreateLoad(cellTy, it->second, name + "_val");
-                            // Store into the heap cell using the same type.
-                            llvm::Value* cellPtrTyped =
-                                builder_.CreateBitCast(cellPtr, cellTy->getPointerTo(),
-                                                       name + "_cell_typed");
-                            builder_.CreateStore(val, cellPtrTyped);
-                            // Store the typed cell pointer so enclosing-scope reads
-                            // know what type to load from the cell.
-                            namedValues_[name] = cellPtrTyped;
-                            boxedVarTypes_[name] = cellTy;
                             freeVarNames.push_back(name);
-                            freeVarValues.push_back(
-                                builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),
-                                                        name + "_cell_addr"));
+                            freeVarValues.push_back(boxVariableForCapture(name));
                         }
                     }
                 }
@@ -303,40 +271,8 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                                 if (paramNames.count(name)) continue;
                                 auto it2 = namedValues_.find(name);
                                 if (it2 != namedValues_.end()) {
-                                    llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
-                                    llvm::Value* cellSize = builder_.getInt64(8);
-                                    llvm::Function* mallocFn = module_->getFunction("at_malloc");
-                                    if (!mallocFn) {
-                                        llvm::FunctionType* mallocType =
-                                            llvm::FunctionType::get(builder_.getPtrTy(),
-                                                                    {builder_.getInt64Ty()}, false);
-                                        mallocFn = llvm::Function::Create(mallocType,
-                                            llvm::Function::ExternalLinkage, "at_malloc", module_.get());
-                                    }
-                                    llvm::Value* cellPtr =
-                                        builder_.CreateCall(mallocFn, {cellSize}, name + "_cell");
-                                    // Determine the captured variable's type from its alloca.
-                                    llvm::AllocaInst* boxedAlloca =
-                                        llvm::dyn_cast<llvm::AllocaInst>(it2->second);
-                                    llvm::Type* cellTy = boxedAlloca
-                                        ? boxedAlloca->getAllocatedType()
-                                        : builder_.getInt64Ty();
-                                    // Load the current value using the alloca's type.
-                                    llvm::Value* val =
-                                        builder_.CreateLoad(cellTy, it2->second, name + "_val");
-                                    // Store into the heap cell using the same type.
-                                    llvm::Value* cellPtrTyped =
-                                        builder_.CreateBitCast(cellPtr, cellTy->getPointerTo(),
-                                                               name + "_cell_typed");
-                                    builder_.CreateStore(val, cellPtrTyped);
-                                    // Store the typed cell pointer so enclosing-scope reads
-                                    // know what type to load from the cell.
-                                    namedValues_[name] = cellPtrTyped;
-                            boxedVarTypes_[name] = cellTy;
                                     freeVarNames.push_back(name);
-                                    freeVarValues.push_back(
-                                        builder_.CreatePtrToInt(cellPtr, builder_.getInt64Ty(),
-                                                                name + "_cell_addr"));
+                                    freeVarValues.push_back(boxVariableForCapture(name));
                                 }
                             }
                         }
@@ -678,29 +614,38 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                             builder_.SetInsertPoint(matchBB);
                             llvm::Value* payloadPtr = builder_.CreateGEP(builder_.getInt32Ty(), variantPtr,
                                                                           builder_.getInt64(1), "variant_payload_gep");
-                            llvm::Value* payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payloadPtr, "variant_payload");
 
-                            // Determine the payload type based on member type
-                            if (memberIdx < vvi.memberLlvmTypes.size()) {
-                                llvm::Type* payloadTy = vvi.memberLlvmTypes[memberIdx];
-                                if (payloadTy->isDoubleTy()) {
-                                    payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
-                                    payload = builder_.CreateLoad(builder_.getDoubleTy(), payload, "variant_val_dec");
-                                } else if (payloadTy->isPointerTy()) {
-                                    payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
-                                    payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payload, "variant_val_ptr");
-                                } else {
-                                    payload = builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed");
-                                    payload = builder_.CreateLoad(builder_.getInt64Ty(), payload, "variant_val_int");
-                                }
+                            // Unit members have null payload — bind the tag value instead.
+                            if (vvi.memberIsUnit[memberIdx]) {
+                                llvm::Value* tagVal = builder_.getInt32(static_cast<int>(memberIdx));
+                                llvm::AllocaInst* bindAlloca = createEntryBlockAlloca(fn2, bindName, builder_.getInt64Ty());
+                                builder_.CreateStore(builder_.CreateSExt(tagVal, builder_.getInt64Ty()), bindAlloca);
+                                namedValues_[bindName] = bindAlloca;
                             } else {
-                                payload = builder_.CreateLoad(builder_.getInt64Ty(), builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed"), "variant_val_int");
-                            }
+                                llvm::Value* payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payloadPtr, "variant_payload");
 
-                            // Create alloca for the binding and store the value
-                            llvm::AllocaInst* bindAlloca = createEntryBlockAlloca(fn2, bindName, payload->getType());
-                            builder_.CreateStore(payload, bindAlloca);
-                            namedValues_[bindName] = bindAlloca;
+                                // Determine the payload type based on member type
+                                if (memberIdx < vvi.memberLlvmTypes.size()) {
+                                    llvm::Type* payloadTy = vvi.memberLlvmTypes[memberIdx];
+                                    if (payloadTy->isDoubleTy()) {
+                                        payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
+                                        payload = builder_.CreateLoad(builder_.getDoubleTy(), payload, "variant_val_dec");
+                                    } else if (payloadTy->isPointerTy()) {
+                                        payload = builder_.CreateBitCast(payload, payloadTy->getPointerTo(), "payload_typed");
+                                        payload = builder_.CreateLoad(builder_.getInt8PtrTy(), payload, "variant_val_ptr");
+                                    } else {
+                                        payload = builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed");
+                                        payload = builder_.CreateLoad(builder_.getInt64Ty(), payload, "variant_val_int");
+                                    }
+                                } else {
+                                    payload = builder_.CreateLoad(builder_.getInt64Ty(), builder_.CreateBitCast(payload, builder_.getInt64Ty()->getPointerTo(), "payload_typed"), "variant_val_int");
+                                }
+
+                                // Create alloca for the binding and store the value
+                                llvm::AllocaInst* bindAlloca = createEntryBlockAlloca(fn2, bindName, payload->getType());
+                                builder_.CreateStore(payload, bindAlloca);
+                                namedValues_[bindName] = bindAlloca;
+                            }
 
                             builder_.CreateStore(builder_.getInt1(true), successFlag);
                             builder_.CreateBr(thenBB);
