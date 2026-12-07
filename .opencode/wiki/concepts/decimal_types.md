@@ -4,7 +4,7 @@ tags: [concept, codegen, llvm, decimal, double]
 sourceRefs:
 - src/codegen_lower_expr.cpp
 - src/codegen_lower_stmt.cpp
-lastReviewed: 2026-12-05
+lastReviewed: 2026-12-07
 ---
 
 # Decimal Type Handling
@@ -42,7 +42,9 @@ If not `useFP`:
 
 ## Interpreter Compatibility
 
-Bare expression statements store results to `__at_last_value` (i64 global). Double values are bitcast to i64 via `CreateBitCast(double, i64Ty, "d2i")` before storing. `main()` loads `__at_last_value` as i64 and returns it — the interpreter's `run()` always returns `Kind::Int` from `main()`.
+Bare expression statements store results to `__at_last_value` (i64 global). Double values are bitcast to i64 via `CreateBitCast(double, i64Ty, "d2i")` before storing. `main()` loads `__at_last_value` as i64 and returns it.
+
+The interpreter sets `__at_last_value_type` (0=unset, 1=int, 2=decimal) based on the expression's LLVM type during lowering. `Interpreter::callJitSymbol()` calls `main()` via JIT first, then reads `__at_last_value_type` to determine whether to interpret the return value as `int64_t` or `double`. This enables decimal function calls (e.g. `add_d(100.5, 25.25)` → `double`) to work through the JIT path.
 
 ## Example
 
@@ -56,4 +58,5 @@ z = x + y;                // fadd(double, double) → double result
 
 - [[entities/codegen_lower_expr]] — Expression lowering implementation
 - [[entities/codegen_lower_stmt]] — Statement lowering implementation
+- [[entities/interpreter]] — Interpreter with ORC JIT, callJitSymbol decimal handling
 - [[concepts/pointer_types]] — Pointer type (i8*) handling

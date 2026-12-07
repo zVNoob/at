@@ -48,6 +48,13 @@ struct Value {
     std::function<void(Value&)> destructor;
 };
 
+// Result of calling a JIT symbol. Can hold either an int64 or a double
+// (stored as int64 bit pattern), with isDouble indicating which.
+struct JitCallResult {
+    int64_t intBits = 0;
+    bool isDouble = false;
+};
+
 struct ObjectDeleter {
     void operator()(std::map<std::string, Value>* p) const {
         if (p) {
@@ -103,7 +110,7 @@ public:
                    const std::vector<std::string>& initFuncs = {},
                    const std::string& initFuncName = "");
 
-    int64_t callJitSymbol(const std::string& name);
+    JitCallResult callJitSymbol(const std::string& name);
 
 private:
     EnvironmentPtr globals_;

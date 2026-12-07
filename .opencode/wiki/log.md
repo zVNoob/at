@@ -135,3 +135,16 @@ Quirks recorded:
 - Legacy cast_stmt and unwrap syntax kept for backward compatibility
 
 All 14 existing tests pass via `make test`.
+
+## [2026-12-07] fix | Decimal function calls through JIT
+
+Fixed `Interpreter::callJitSymbol()` reading `__at_last_value_type` **before** calling `main()` via JIT. The flag was always 0 (initial value) at read time, so decimal return values were always misinterpreted as `int64_t`. FIX: Call `main()` first, then read `__at_last_value_type` to determine whether to reinterpret the i64 return bits as `double`. This enables decimal function calls (e.g. `add_d(100.5, 25.25)` → `double`) through the JIT path.
+
+Also removed external-call fallback decimal heuristic (now handled by `emitTemplateMetaFunc` correctly reading `-> type` annotations as `double` for decimal return types).
+
+Wiki pages updated:
+- `concepts/decimal_types.md` — Updated to document `callJitSymbol` decimal handling
+
+Re-added decimal test cases to `tests/calculator_test.cpp` (add_d, sub_d, mul_d, div_d with positive, negative, and zero edge cases).
+
+All 16 tests pass via `make test` (15 original + calculator_test + variant_semantic).

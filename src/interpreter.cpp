@@ -266,18 +266,33 @@ bool Interpreter::jitModule(const AstPtr& root, SemanticAnalyzer& sem,
     return true;
 }
 
-int64_t Interpreter::callJitSymbol(const std::string& name) {
-    if (!jitImpl_ || !jitImpl_->initialized) return 0;
+
+JitCallResult Interpreter::callJitSymbol(const std::string& name) {
+    JitCallResult result;
+    if (!jitImpl_ || !jitImpl_->initialized) return result;
 
     auto symOrErr = jitImpl_->jit->lookup(name);
     if (!symOrErr) {
         std::cerr << "interpreter: symbol '" << name << "' not found in JIT\n";
-        return 0;
+        return result;
     }
 
+    // Call the function first. main() returns i64 in the ABI; for double returns,
+    // __at_last_value holds the bitcast double bits and main returns those i64 bits.
     using FnType = int64_t (*)();
     FnType fn = symOrErr->toPtr<FnType>();
-    return fn();
+    result.intBits = fn();
+
+    // Read the __at_last_value_type flag AFTER the call to determine
+    // whether main returned an int (1) or decimal (2).
+    auto typeSym = jitImpl_->jit->lookup({jitImpl_->jit->getMainJITDylib()}, "__at_last_value_type");
+    if (typeSym) {
+        uint8_t* typePtr = typeSym->toPtr<uint8_t*>();
+        if (*typePtr == 2) {
+            result.isDouble = true;
+        }
+    }
+    return result;
 }
 
 // Check if AST contains any IMPORT statements
@@ -937,7 +952,7 @@ Value Interpreter::run(const AstPtr& root) {
     }
 
     // Call main via JIT
-    int64_t resultVal = callJitSymbol("main");
+    auto jitResult = callJitSymbol("main");
 
     // If there were imported modules, return a module object instead of raw i64.
     // The import expression's result (descriptor pointer) is stored in __at_last_value.
@@ -949,8 +964,13 @@ Value Interpreter::run(const AstPtr& root) {
     }
 
     Value v;
-    v.kind = Value::Kind::Int;
-    v.intValue = resultVal;
+    if (jitResult.isDouble) {
+        v.kind = Value::Kind::Decimal;
+        memcpy(&v.decimalValue, &jitResult.intBits, sizeof(double));
+    } else {
+        v.kind = Value::Kind::Int;
+        v.intValue = jitResult.intBits;
+    }
     return v;
 }
 
