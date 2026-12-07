@@ -168,4 +168,12 @@ unsupported `llvm.sh` script from apt.llvm.org.
 Wiki pages updated:
 - `concepts/build_configuration.md` — Added CI section
 
+## [2026-12-08] fix | Enable parallel builds in CI workflow
+
+Added `-j$(nproc)` to `make debug` and `make test` in `.github/workflows/ci.yml`
+to use all available cores on GitHub Actions runners.
+
+Updated `concepts/build_configuration.md` to document parallel builds.
+
+
 
