@@ -42,6 +42,18 @@ jobs:
       - name: Build debug
         run: make debug -j$(nproc)
 
+      - name: Debug: capture build failure state
+        if: failure()
+        run: |
+          echo "=== .build directory ==="
+          ls -la .build/ 2>/dev/null || echo ".build does not exist"
+          echo "=== .build dependency files mentioning sig_binary ==="
+          grep -rl "sig_binary" .build/ 2>/dev/null || echo "none found"
+          echo "=== .build dependency files mentioning sig_format ==="
+          grep -rl "sig_format" .build/ 2>/dev/null || echo "none found"
+          echo "=== git log ==="
+          git log --oneline -5
+
       - name: Run tests
         run: make test -j$(nproc)
 
