@@ -654,8 +654,11 @@ void ATSigWriter::patch_types() {
             coff += 4; // skip field_count
             for (uint32_t i = 0; i < field_count; ++i) {
                 // member: [type_off:4B][name_len:2B][name:N]
-                write_u32(type_data_, coff,
-                          type_entry_offsets_[read_u32(type_data_.data() + coff)]);
+                uint32_t raw_off = read_u32(type_data_.data() + coff);
+                if (raw_off != ATSigTypeVariantMemberNoneTypeIndex) {
+                    write_u32(type_data_, coff,
+                              type_entry_offsets_[raw_off]);
+                }
                 uint16_t name_len = read_u16(type_data_.data() + coff + 4);
                 coff += 6 + name_len;
             }
@@ -851,13 +854,14 @@ uint32_t ATSigWriter::addVariantType(std::string_view name,
     type_data_.push_back((fieldCount >> 24) & 0xFF);
 
     // For each member: [type_off:4B][name_len:2B][name:N]
-    // type_off is written as type index; patch_types() will convert to absolute offset.
+    // Unit members use ATSigTypeVariantMemberNoneTypeIndex sentinel.
     for (uint32_t i = 0; i < fieldCount; ++i) {
-        // type_off (4 bytes)
-        type_data_.push_back(memberTypeIdxs[i] & 0xFF);
-        type_data_.push_back((memberTypeIdxs[i] >> 8) & 0xFF);
-        type_data_.push_back((memberTypeIdxs[i] >> 16) & 0xFF);
-        type_data_.push_back((memberTypeIdxs[i] >> 24) & 0xFF);
+        // type_off (4 bytes): use sentinel for unit members
+        uint32_t typeIdx = memberIsUnit[i] ? ATSigTypeVariantMemberNoneTypeIndex : memberTypeIdxs[i];
+        type_data_.push_back(typeIdx & 0xFF);
+        type_data_.push_back((typeIdx >> 8) & 0xFF);
+        type_data_.push_back((typeIdx >> 16) & 0xFF);
+        type_data_.push_back((typeIdx >> 24) & 0xFF);
         // name_len (2 bytes)
         uint16_t nameLen = static_cast<uint16_t>(memberNames[i].size());
         type_data_.push_back(nameLen & 0xFF);

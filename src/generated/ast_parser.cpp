@@ -1548,7 +1548,7 @@ namespace parser {
 
   case 54: // base_type: '%' '{' enum_list '}'
 #line 147 "src/syntax.ast.y"
-                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); }
+                                 { yylhs.value.as < at::AstPtr > () = at::makeNode("base_type", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); }
 #line 1553 "src/generated/ast_parser.cpp"
     break;
 
@@ -1608,7 +1608,7 @@ namespace parser {
 
   case 64: // enum: IDENTIFIER ':' type
 #line 161 "src/syntax.ast.y"
-                          { yylhs.value.as < at::AstPtr > () = at::makeNode("enum", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
+                          { yylhs.value.as < at::AstPtr > () = at::makeNode("enum", "", {yylhs.location.begin.line, yylhs.location.begin.column}); if (yystack_[2].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[2].value.as < at::AstPtr > ()); if (yystack_[1].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[1].value.as < at::AstPtr > ()); if (yystack_[0].value.as < at::AstPtr > ()) yylhs.value.as < at::AstPtr > ()->children.push_back(yystack_[0].value.as < at::AstPtr > ()); }
 #line 1613 "src/generated/ast_parser.cpp"
     break;
 

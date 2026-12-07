@@ -128,6 +128,10 @@ private:
     };
     std::map<std::string, VariantVarInfo> variantVarTypes_;
 
+    // Extract variant member info from a '%{ ... }' type AST node and
+    // populate variantVarTypes_[varName]. Returns true if the type is a variant.
+    bool registerVariantVar(const std::string& varName, const AstPtr& typeNode);
+
     // Maps imported function name -> its return type (from .at.sigs of imported module).
     // Used in the external-call fallback path to generate correct call signatures
     // for functions returning void, double, or pointers instead of always i64.

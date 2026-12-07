@@ -39,6 +39,14 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         }
 
         llvm::Type* varType = initVal ? initVal->getType() : builder_.getInt64Ty();
+        // Check if the type annotation is a variant type %{ ... }
+        AstPtr typeNode = nullptr;
+        if (node->children.size() >= 3 && node->children[2] && node->children[2]->kind == "type") {
+            typeNode = node->children[2];
+        }
+        if (typeNode && registerVariantVar(varName, typeNode)) {
+            varType = llvmTypeForBinSigType(BinSigType::wrap(BinSigType::Variant, BinSigType()));
+        }
         llvm::Function* fn = builder_.GetInsertBlock()->getParent();
         llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn, varName, varType);
 
@@ -163,6 +171,15 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         }
 
         llvm::Type* varType = initVal ? initVal->getType() : builder_.getInt64Ty();
+        // Check if the type annotation is a variant type %{ ... }
+        AstPtr typeNode = nullptr;
+        if (node->children[0] && node->children[0]->children.size() >= 3 &&
+            node->children[0]->children[2] && node->children[0]->children[2]->kind == "type") {
+            typeNode = node->children[0]->children[2];
+        }
+        if (typeNode && registerVariantVar(varName, typeNode)) {
+            varType = llvmTypeForBinSigType(BinSigType::wrap(BinSigType::Variant, BinSigType()));
+        }
         llvm::Function* fn = builder_.GetInsertBlock()->getParent();
         llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn, varName, varType);
 

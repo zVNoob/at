@@ -109,13 +109,26 @@ static BinSigType atsigEntryToBinSigType(const ATSigTypeEntry& entry,
             break;
         case ATSigTag::VARIANT: {
             t.tag = BinSigType::Variant;
-            // Variant member types are stored as type indices into the module's type table.
-            // We resolve them by index. The variant entry itself doesn't store members
-            // inline; instead, the reader already resolved them. Here we create a placeholder
-            // that will be filled in by semantic analysis/codegen using the variant's
-            // type index to look up members from the imported module's type table.
-            // For now, mark as variant with empty members; actual member resolution
-            // happens via the imported module's .at.sigs data.
+            // Resolve variant members from the imported module's type table.
+            for (const auto& m : entry.variant_members) {
+                if (m.type_index == ATSigTypeVariantMemberNoneTypeIndex) {
+                    // Unit member — no type reference
+                    t.variantMembers.push_back(nullptr);
+                    t.variantMemberNames.push_back(m.name);
+                    t.variantMemberIsUnit.push_back(true);
+                } else if (m.type_index < module.type_table.size()) {
+                    t.variantMembers.push_back(std::make_shared<BinSigType>(
+                        atsigEntryToBinSigType(module.type_table[m.type_index], module)));
+                    t.variantMemberNames.push_back(m.name);
+                    t.variantMemberIsUnit.push_back(false);
+                } else {
+                    // Dangling reference — use unknown
+                    t.variantMembers.push_back(std::make_shared<BinSigType>(
+                        BinSigType::prim(BinSigType::PUnknown)));
+                    t.variantMemberNames.push_back(m.name);
+                    t.variantMemberIsUnit.push_back(false);
+                }
+            }
             break;
         }
         default:

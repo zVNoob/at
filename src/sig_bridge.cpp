@@ -43,6 +43,16 @@ BinSigType typeToBinSig(const TypePtr& t) {
     if (auto r = std::dynamic_pointer_cast<ReferenceType>(t)) return BinSigType::wrap(BinSigType::Ref, typeToBinSig(r->referent));
     if (auto a = std::dynamic_pointer_cast<ArrayType>(t)) return BinSigType::wrap(BinSigType::Array, typeToBinSig(a->element));
     if (auto f = std::dynamic_pointer_cast<FutureType>(t)) return BinSigType::wrap(BinSigType::Future, typeToBinSig(f->element));
+    if (auto v = std::dynamic_pointer_cast<VariantType>(t)) {
+        BinSigType r;
+        r.tag = BinSigType::Variant;
+        for (size_t i = 0; i < v->members.size(); ++i) {
+            r.variantMembers.push_back(std::make_shared<BinSigType>(typeToBinSig(v->members[i])));
+            r.variantMemberNames.push_back(i < v->memberNames.size() ? v->memberNames[i] : "");
+            r.variantMemberIsUnit.push_back(i < v->memberIsUnit.size() && v->memberIsUnit[i]);
+        }
+        return r;
+    }
     if (auto f = std::dynamic_pointer_cast<FunctionType>(t)) {
         BinSigType r;
         r.tag = BinSigType::Func;
@@ -87,6 +97,28 @@ TypePtr binSigToType(const BinSigType& t) {
             return makeReference(t.elementType ? binSigToType(*t.elementType) : nullptr, false);
         case BinSigType::Future:
             return makeFuture(t.elementType ? binSigToType(*t.elementType) : nullptr);
+        case BinSigType::Variant: {
+            auto vt = std::make_shared<VariantType>();
+            for (const auto& m : t.variantMembers) {
+                vt->members.push_back(binSigToType(*m));
+            }
+            vt->memberNames = t.variantMemberNames;
+            vt->memberIsUnit.reserve(t.variantMemberIsUnit.size());
+            for (uint8_t u : t.variantMemberIsUnit) vt->memberIsUnit.push_back(u != 0);
+            // Build name
+            std::string nm = "variant<";
+            for (size_t i = 0; i < vt->members.size(); ++i) {
+                if (i > 0) nm += ", ";
+                if (vt->memberIsUnit[i]) {
+                    nm += vt->memberNames[i];
+                } else {
+                    nm += vt->memberNames[i] + ": " + (vt->members[i] ? vt->members[i]->name : "?");
+                }
+            }
+            nm += ">";
+            vt->name = nm;
+            return vt;
+        }
         case BinSigType::Tmpl: {
             auto c = std::make_shared<ClassType>();
             c->name = t.name;

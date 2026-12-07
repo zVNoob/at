@@ -139,6 +139,45 @@ llvm::Type* CodeGenLower::llvmTypeForBinSigType(const BinSigType& bt) {
     }
 }
 
+bool CodeGenLower::registerVariantVar(const std::string& varName, const AstPtr& typeNode) {
+    if (!typeNode || typeNode->kind != "base_type") return false;
+
+    // Find enum_list child
+    AstPtr enumList = nullptr;
+    for (const auto& c : typeNode->children) {
+        if (c && c->kind == "enum_list") { enumList = c; break; }
+    }
+    if (!enumList) return false;
+
+    VariantVarInfo vvi;
+    for (const auto& e : enumList->children) {
+        if (!e || e->kind != "enum") continue;
+
+        // enum: IDENTIFIER ':' type (typed) or IDENTIFIER (unit)
+        if (e->children.size() >= 3 &&
+            e->children[1] && e->children[1]->kind == "CHAR(58)") {
+            // Typed member: Name: type
+            std::string mname = e->children[0]->text;
+            AstPtr mtypeNode = e->children[2];
+            llvm::Type* mllvmTy = llvmTypeForAst(mtypeNode);
+            vvi.memberNames.push_back(mname);
+            vvi.memberLlvmTypes.push_back(mllvmTy);
+            vvi.memberIsUnit.push_back(0);
+        } else if (e->children.size() >= 1 &&
+                   e->children[0] && e->children[0]->kind == "IDENTIFIER") {
+            // Unit member: Name
+            std::string mname = e->children[0]->text;
+            vvi.memberNames.push_back(mname);
+            vvi.memberLlvmTypes.push_back(builder_.getInt64Ty()); // no payload
+            vvi.memberIsUnit.push_back(1);
+        }
+    }
+
+    if (vvi.memberNames.empty()) return false;
+    variantVarTypes_[varName] = vvi;
+    return true;
+}
+
 void CodeGenLower::addImportedModuleExports(const std::string& modName,
                                              const std::vector<std::string>& fnNames) {
     importedModuleExports_[modName] = fnNames;

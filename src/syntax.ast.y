@@ -144,7 +144,7 @@ type: base_type { $$ = at::makeNode("type", "", {@$.begin.line, @$.begin.column}
 
 base_type: IDENTIFIER %prec TYPE_REDUCE { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
          | complex_type %prec TYPE_REDUCE { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
-         | '%' '{' enum_list '}' { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($2) $$->children.push_back($2); } // Variant/enum type: %{ Int: int, Dec: decimal, None }
+         | '%' '{' enum_list '}' { $$ = at::makeNode("base_type", "", {@$.begin.line, @$.begin.column}); if ($3) $$->children.push_back($3); } // Variant/enum type: %{ Int: int, Dec: decimal, None }
 
 complex_type: '`' expr '`' { $$ = at::makeNode("complex_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Typeof
             | IDENTIFIER "<|" template_arg_list "|>" { $$ = at::makeNode("complex_type", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); if ($4) $$->children.push_back($4); } // template
@@ -158,7 +158,7 @@ type_list: type { $$ = at::makeNode("type_list", "", {@$.begin.line, @$.begin.co
          | type_list ',' type { $$ = at::makeNode("type_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); }
 
 // Variant/enum member: IDENTIFIER ':' type (typed) or IDENTIFIER (unit)
-enum: IDENTIFIER ':' type { $$ = at::makeNode("enum", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($3) $$->children.push_back($3); } // Typed variant member: Int: int
+enum: IDENTIFIER ':' type { $$ = at::makeNode("enum", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); if ($2) $$->children.push_back($2); if ($3) $$->children.push_back($3); } // Typed variant member: Int: int
      | IDENTIFIER { $$ = at::makeNode("enum", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); } // Unit variant member: None
 
 enum_list: enum { $$ = at::makeNode("enum_list", "", {@$.begin.line, @$.begin.column}); if ($1) $$->children.push_back($1); }
