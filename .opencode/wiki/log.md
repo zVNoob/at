@@ -148,3 +148,15 @@ Wiki pages updated:
 Re-added decimal test cases to `tests/calculator_test.cpp` (add_d, sub_d, mul_d, div_d with positive, negative, and zero edge cases).
 
 All 16 tests pass via `make test` (15 original + calculator_test + variant_semantic).
+
+## [2026-12-08] add | GitHub Actions CI workflow
+
+Added `.github/workflows/ci.yml` with multiple steps:
+
+- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are not yet available on Ubuntu 26.04 (resolute)
+- **Steps**: checkout (`actions/checkout@v5`, Node.js 24 compatible) → install LLVM 17 → restore `.build/` cache → build debug → run tests → save `.build/` cache on success
+- **Cache**: keyed on hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for incremental builds
+
+Wiki pages updated:
+- `concepts/build_configuration.md` — Added CI section
+

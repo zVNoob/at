@@ -4,7 +4,7 @@ tags: [concept, build, linking]
 sourceRefs:
 - Makefile
 - src/main.cpp
-lastReviewed: 2026-12-04
+lastReviewed: 2026-12-08
 ---
 
 # Build Configuration — Flags and Linking
@@ -47,7 +47,19 @@ cc -shared <obj.o> -o <output.so>
 - `make clean` — Remove `.build/`
 - `make dump` — Build `dump_ast` tool
 
+## GitHub Actions CI
+
+`.github/workflows/ci.yml` runs on push and pull requests to `main`:
+
+- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are not yet available
+  on Ubuntu 26.04 (resolute)
+- **Steps**: checkout → install LLVM 17 → restore `.build/` cache → build
+  debug → run tests → save `.build/` cache (on success)
+- **Cache key**: hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for
+  incremental caching
+
 ## Related Wiki Pages
 
 - [[entities/main_compiler]] — Linking in main.cpp
 - [[entities/codegen_lower]] — PIC code model for .so output
+- [[entities/interpreter]] — Interpreter with ORC JIT, callJitSymbol decimal handling
