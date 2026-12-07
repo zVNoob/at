@@ -190,5 +190,22 @@ build error:
 
 Updated `concepts/build_configuration.md` to document debug steps.
 
+## [2026-12-08] fix | Remove build artifacts from git tracking (CI fix)
+
+CI was failing because `.build/` directory was tracked in git with stale
+`.o` and `.d` files referencing deleted headers (`src/sig_binary.h`,
+`src/sig_format.h`). Make saw stale `.d` dependencies on missing headers
+and had no rule to make them.
+
+Fixes:
+- Added `.gitignore` with `.build/`, `main`, `dump_ast`, `*.o`, `*.d`
+- Removed all tracked build artifacts from git (`git rm -r --cached .build/`,
+  `*.o`, `*.d`, `main`, `dump_ast`, etc.)
+- Verified clean build + all 16 tests pass from scratch
+
+Wiki pages updated:
+- `concepts/build_configuration.md` — Added note about no build artifacts in git
+
+
 
 

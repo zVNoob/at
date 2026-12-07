@@ -61,6 +61,10 @@ cc -shared <obj.o> -o <output.so>
 - **Cache key**: hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for
   incremental caching
 - **Parallel builds**: `make debug -j$(nproc)` uses all available cores
+- **No build artifacts in git**: `.build/`, `main`, `dump_ast`, `*.o`, `*.d`
+  are in `.gitignore` and removed from tracking. This prevents stale
+  dependency files (`.d`) referencing deleted source headers from breaking
+  CI builds.
 
 ## Related Wiki Pages
 
