@@ -50,7 +50,7 @@ clean:
 
 -include $(DEPS)
 
-test: $(OBJS)
+test: $(OBJS) std_modules/io.o
 	@mkdir -p /tmp/opencode
 	for f in tests/*.cpp; do \
 		base=$$(basename $$f .cpp); \
