@@ -137,6 +137,13 @@ private:
     // for functions returning void, double, or pointers instead of always i64.
     std::map<std::string, BinSigType> importedFunctionReturnTypes_;
 
+    // Tracks the return type of `main` for the interpreter JIT path.
+    // Set during lowering based on the last expression's type.
+    // Used by callJitSymbol() to interpret the return value correctly.
+    llvm::Type* mainReturnType_ = nullptr;
+
+    llvm::Type* mainReturnType() const { return mainReturnType_; }
+
     std::vector<BinSigDecl> sigs_;
 
     std::vector<llvm::BasicBlock*> breakStack_;

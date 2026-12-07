@@ -228,6 +228,18 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     auto rit = importedFunctionReturnTypes_.find(calleeName);
                     if (rit != importedFunctionReturnTypes_.end()) {
                         retTy = llvmTypeForBinSigType(rit->second);
+                    } else {
+                        // Heuristic: if all args are double, assume decimal return type.
+                        bool allDouble = true;
+                        for (auto& a : args) {
+                            if (a->getType() != builder_.getDoubleTy()) {
+                                allDouble = false;
+                                break;
+                            }
+                        }
+                        if (allDouble && !args.empty()) {
+                            retTy = builder_.getDoubleTy();
+                        }
                     }
                     llvm::FunctionType* fnTy = llvm::FunctionType::get(retTy, argTys, false);
                     llvm::Function* extFn = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, calleeName, module_.get());

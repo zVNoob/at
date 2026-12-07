@@ -73,6 +73,12 @@ void CodeGenLower::declareRuntimeOps(bool isMainModule) {
             llvm::GlobalValue::ExternalLinkage,
             llvm::ConstantInt::get(module_->getContext(), llvm::APInt(64, 0)),
             "__at_last_value");
+        // Type flag for __at_last_value: 0=unset, 1=int, 2=decimal
+        new llvm::GlobalVariable(
+            *module_, builder_.getInt8Ty(), false,
+            llvm::GlobalValue::ExternalLinkage,
+            llvm::ConstantInt::get(module_->getContext(), llvm::APInt(8, 0)),
+            "__at_last_value_type");
     }
 }
 

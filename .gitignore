@@ -1,0 +1,29 @@
+# Build artifacts
+.build/
+main
+dump_ast
+
+# Object files and executables
+*.o
+*.d
+
+# Test binaries
+/tests/*.o
+/tests/*.d
+
+# Temporary test executables in /tmp
+/tmp/opencode/
+
+# Local test artifacts
+closure_test
+import_dia_main
+io_test
+*.bak
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

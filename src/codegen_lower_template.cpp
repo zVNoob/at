@@ -34,6 +34,8 @@ llvm::Function* CodeGenLower::emitTemplateMetaFunc(const std::string& name, cons
         return nullptr;
     }
 
+    // Read param types from func_arg_declare type annotations.
+    // func_arg_declare: IDENTIFIER ':' type  -> type is at children[2]
     AstPtr paramsNode = findChild(funcExpr, "func_arg_declare_list");
     std::vector<llvm::Type*> paramTys;
     std::vector<std::string> paramNames;
@@ -42,7 +44,12 @@ llvm::Function* CodeGenLower::emitTemplateMetaFunc(const std::string& name, cons
             if (!p || p->kind != "func_arg_declare") continue;
             if (!p->children.empty() && p->children[0] && p->children[0]->kind == "IDENTIFIER") {
                 paramNames.push_back(p->children[0]->text);
-                paramTys.push_back(builder_.getInt64Ty());
+                // Read the type annotation (children[2] after IDENTIFIER and ':')
+                llvm::Type* paramTy = builder_.getInt64Ty();
+                if (p->children.size() >= 3 && p->children[2] && p->children[2]->kind == "type") {
+                    paramTy = llvmTypeForAst(p->children[2]);
+                }
+                paramTys.push_back(paramTy);
             }
         }
     }
@@ -52,7 +59,16 @@ llvm::Function* CodeGenLower::emitTemplateMetaFunc(const std::string& name, cons
         paramNames.push_back("T" + std::to_string(i) + "_rtti");
     }
 
-    llvm::FunctionType* ft = llvm::FunctionType::get(builder_.getInt64Ty(), paramTys, false);
+    // Read return type from -> type annotation.
+    // The return type is a direct "type" child of funcExpr (param types are
+    // nested inside func_arg_declare nodes within func_arg_declare_list).
+    llvm::Type* retTy = builder_.getInt64Ty();
+    AstPtr retTypeNode = findChild(funcExpr, "type");
+    if (retTypeNode) {
+        retTy = llvmTypeForAst(retTypeNode);
+    }
+
+    llvm::FunctionType* ft = llvm::FunctionType::get(retTy, paramTys, false);
     std::string mangledName = numTmplParams > 0 ? name + "_meta" : name;
     if (!modulePrefix_.empty()) mangledName = modulePrefix_ + "_" + mangledName;
     llvm::Function* fn = llvm::Function::Create(ft, llvm::Function::ExternalLinkage, mangledName, module_.get());
@@ -74,7 +90,7 @@ llvm::Function* CodeGenLower::emitTemplateMetaFunc(const std::string& name, cons
     }
 
     if (!builder_.GetInsertBlock()->getTerminator()) {
-        builder_.CreateRet(builder_.getInt64(0));
+        builder_.CreateRet(llvm::Constant::getNullValue(retTy));
     }
     currentFunction_ = nullptr;
     if (savedBB) builder_.SetInsertPoint(savedBB);

@@ -101,9 +101,17 @@ complex_type: '`' expr '`' // Typeof
             | "@?" '(' func_arg_declare_list ')' "->" '(' type ')'
             | '*' type // Pointer
             | class
+            | '%' '{' enum_list '}' // Enum/Variant
 
 type_list: type
          | type_list ',' type
+
+enum: IDENTIFIER ':' type // Variant type
+    | IDENTIFIER // Unit type
+
+enum_list: enum
+         | enum_list ','
+         | enum_list ',' enum
 
 class: '#' '(' func_arg_declare_list ')' '{' scope '}' // Declare a class and the constructor
      | '#' '(' func_arg_declare_list ')' ':' type_list '{' scope '}' // With base classes
@@ -128,8 +136,8 @@ declare: ':' // Public
        | "!^:" // Const protected
        | "!~:" // Const private
 
-cast_stmt: expr "->" type // Cast expr to type
-         | IDENTIFIER ':' expr "->" type // Cast expr to type, with name IDENTIFIER, useful in case of same value casting to 2 different type
+cast_stmt: IDENTIFIER ':' expr "->" type // Cast expr to type, with name IDENTIFIER, useful in case of same value casting to 2 different type
+         | IDENTIFIER ':' expr "->" '.' IDENTIFIER
 
 cast_stmt_list: cast_stmt
               | cast_stmt_list ',' cast_stmt

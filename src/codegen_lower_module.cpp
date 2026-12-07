@@ -4,6 +4,24 @@ namespace at {
 
 llvm::Type* CodeGenLower::llvmTypeForAst(const AstPtr& typeNode) {
     if (!typeNode) return builder_.getInt64Ty();
+
+    // Recurse into wrapper nodes (type / base_type / complex_type / expr) to find
+    // the actual type specifier (IDENTIFIER with `0`, `3.14`, etc.).
+    if (typeNode->kind == "type" || typeNode->kind == "base_type" ||
+        typeNode->kind == "complex_type" || typeNode->kind == "expr") {
+        for (const auto& c : typeNode->children) {
+            if (c && (c->kind == "IDENTIFIER" || c->kind == "type" ||
+                      c->kind == "base_type" || c->kind == "complex_type" ||
+                      c->kind == "expr")) {
+                return llvmTypeForAst(c);
+            }
+            // Direct literal nodes inside typeof backticks
+            if (c && c->kind == "DECIMAL") return builder_.getDoubleTy();
+            if (c && c->kind == "INTEGER") return builder_.getInt64Ty();
+        }
+        return builder_.getInt64Ty();
+    }
+
     if (typeNode->kind == "IDENTIFIER") {
         if (typeNode->text == "int" || typeNode->text == "`0`")
             return builder_.getInt64Ty();
@@ -13,6 +31,9 @@ llvm::Type* CodeGenLower::llvmTypeForAst(const AstPtr& typeNode) {
             return builder_.getInt8PtrTy();
         return builder_.getInt64Ty();
     }
+    // Direct literal node
+    if (typeNode->kind == "DECIMAL") return builder_.getDoubleTy();
+    if (typeNode->kind == "INTEGER") return builder_.getInt64Ty();
     return builder_.getInt64Ty();
 }
 

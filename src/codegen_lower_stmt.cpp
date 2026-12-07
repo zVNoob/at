@@ -797,6 +797,11 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
             llvm::Value* v = lowerExpr(c);
             if (v) {
                 if (auto* gv = module_->getGlobalVariable("__at_last_value")) {
+                    if (auto* typeGv = module_->getGlobalVariable("__at_last_value_type")) {
+                        builder_.CreateStore(v->getType()->isDoubleTy()
+                            ? builder_.getInt8(2)
+                            : builder_.getInt8(1), typeGv, "set_last_val_type");
+                    }
                     if (v->getType()->isDoubleTy())
                         v = builder_.CreateBitCast(v, builder_.getInt64Ty(), "d2i");
                     builder_.CreateStore(v, gv);
