@@ -206,6 +206,13 @@ Fixes:
 Wiki pages updated:
 - `concepts/build_configuration.md` — Added note about no build artifacts in git
 
+## [2026-12-08] fix | Add libelf-dev to CI install step
+
+CI was failing because `src/elf_reader.h` includes `<gelf.h>` which is
+provided by the `libelf-dev` package on Ubuntu. Added `libelf-dev` to the
+apt-get install step in `.github/workflows/ci.yml`.
+
+
 
 
 
