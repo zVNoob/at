@@ -28,10 +28,10 @@ jobs:
             ${{ runner.os }}-build-
 
       - name: Build debug
-        run: make debug
+        run: make debug -j$(nproc)
 
       - name: Run tests
-        run: make test
+        run: make test -j$(nproc)
 
       - name: Save build cache
         uses: actions/cache/save@v4
