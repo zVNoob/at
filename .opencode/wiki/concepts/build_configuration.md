@@ -65,6 +65,8 @@ cc -shared <obj.o> -o <output.so>
   are in `.gitignore` and removed from tracking. This prevents stale
   dependency files (`.d`) referencing deleted source headers from breaking
   CI builds.
+- **Test dependency**: `make test` depends on `std_modules/io.o` (built from
+  `src/at_runtime.cpp`) which is required by `elf_sigs_test`.
 
 ## Related Wiki Pages
 

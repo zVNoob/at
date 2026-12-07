@@ -212,7 +212,11 @@ CI was failing because `src/elf_reader.h` includes `<gelf.h>` which is
 provided by the `libelf-dev` package on Ubuntu. Added `libelf-dev` to the
 apt-get install step in `.github/workflows/ci.yml`.
 
+## [2026-12-08] fix | Make std_modules/io.o a dependency of make test
 
+CI was failing because `elf_sigs_test` needs `std_modules/io.o` (built from
+`src/at_runtime.cpp`) but it wasn't a dependency of the `test` target.
+Added `std_modules/io.o` as a prerequisite of `make test` in the Makefile.
 
-
+Updated `concepts/build_configuration.md` to document test dependency.
 
