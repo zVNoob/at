@@ -17,7 +17,7 @@ jobs:
       - name: Install LLVM 17
         run: |
           sudo apt-get update
-          sudo apt-get install -y llvm-17 llvm-17-dev llvm-17-tools libllvm17
+          sudo apt-get install -y llvm-17 llvm-17-dev llvm-17-tools libllvm17 libelf-dev
 
       - name: Restore build cache
         uses: actions/cache/restore@v4
