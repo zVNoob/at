@@ -65,8 +65,12 @@ cc -shared <obj.o> -o <output.so>
   are in `.gitignore` and removed from tracking. This prevents stale
   dependency files (`.d`) referencing deleted source headers from breaking
   CI builds.
-- **Test dependency**: `make test` depends on `std_modules/io.o` (built from
-  `src/at_runtime.cpp`) which is required by `elf_sigs_test`.
+- **Std modules**: `make test` depends on `$(STD_MODULE_OBJS)` which are
+  auto-discovered from `std_modules/*/` subdirectories via Makefile wildcard.
+  Each subdirectory has its own Makefile; the top-level Makefile invokes it
+  and copies the resulting `<name>.o` to `std_modules/<name>.o`.
+  `StdModuleManager::loadFromDirectory("std_modules")` recurses into
+  subdirectories to find `std_modules/<name>/<name>.o`.
 
 ## Related Wiki Pages
 

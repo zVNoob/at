@@ -220,3 +220,19 @@ Added `std_modules/io.o` as a prerequisite of `make test` in the Makefile.
 
 Updated `concepts/build_configuration.md` to document test dependency.
 
+## [2026-12-08] fix | Fix std_modules loading to use subdirectory paths
+
+Changed `StdModuleManager::loadFromDirectory` to recurse into subdirectories
+(`std_modules/<modname>/<modname>.o`) instead of only looking at top-level
+`.o` files. Each subdirectory is added to the search path so that
+`loadModule("<modname>")` finds `std_modules/<modname>/<modname>.o`.
+
+Makefile now auto-discovers `std_modules/*/` directories via wildcard and
+builds each module's `.o` using its own subdirectory Makefile, copying the
+result to `std_modules/<name>.o` at the top level.
+
+Fixed `tests/std_module_test.cpp` to lookup `"math_main"` (the actual
+entry point symbol in math module) instead of `"main"`.
+
+All 16 tests pass via `make test` (15 original + calculator_test + variant_semantic + std_module_test).
+
