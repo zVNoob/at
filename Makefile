@@ -22,6 +22,17 @@ GEN_SRCS := src/generated/ast_parser.cpp
 OBJS := $(SRCS:$(SRC_DIR)/%.cpp=$(BUILD_DIR)/%.o) $(BUILD_DIR)/generated/ast_parser.o
 DEPS := $(OBJS:.o=.d)
 
+# Auto-discover std modules in std_modules/*/ and build their .o files.
+# Each subdirectory has its own Makefile that builds <name>.o inside it.
+# We copy the result to std_modules/<name>.o at the top level so that
+# StdModuleManager::loadFromDirectory("std_modules") can find it.
+STD_MODULE_DIRS := $(wildcard std_modules/*/)
+STD_MODULE_OBJS := $(patsubst std_modules/%/,std_modules/%.o,$(STD_MODULE_DIRS))
+
+std_modules/%.o: std_modules/%/Makefile | std_modules
+	$(MAKE) -C std_modules/$* all
+	cp std_modules/$*/$*.o std_modules/$*.o
+
 # Every library object except main.o, for linking tests.
 TEST_OBJS := $(filter-out $(BUILD_DIR)/main.o,$(OBJS))
 
@@ -50,7 +61,7 @@ clean:
 
 -include $(DEPS)
 
-test: $(OBJS) std_modules/io.o
+test: $(OBJS) $(STD_MODULE_OBJS)
 	@mkdir -p /tmp/opencode
 	for f in tests/*.cpp; do \
 		base=$$(basename $$f .cpp); \

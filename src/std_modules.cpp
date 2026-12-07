@@ -17,7 +17,13 @@ size_t StdModuleManager::loadFromDirectory(const std::string& dir) {
     size_t count = 0;
     try {
         for (const auto& entry : std::filesystem::directory_iterator(dir)) {
-            if (entry.path().extension() == ".o") {
+            if (entry.is_directory()) {
+                // Recurse into subdirectory: std_modules/<modname>/<modname>.o
+                addSearchPath(entry.path().string());
+                std::string modName = entry.path().stem().string();
+                if (loadModule(modName)) ++count;
+            } else if (entry.path().extension() == ".o") {
+                // Also handle top-level .o files for backward compatibility
                 std::string name = entry.path().stem().string();
                 if (loadModule(name)) ++count;
             }

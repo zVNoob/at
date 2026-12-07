@@ -17,7 +17,7 @@ int main() {
     auto table = mgr.moduleTable("math");
     assert(table != nullptr);
 
-    auto sym = table->lookup("main");
+    auto sym = table->lookup("math_main");
     assert(sym != nullptr);
 
     std::cout << "std_module_test: PASS\n";
