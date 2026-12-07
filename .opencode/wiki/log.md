@@ -153,10 +153,19 @@ All 16 tests pass via `make test` (15 original + calculator_test + variant_seman
 
 Added `.github/workflows/ci.yml` with multiple steps:
 
-- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are not yet available on Ubuntu 26.04 (resolute)
-- **Steps**: checkout (`actions/checkout@v5`, Node.js 24 compatible) → install LLVM 17 → restore `.build/` cache → build debug → run tests → save `.build/` cache on success
-- **Cache**: keyed on hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for incremental builds
+- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are available in Ubuntu
+  repos but not yet on Ubuntu 26.04 (resolute)
+- **Steps**: checkout (`actions/checkout@v5`, Node.js 24 compatible) → install
+  LLVM 17 (`llvm-17`, `llvm-17-dev`, `llvm-17-tools`, `libllvm17` from Ubuntu
+  repos) → restore `.build/` cache → build debug → run tests → save `.build/`
+  cache on success
+- **Cache**: keyed on hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for
+  incremental builds
+
+Fixed `libllvm-17` → `libllvm17` package name for Ubuntu 24.04, removed
+unsupported `llvm.sh` script from apt.llvm.org.
 
 Wiki pages updated:
 - `concepts/build_configuration.md` — Added CI section
+
 

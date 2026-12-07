@@ -51,10 +51,12 @@ cc -shared <obj.o> -o <output.so>
 
 `.github/workflows/ci.yml` runs on push and pull requests to `main`:
 
-- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are not yet available
-  on Ubuntu 26.04 (resolute)
-- **Steps**: checkout → install LLVM 17 → restore `.build/` cache → build
-  debug → run tests → save `.build/` cache (on success)
+- **Runner**: `ubuntu-24.04` (noble) — LLVM 17 packages are available in Ubuntu
+  repos but not yet on Ubuntu 26.04 (resolute)
+- **Steps**: checkout (`actions/checkout@v5`, Node.js 24 compatible) → install
+  LLVM 17 (`llvm-17`, `llvm-17-dev`, `llvm-17-tools`, `libllvm17` from Ubuntu
+  repos) → restore `.build/` cache → build debug → run tests → save `.build/`
+  cache on success
 - **Cache key**: hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for
   incremental caching
 
