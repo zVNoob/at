@@ -7,12 +7,12 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
+  build-and-test:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install LLVM 17
         run: |
@@ -21,13 +21,23 @@ jobs:
           sudo ./llvm.sh 17
           sudo apt-get install -y llvm-17 llvm-17-dev llvm-17-tools libllvm-17
 
-      - name: Cache build artifacts
-        uses: actions/cache@v4
+      - name: Restore build cache
+        uses: actions/cache/restore@v4
         with:
           path: .build
           key: ${{ runner.os }}-build-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
           restore-keys: |
             ${{ runner.os }}-build-
 
-      - name: Run make test
+      - name: Build debug
+        run: make debug
+
+      - name: Run tests
         run: make test
+
+      - name: Save build cache
+        uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: .build
+          key: ${{ runner.os }}-build-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
