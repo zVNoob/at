@@ -175,5 +175,20 @@ to use all available cores on GitHub Actions runners.
 
 Updated `concepts/build_configuration.md` to document parallel builds.
 
+## [2026-12-08] fix | Add debug steps to CI workflow
+
+Added pre-build debug inspection and post-failure debug capture to
+`.github/workflows/ci.yml` to diagnose the missing `src/sig_binary.h`
+build error:
+
+- **Debug: inspect source tree** (runs before build) — lists `src/`,
+  checks for `sig_binary.h`/`sig_format.h`, shows git status and
+  Makefile SRC_DIRS configuration
+- **Debug: capture build failure state** (runs on failure) — captures
+  `.build/` contents, dependency files referencing sig_binary/sig_format,
+  and recent git log
+
+Updated `concepts/build_configuration.md` to document debug steps.
+
 
 

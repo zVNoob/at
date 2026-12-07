@@ -55,11 +55,13 @@ cc -shared <obj.o> -o <output.so>
   repos but not yet on Ubuntu 26.04 (resolute)
 - **Steps**: checkout (`actions/checkout@v5`, Node.js 24 compatible) → install
   LLVM 17 (`llvm-17`, `llvm-17-dev`, `llvm-17-tools`, `libllvm17` from Ubuntu
-  repos) → restore `.build/` cache → build debug (`-j$(nproc)`) → run tests
-  → save `.build/` cache on success
+  repos) → restore `.build/` cache → **debug inspect** (source tree, missing
+  headers, git status) → build debug (`-j$(nproc)`) → **debug failure state**
+  (on build failure) → run tests → save `.build/` cache on success
 - **Cache key**: hash of `src/**/*.cpp`, `src/**/*.h`, and `Makefile` for
   incremental caching
 - **Parallel builds**: `make debug -j$(nproc)` uses all available cores
+
 ## Related Wiki Pages
 
 - [[entities/main_compiler]] — Linking in main.cpp
