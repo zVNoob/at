@@ -50,7 +50,9 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
 
     for (size_t i = 0; i < capturedNames.size(); ++i) {
         llvm::Value* closurePtrArg = &*innerFn->arg_begin();
-        llvm::Value* closurePtrCast = builder_.CreateBitCast(closurePtrArg, builder_.getInt8PtrTy(), "closure_ptr_cast");
+        // closurePtrArg is i64 (PtrToInt of the closure_ptr). Use IntToPtr,
+        // not BitCast, to convert i64 back to a pointer.
+        llvm::Value* closurePtrCast = builder_.CreateIntToPtr(closurePtrArg, builder_.getPtrTy(), "closure_ptr_cast");
         llvm::Value* fieldPtr = builder_.CreateGEP(builder_.getInt64Ty(), closurePtrCast,
                                                    builder_.getInt64((int64_t)(i + 1)), "cap_field_" + capturedNames[i]);
         llvm::Value* addr_val = builder_.CreateLoad(builder_.getInt64Ty(), fieldPtr, capturedNames[i] + "_addr");
@@ -78,9 +80,9 @@ llvm::Value* CodeGenLower::emitClosure(const std::string& fname, const AstPtr& f
     }
     currentFunction_ = nullptr;
 
-    for (const auto& name : capturedNames) {
-        namedValues_.erase(name);
-    }
+    // Keep captured variables in namedValues_ as cell pointers so that
+    // subsequent assignments in the enclosing scope update the shared cell
+    // (capture-by-reference semantics). Only erase temporary cleanup names.
     namedValues_.erase("closure_ptr");
 
     for (const auto& kv : savedParamVals)

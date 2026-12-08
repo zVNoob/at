@@ -192,7 +192,16 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
             if (val) {
                 llvm::Value* ptr = it->second;
                 llvm::Type* storeTy = nullptr;
+                // Boxed captured cell slot: namedValues_[varName] is an alloca
+                // holding the cell pointer (ptr). Load the cell pointer, then
+                // store to the cell itself.
                 if (auto* alloca = llvm::dyn_cast<llvm::AllocaInst>(ptr)) {
+                    if (alloca->getAllocatedType()->isPointerTy() &&
+                        boxedVarTypes_.count(varName)) {
+                        llvm::Value* cellPtr = builder_.CreateLoad(builder_.getPtrTy(), ptr, varName + "_cell");
+                        builder_.CreateStore(val, cellPtr);
+                        return;
+                    }
                     storeTy = alloca->getAllocatedType();
                 } else {
                     // Boxed cell: look up the type from boxedVarTypes_.
@@ -245,6 +254,7 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
                     llvm::Function* fn3 = builder_.GetInsertBlock()->getParent();
                     llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn3, varName, builder_.getInt64Ty());
+                    namedValues_[varName] = allocaInst;
 
                     std::set<std::string> paramNames;
                     for (const auto& p : rhsExpr->children) {
@@ -281,17 +291,24 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                     uint32_t numCaptured = static_cast<uint32_t>(freeVarValues.size());
 
                     if (numCaptured > 0) {
-                        std::map<std::string, llvm::Value*> savedCapturedVals;
-                        for (const auto& name : freeVarNames) {
-                            auto nit = namedValues_.find(name);
-                            if (nit != namedValues_.end())
-                                savedCapturedVals[name] = nit->second;
-                        }
                         llvm::Value* closurePtr = emitClosure(fname, rhsExpr, freeVarNames, freeVarValues);
                         closureCaptureCount_[fname] = numCaptured;
                         closureUserParamCount_[fname] = static_cast<uint32_t>(paramNames.size());
-                        for (const auto& kv : savedCapturedVals)
-                            namedValues_[kv.first] = kv.second;
+                        // After emitClosure, namedValues_[capturedName] holds a cell pointer
+                        // Value from the inner function context, which cannot be used in
+                        // the enclosing scope (LLVM dominance). Replace it with an alloca
+                        // in the enclosing function that holds the cell pointer (as ptr).
+                        // Subsequent reads/writes load the cell pointer from this alloca.
+                        llvm::Function* enclosingFn = builder_.GetInsertBlock()->getParent();
+                        for (size_t i = 0; i < freeVarNames.size(); ++i) {
+                            const auto& name = freeVarNames[i];
+                            llvm::Value* cellAddr = freeVarValues[i]; // i64: PtrToInt of cell pointer
+                            llvm::AllocaInst* cellSlot = createEntryBlockAlloca(enclosingFn, name + "_cell_slot", builder_.getPtrTy());
+                            llvm::Value* cellPtr = builder_.CreateIntToPtr(cellAddr, builder_.getPtrTy(), name + "_cell_ptr_val");
+                            builder_.CreateStore(cellPtr, cellSlot);
+                            namedValues_[name] = cellSlot;
+                            // boxedVarTypes_[name] is already set by emitClosure/boxVariableForCapture
+                        }
                         builder_.CreateStore(closurePtr, allocaInst);
                     } else {
                         llvm::Function* tmplFn = emitTemplateMetaFunc(fname, rhsExpr);
@@ -304,10 +321,22 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 } else {
                     llvm::Value* initVal = lowerExpr(node->children[2]);
                     if (initVal) {
-                        llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
-                        llvm::AllocaInst* alloca2 = createEntryBlockAlloca(fn2, varName, initVal->getType());
-                        builder_.CreateStore(initVal, alloca2);
-                        namedValues_[varName] = alloca2;
+                        auto bit = boxedVarTypes_.find(varName);
+                        if (bit != boxedVarTypes_.end()) {
+                            // Boxed captured cell: namedValues_[varName] is an
+                            // alloca holding the cell pointer (ptr). Load the
+                            // cell pointer, then store to the cell.
+                            auto nit = namedValues_.find(varName);
+                            if (nit != namedValues_.end()) {
+                                llvm::Value* cellPtr = builder_.CreateLoad(builder_.getPtrTy(), nit->second, varName + "_cell");
+                                builder_.CreateStore(initVal, cellPtr);
+                            }
+                        } else {
+                            llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+                            llvm::AllocaInst* alloca2 = createEntryBlockAlloca(fn2, varName, initVal->getType());
+                            builder_.CreateStore(initVal, alloca2);
+                            namedValues_[varName] = alloca2;
+                        }
                     }
                 }
             }

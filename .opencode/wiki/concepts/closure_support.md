@@ -3,14 +3,17 @@ title: Closure Support — Capture-by-Reference
 tags: [concept, closure, codegen]
 sourceRefs:
 - src/codegen_lower.cpp
-- src/types.h
-- std_modules/at_sigs.h
-lastReviewed: 2026-12-04
+- src/codegen_lower_stmt.cpp
+- src/codegen_lower_expr.cpp
+- src/codegen_lower_closure.cpp
+- src/interpreter.cpp
+- types.h
+lastReviewed: 2026-12-08
 ---
 
 # Closure Support — Capture-by-Reference
 
-The `at` compiler supports closures with capture-by-reference for cross-module closure support.
+The `at` compiler supports closures with capture-by-reference via heap-boxed cells. Captured variables are boxed in heap-allocated cells (`at_malloc(8)`) so that closures can escape their enclosing scope without use-after-return.
 
 ## Closure Type
 
@@ -32,52 +35,51 @@ The `closure_ptr` is always the first (hidden) argument. User parameters follow.
 
 Allocated via `at_malloc` (zero-initialized):
 - Offset 0: `fn_ptr` (i64, `ptrtoint` of the inner function)
-- Offsets 1..N: captured cell addresses (i64 each — each cell is a separate `at_malloc(8)` allocation)
+- Offsets 1..N: captured cell addresses (i64 each)
 
 ## Capture-by-Reference with Heap Boxing
 
-Captured variables are **boxed in heap-allocated cells** rather than storing raw stack alloca addresses. This fixes a use-after-return bug: previously, a closure that escaped its enclosing function (e.g., returned from it) held a pointer to stack memory that was no longer valid.
-
 For each captured variable:
-1. Allocate a heap cell via `at_malloc(8)`.
-2. Store the variable's current value into the cell.
-3. Store the cell address in the closure struct at offset i+1.
-4. Update `namedValues_[name]` to point to the cell, so the outer scope also reads/writes through the cell (true capture-by-reference).
+1. `boxVariableForCapture(name)` allocates a heap cell via `at_malloc(8)` if not already boxed, stores the current value into it, and returns `PtrToInt(cellPtr)` as i64.
+2. `emitClosure()` stores the cell addresses in the closure struct at offsets 1..N.
+3. **`namedValues_[name]` holds a `cell_slot` alloca** (in the enclosing function) that stores the cell pointer as `ptr`. This alloca is created after `emitClosure()` returns because raw cell pointer Values from the inner function context cannot be used in the enclosing scope (LLVM dominance error).
+4. Reads: load cell pointer from `cell_slot` alloca, then load value from cell using `boxedVarTypes_[name]` for the element type.
+5. Writes: load cell pointer from `cell_slot` alloca, then store value to cell.
 
-Inside the closure body, the `capturedVarOffsets_` path loads the cell address from the closure field and dereferences it to read/write the value.
+**`emitClosure()` does NOT erase captured variable names from `namedValues_`** — they remain as cell_slot allocas so subsequent assignments in the enclosing scope update the shared cell (true capture-by-reference).
 
-**Known limitation**: Heap cells are currently never freed (no GC or reference counting yet). Escaping closures leak memory. A future release should add cell release logic.
+## Closure Call Codegen
+
+The closure call path in `codegen_lower_expr.cpp`:
+1. Loads `closure_ptr` from `namedValues_[calleeName]` (cell_slot alloca → cell pointer).
+2. Loads `fn_ptr` from `closure_struct[0]` as i64.
+3. Converts `fn_ptr` back to a function pointer: `IntToPtr(i64) → ptr`, then `BitCast(ptr) → callFnTy*`.
+4. Indirect call: `CreateCall(callFnTy, fnPtrCast, {closurePtr, user_args...})`.
+
+Direct `CreateCall` with an i64 callee produces "Called function must be a pointer!" verification error.
+
+## JIT Symbol Registration: at_malloc
+
+`at_malloc` is defined in `src/at_runtime.cpp` but is not found by `DynamicLibrarySearchGenerator` because it's not exported dynamically from the main binary. Fix:
+- Add `-rdynamic` to `LDFLAGS` in Makefile (exports all symbols from the main binary).
+- Link test binaries with `$(LDFLAGS)` so JIT-compiled code can resolve `at_malloc`.
+
+Without this, closure creation fails with "Symbols not found: [ at_malloc ]".
 
 ## Reader Fix: Zero-Parameter CLOSURE
 
-The CLOSURE reader in `src/sig_handler.cpp` previously checked `if (p + 10 > type_end)` for the fixed header, but only 6 bytes are needed after the tag (4 for `ret_off` + 2 for `num_user_params`). A zero-param closure at the end of the type table would be incorrectly rejected as truncated. Fixed to `p + 6 > type_end`. The parameter array is checked separately per entry. Covered by `tests/sig_v1_roundtrip_test.cpp` which includes a zero-param CLOSURE at the end of the type table.
+The CLOSURE reader in `src/sig_handler.cpp` previously checked `if (p + 10 > type_end)` for the fixed header, but only 6 bytes are needed after the tag (4 for `ret_off` + 2 for `num_user_params`). Fixed to `p + 6 > type_end`.
 
-## Known Limitations (additional)
+## Known Limitations
 
-- **No release path for closures**: Closure objects and their boxed captured-variable cells are allocated via `at_malloc` but never freed. Every created closure leaks memory. A future release should add reference counting, an `at_free` call path, or a GC.
+- **No release path for closures**: Closure objects and their boxed captured-variable cells are allocated via `at_malloc` but never freed. Every created closure leaks memory.
+- `capturedVarOffsets_` entries are erased after `emitClosure()` (the cell_slot alloca approach replaces them).
 
-## Codegen (`emitClosure`)
+## Tests
 
-1. **Inner function**: `(closure_ptr i64, user_params...) -> i64` with ExternalLinkage.
-2. **Capture-by-reference via heap cells**: For each captured variable, the inner function loads its cell address from `closure_struct[offset]` (offsets 1-based), dereferences to get the value, and stores results back to the cell.
-3. **Closure allocation**: At the call site, allocate `(numCaptured + 1) * 8` bytes via `at_malloc`, store `fn_ptr` at offset 0, captured cell addresses at offsets 1..N.
-4. **Return**: Closure pointer as `i64` (`ptrtoint` of the allocated struct).
-
-## Signature Emission Fix: Closure Branch Order
-
-The CLOSURE signature emission branch in `CodeGenLower::lower()` was unreachable. The code had:
-```cpp
-if (d.kind == BinSigDecl::Fn) {          // catches ALL Fn including closures
-    // Emit FUNC
-} else if (d.kind == BinSigDecl::Fn && d.isClosure) {  // DEAD CODE
-    // Emit CLOSURE
-}
-```
-Fixed by checking `isClosure` FIRST, before the regular Fn check. Closure declarations now correctly emit CLOSURE type entries (preserving the hidden-argument calling convention) instead of ordinary FUNC signatures.
-
-## Test
-
-`tests/closure_test.at`: `c = 42; f = @(x){x+c}; c = 99; f(10)` → exit 109 (verifies capture-by-reference: `c` changed after closure creation, so `f(10)` returns `10 + 99 = 109`).
+- `tests/closure_test.at` (executed via `tests/closure_at_test.cpp`): `c = 42; f = @(x){x+c}; c = 99; f(10)` → 109
+- `tests/closure_test.cpp`: C++ closure capture tests (read, write, shared cell, simple closure)
+- `tests/variant_test.cpp`: Also includes closure capture tests alongside variant type tests
 
 ## Related Wiki Pages
 

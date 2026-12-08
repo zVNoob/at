@@ -25,6 +25,7 @@ lastReviewed: 2026-12-04
 - [[entities/at_runtime]] — `src/at_runtime.cpp` runtime support functions
 - [[entities/types_system]] — `src/types.h` type system (PrimitiveType, ClosureType, FutureType, etc.)
 - [[entities/interpreter]] — `src/interpreter.cpp` tree-walking interpreter
+- [[entities/test_files]] — Test file catalog (closure_test.cpp, variant_test.cpp, closure_at_test.cpp, fixture files)
 - [[entities/Parser]] — `src/parser.cpp`, `src/syntax.ast.y` Bison grammar
 - [[entities/ast]] — `src/ast.h` AST node definitions
 - [[entities/elf_reader]] — `src/elf_reader.cpp` ELF section/symbol reading

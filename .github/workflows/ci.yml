@@ -14,18 +14,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Install LLVM 17
+      - name: Install LLVM 17 and ccache
         run: |
           sudo apt-get update
-          sudo apt-get install -y llvm-17 llvm-17-dev llvm-17-tools libllvm17 libelf-dev
+          sudo apt-get install -y llvm-17 llvm-17-dev llvm-17-tools libllvm17 libelf-dev ccache
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.ccache
+          key: ${{ runner.os }}-ccache-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
+          restore-keys: |
+            ${{ runner.os }}-ccache-
 
       - name: Restore build cache
         uses: actions/cache/restore@v4
         with:
           path: .build
-          key: ${{ runner.os }}-build-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
+          key: ${{ runner.os }}-build-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}
           restore-keys: |
             ${{ runner.os }}-build-
+
+      - name: Fix timestamps after cache restore
+        run: |
+          # Freshly checked-out sources have "now" timestamps, while cached
+          # .o/.d files are older. Touch cached artifacts so make does not
+          # recompile everything due to timestamp skew.
+          if [ -d .build ]; then
+            find .build -name '*.o' -exec touch {} + 2>/dev/null || true
+            find .build -name '*.d' -exec touch {} + 2>/dev/null || true
+            touch .build 2>/dev/null || true
+          fi
 
       - name: "Debug: inspect source tree"
         run: |
@@ -40,7 +59,14 @@ jobs:
           grep "SRC_DIRS" Makefile
 
       - name: Build debug
-        run: make debug -j$(nproc)
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          export CCACHE_DIR=/home/runner/.ccache
+          export CCACHE_COMPRESS=true
+          ccache -z
+          make debug -j$(nproc)
+          ccache -s
 
       - name: "Debug: capture build failure state"
         if: failure()
@@ -53,13 +79,27 @@ jobs:
           grep -rl "sig_format" .build/ 2>/dev/null || echo "none found"
           echo "=== git log ==="
           git log --oneline -5
+          echo "=== ccache stats ==="
+          ccache -s 2>/dev/null || true
 
       - name: Run tests
-        run: make test -j$(nproc)
+        run: |
+          export CC="ccache gcc"
+          export CXX="ccache g++"
+          export CCACHE_DIR=/home/runner/.ccache
+          export CCACHE_COMPRESS=true
+          make test -j$(nproc)
+
+      - name: Save ccache
+        uses: actions/cache/save@v4
+        if: success()
+        with:
+          path: /home/runner/.ccache
+          key: ${{ runner.os }}-ccache-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}
 
       - name: Save build cache
         uses: actions/cache/save@v4
         if: success()
         with:
           path: .build
-          key: ${{ runner.os }}-build-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
+          key: ${{ runner.os }}-build-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}

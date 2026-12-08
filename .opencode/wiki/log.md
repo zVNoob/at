@@ -279,3 +279,63 @@ Wiki pages updated:
 - `concepts/variant_types.md` — Documented value construction syntax, cell
   sharing, and captured-variable read behavior
 
+
+## [2026-12-08] fix | Closure capture cell pointer storage + at_malloc JIT symbol
+
+Fixed closure capture-by-reference so that mutations after closure creation
+are visible inside the closure:
+
+1. **Boxed cell stored in cell_slot alloca**: `namedValues_[capturedName]` now
+   holds a `cell_slot` alloca (ptr type) in the enclosing function, not a raw
+   cell pointer Value from the inner function context. Raw cell pointer Values
+   cannot cross the inner/enclosing scope boundary (LLVM dominance error).
+   Reads load the cell pointer from cell_slot, then load from the cell using
+   `boxedVarTypes_` for element type. Writes load cell pointer from cell_slot,
+   then store to cell.
+
+2. **emitClosure() no longer erases captured names**: Captured variable names
+   remain in `namedValues_` as cell_slot allocas so subsequent assignments in
+   the enclosing scope update the shared cell.
+
+3. **Closure call codegen**: `fn_ptr` is stored as `PtrToInt(innerFn)` (i64)
+   in the closure struct. Must convert back via `IntToPtr(i64) → ptr`,
+   then `BitCast(ptr) → callFnTy*` before `CreateCall`. Direct CreateCall with
+   i64 callee produces "Called function must be a pointer!" verification error.
+
+4. **at_malloc JIT symbol**: `DynamicLibrarySearchGenerator` cannot find
+   `at_malloc` because it's not exported dynamically from the main binary.
+   FIX: Added `-rdynamic` to `LDFLAGS` in Makefile; test binaries link with
+   `$(LDFLAGS)`. Without this, closure creation fails with
+   "Symbols not found: [ at_malloc ]".
+
+## [2026-12-08] add | New test files for variants + closures + closure.at fixture
+
+Added three new test files:
+
+- `tests/variant_test.cpp` — Variant type declarations (typed + unit + nested
+  members, shadowing), plus closure capture tests (read, write, shared cell).
+  Variant value literal syntax `%{ Int: 42 }` is NOT supported as a JIT
+  expression (only as a type), so variant cast execution is not directly
+  testable through JIT. Variant tests focus on type declaration + semantic
+  analysis.
+
+- `tests/closure_test.cpp` — Closure capture-by-reference tests: simple
+  closure (no capture), capture read, capture write (mutation updates cell),
+  two closures sharing same captured cell. All executable through JIT.
+
+- `tests/closure_at_test.cpp` — Harness that executes `tests/closure_test.at`
+  fixture through the interpreter. Fixture: `c = 42; f = @(x){x+c}; c = 99;
+  f(10)` → 109.
+
+All test files are auto-included via Makefile's `tests/*.cpp` glob. Test
+binaries link with `-rdynamic` via `$(LDFLAGS)`.
+
+All 12 tests pass via `make test` (11 original + closure_at_test + closure_test
++ variant_test).
+
+Quirks recorded:
+- JIT cannot find at_malloc via DynamicLibrarySearchGenerator → need -rdynamic
+- Closure call needs IntToPtr + BitCast for i64→function pointer conversion
+- Boxed captured cell must be stored in cell_slot alloca (not raw cell pointer
+  Value) due to LLVM dominance rules
+- %{ ... } syntax is type-only, not a value expression (grammar limitation)

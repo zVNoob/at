@@ -12,9 +12,11 @@ Variant types (`%{ ... }`) hold a value of one of several member types, with an 
 ## Syntax
 
 ```
-%{ Int: int, Dec: decimal, None }   // Variant with typed + unit members
-%{ Red, Green, Blue }               // Unit-only variant (enum)
+%{ Int: int, Dec: decimal, None }   // Variant TYPE declaration only
+%{ Red, Green, Blue }               // Unit-only variant TYPE (enum)
 ```
+
+**Important**: `%{ ... }` is only valid as a **type** in `base_type` (grammar: `'%' '{' enum_list '}'`). It is NOT a valid value expression. You cannot write `%{ Int: 42 }` as an expression in source code. Variant values must be created through other means (construction expressions or runtime assignment).
 
 - Typed members: `Name: Type` (e.g., `Int: int`)
 - Unit members: `Name` (e.g., `None`, `Red`)
@@ -64,20 +66,16 @@ x : expr -> Type                   // Cast expr to type, bind to x
 - Captured variables inside closures are read via cell pointer (stored in `namedValues_` with `boxedVarTypes_` type info), not via capAlloca address
 - Multiple closures share the same captured cell via `boxVariableForCapture()` helper — reuses existing boxed cell if already captured
 
-## Variant Value Construction
+## Variant Value Construction (Not Directly Expressible)
 
-Variant values are constructed as `{ i32 tag, i8* payload }` heap-allocated structs:
+Variant values are represented as `{ i32 tag, i8* payload }` heap-allocated structs at the LLVM IR level:
 
-```
-// Construct typed member:
-%{ Int: int, Dec: decimal } v = %{ Int: 42 };   // tag=0, payload=&heap_cell(42)
-%{ Int: int, Dec: decimal } v = %{ Dec: 3.14 };  // tag=1, payload=&heap_cell(3.14)
+- Offset 0: `i32` tag = 0-based index into member list
+- Offset 1: `i8*` payload = pointer to heap cell with the value (typed members) or `null` (unit members)
 
-// Construct unit member:
-%{ Red, Green, Blue } v = %{ Red };              // tag=0, payload=null
-```
+**Variant value literal syntax (`%{ Int: 42 }`) is NOT supported as a source-level expression.** `%{ ... }` parses only as a type. Variant JIT execution tests therefore focus on type declaration and cast syntax validation rather than constructing variant values in expressions.
 
-The tag is the 0-based index of the member in the declaration order. The payload is a pointer to a heap cell containing the member's value (for typed members) or null (for unit members).
+## Cast/Else Syntax (Syntax Validation Only)
 
 ## Related Pages
 

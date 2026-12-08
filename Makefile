@@ -3,14 +3,14 @@ NAME := main
 SRC_DIR := ./src
 BUILD_DIR := .build
 
-CXX := g++
-LLVM_CONFIG := llvm-config-17
+CXX ?= g++
+LLVM_CONFIG ?= llvm-config-17
 LLVM_CXXFLAGS := $(shell $(LLVM_CONFIG) --cxxflags)
 LLVM_LDFLAGS := $(shell $(LLVM_CONFIG) --ldflags --libs core support native)
 LLVM_LIBS := $(shell $(LLVM_CONFIG) --libs core support native orcjit object)
 
 CXXFLAGS := -MMD -I src -I src/generated $(LLVM_CXXFLAGS) -std=c++20 -fexceptions
-LDFLAGS := $(LLVM_LDFLAGS)
+LDFLAGS := $(LLVM_LDFLAGS) -rdynamic
 LDLIBS := $(LLVM_LIBS) -lelf
 
 LDLIBS := $(LLVM_LIBS) -lelf
@@ -45,7 +45,7 @@ release: CXXFLAGS += -O2 -flto=auto
 release: exec
 exec: $(NAME)
 $(NAME): $(OBJS)
-	$(CXX) $(CXXFLAGS) $(OBJS) $(LDLIBS) -o $@
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(OBJS) $(LDLIBS) -o $@
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp | $(BUILD_DIRS)
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
@@ -66,7 +66,7 @@ test: $(OBJS) $(STD_MODULE_OBJS)
 	for f in tests/*.cpp; do \
 		base=$$(basename $$f .cpp); \
 		$(CXX) $(CXXFLAGS) -I src -I src/generated -c $$f -o /tmp/opencode/$$base.o 2>&1 || exit 1; \
-		$(CXX) $(CXXFLAGS) /tmp/opencode/$$base.o $(TEST_OBJS) $(LDLIBS) -o /tmp/opencode/$$base 2>&1 || exit 1; \
+		$(CXX) $(CXXFLAGS) /tmp/opencode/$$base.o $(TEST_OBJS) $(LDFLAGS) $(LDLIBS) -o /tmp/opencode/$$base 2>&1 || exit 1; \
 		/tmp/opencode/$$base || exit 1; \
 	done
 	@echo "All tests passed"

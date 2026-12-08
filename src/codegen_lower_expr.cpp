@@ -79,6 +79,19 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
         if (it != namedValues_.end()) {
             llvm::Value* val = it->second;
             if (auto* allocaInst = llvm::dyn_cast<llvm::AllocaInst>(val)) {
+                // Boxed captured cell: namedValues_[name] is an alloca holding
+                // the cell pointer (ptr). Load the cell pointer, then load the
+                // value from the cell using boxedVarTypes_ for the element type.
+                auto bit = boxedVarTypes_.find(node->text);
+                if (bit != boxedVarTypes_.end()) {
+                    llvm::Type* cellTy = bit->second;
+                    llvm::Value* cellPtr = builder_.CreateLoad(builder_.getPtrTy(), val, node->text + "_cell");
+                    if (cellTy->isDoubleTy())
+                        return builder_.CreateLoad(builder_.getDoubleTy(), cellPtr, node->text);
+                    if (cellTy->isPointerTy())
+                        return builder_.CreateLoad(builder_.getInt8PtrTy(), cellPtr, node->text);
+                    return builder_.CreateLoad(builder_.getInt64Ty(), cellPtr, node->text);
+                }
                 // Normal stack alloca - load based on alloca's allocated type
                 llvm::Type* allocaTy = allocaInst->getAllocatedType();
                 if (allocaTy->isDoubleTy())
@@ -87,8 +100,10 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                     return builder_.CreateLoad(builder_.getInt8PtrTy(), val, node->text);
                 return builder_.CreateLoad(builder_.getInt64Ty(), val, node->text);
             }
-            // Boxed heap cell: val is the cell pointer (i8*). Look up the
-            // cell's element type from boxedVarTypes_ to load correctly.
+            // Boxed heap cell: val is the cell pointer (i8*) directly (used
+            // inside closure inner function where namedValues_ was set before
+            // the cell-slot alloca replaced it). Look up cell's element type
+            // from boxedVarTypes_ to load correctly.
             auto bit = boxedVarTypes_.find(node->text);
             if (bit != boxedVarTypes_.end()) {
                 llvm::Type* cellTy = bit->second;
@@ -213,10 +228,13 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                         callArgTys.push_back(builder_.getInt64Ty());
                         for (auto& a : args) callArgTys.push_back(a->getType());
                         llvm::FunctionType* callFnTy = llvm::FunctionType::get(builder_.getInt64Ty(), callArgTys, false);
+                        // fnPtr is PtrToInt(innerFn) stored as i64; convert back to function pointer for indirect call
+                        llvm::Value* fnPtrPtr = builder_.CreateIntToPtr(fnPtr, builder_.getPtrTy(), "closure_fn_ptr_ptr");
+                        llvm::Value* fnPtrCast = builder_.CreateBitCast(fnPtrPtr, callFnTy->getPointerTo(), "closure_fn_ptr_cast");
                         std::vector<llvm::Value*> callArgs;
                         callArgs.push_back(closurePtrVal);
                         for (auto& a : args) callArgs.push_back(a);
-                        return builder_.CreateCall(callFnTy, fnPtr, callArgs, "closure_call");
+                        return builder_.CreateCall(callFnTy, fnPtrCast, callArgs, "closure_call");
                     }
                 }
                 {
