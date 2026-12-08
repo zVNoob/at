@@ -9,6 +9,8 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-24.04
+    container:
+      image: catthehacker/ubuntu:act-24.04
 
     steps:
       - name: Checkout repository
@@ -26,25 +28,6 @@ jobs:
           key: ${{ runner.os }}-ccache-${{ hashFiles('src/**/*.cpp', 'src/**/*.h', 'Makefile') }}
           restore-keys: |
             ${{ runner.os }}-ccache-
-
-      - name: Restore build cache
-        uses: actions/cache/restore@v4
-        with:
-          path: .build
-          key: ${{ runner.os }}-build-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}
-          restore-keys: |
-            ${{ runner.os }}-build-
-
-      - name: Fix timestamps after cache restore
-        run: |
-          # Freshly checked-out sources have "now" timestamps, while cached
-          # .o/.d files are older. Touch cached artifacts so make does not
-          # recompile everything due to timestamp skew.
-          if [ -d .build ]; then
-            find .build -name '*.o' -exec touch {} + 2>/dev/null || true
-            find .build -name '*.d' -exec touch {} + 2>/dev/null || true
-            touch .build 2>/dev/null || true
-          fi
 
       - name: "Debug: inspect source tree"
         run: |
@@ -96,10 +79,3 @@ jobs:
         with:
           path: /home/runner/.ccache
           key: ${{ runner.os }}-ccache-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}
-
-      - name: Save build cache
-        uses: actions/cache/save@v4
-        if: success()
-        with:
-          path: .build
-          key: ${{ runner.os }}-build-${{ hashFiles('src/*.cpp', 'src/**/*.h', 'Makefile') }}
