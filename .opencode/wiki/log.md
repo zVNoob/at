@@ -339,3 +339,45 @@ Quirks recorded:
 - Boxed captured cell must be stored in cell_slot alloca (not raw cell pointer
   Value) due to LLVM dominance rules
 - %{ ... } syntax is type-only, not a value expression (grammar limitation)
+
+
+## [2026-12-08] fix | Address 8 findings from code review
+
+Fixed 8 issues identified in code review across the compiler pipeline:
+
+1. **at_fwrite() ABI mismatch + stdout bug**: Changed signature from
+   `int handle` to `FILE* f` matching `ptr str -> int` signature metadata.
+   Now uses `fwrite(f, ...)` instead of `write(1, ...)` which always wrote
+   to stdout. Updated `src/at_runtime.h` declaration accordingly.
+
+2. **Block comment column tracking**: `pos_ += 2` for `/*` and `*/`
+   delimiters bypassed `advanceOne()` column tracking. Fixed to use
+   `advanceOne()` twice per delimiter so line/column numbers are correct
+   for tokens after block comments.
+
+3. **Decimal modulo**: `useFP ? nullptr : CreateSRem` returned nullptr
+   for decimal operands. Fixed to use `CreateFRem` for floating-point.
+
+4. **Numeric literal parsing**: `std::stoll`/`std::stod` didn't handle
+   radix prefixes (0x/0X hex, 0b/0B binary, 0o/0O octal) or underscore
+   separators (1_000). Added `parseIntegerLiteral()` and
+   `parseDecimalLiteral()` helpers with full validation.
+
+5. **While/for loops**: `$ ... ) { scope }` had no LLVM lowering — body
+   never executed, break/continue had no destinations. Added header/body/
+   latch/exit basic blocks with condbr, breakStack_/continueStack_ push/pop.
+   For loops iterate var from 0 to count-1.
+
+6. **Unwrap**: Loaded from pointer without null check; both success and
+   failure scopes executed sequentially. Fixed: null check per binding with
+   conditional branch to failure block; success scope only when all bindings
+   non-null; failure scope executes on any null.
+
+7. **Ternary expressions**: `cond ? true : false` (5-child expr node) had
+   no lowerExpr handling, returned nullptr. Fixed: condbr + true/false
+   blocks + PHI node in merge block.
+
+8. **JIT .o/.so loading**: `importObjPaths` collected but never loaded.
+   Fixed: call `loadModuleFFI()` for each path in `Interpreter::run()`.
+
+All 12 tests pass via `make test` from clean build.
