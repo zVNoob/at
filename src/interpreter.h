@@ -3,6 +3,7 @@
 #include "ast.h"
 #include "bigint.h"
 #include "semantic.h"
+#include "sig_types.h"
 
 #include <functional>
 #include <map>
@@ -134,7 +135,8 @@ private:
     struct ContinueSignal {};
 
     Value loadModule(const std::string& path);
-    Value loadModuleFFI(const std::string& path);
+    Value loadModuleFFI(const std::string& path,
+                        std::map<std::string, BinSigType>* returnTypes = nullptr);
 
     EnvironmentPtr makeScope(EnvironmentPtr parent);
     Value truthy(const Value& v) const;

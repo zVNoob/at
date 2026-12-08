@@ -32,23 +32,36 @@ namespace at {
 //------------------------------------------------------------------------------
 
 // Remove underscore separators from a digit string after validating placement.
+// `base` is the numeric radix (2, 8, 10, or 16) used to validate digit chars.
 // Returns true on success, false if underscores are misplaced (leading,
-// trailing, adjacent, or after a radix prefix).
-static bool stripUnderscores(const std::string& src, std::string& out) {
+// trailing, adjacent, or after a radix prefix) or if a non-underscore char
+// is not a valid digit for the base.
+static bool stripUnderscores(const std::string& src, int base, std::string& out) {
     out.clear();
     out.reserve(src.size());
     bool prevDigit = false;
     for (size_t i = 0; i < src.size(); ++i) {
         char c = src[i];
         if (c == '_') {
-            // Underscore must be between two digits
-            if (!prevDigit || i + 1 >= src.size() ||
-                !std::isdigit(static_cast<unsigned char>(src[i + 1])))
+            // Underscore must be between two valid digits
+            if (!prevDigit || i + 1 >= src.size())
                 return false;
+            char next = src[i + 1];
+            bool valid = false;
+            if (base == 16) valid = std::isxdigit(static_cast<unsigned char>(next));
+            else if (base == 10) valid = std::isdigit(static_cast<unsigned char>(next));
+            else if (base == 8) valid = (next >= '0' && next <= '7');
+            else if (base == 2) valid = (next == '0' || next == '1');
+            if (!valid) return false;
             prevDigit = false;
         } else {
             out.push_back(c);
-            prevDigit = std::isdigit(static_cast<unsigned char>(c));
+            bool validDigit = false;
+            if (base == 16) validDigit = std::isxdigit(static_cast<unsigned char>(c));
+            else if (base == 10) validDigit = std::isdigit(static_cast<unsigned char>(c));
+            else if (base == 8) validDigit = (c >= '0' && c <= '7');
+            else if (base == 2) validDigit = (c == '0' || c == '1');
+            prevDigit = validDigit;
         }
     }
     // Must not end with underscore
@@ -58,21 +71,25 @@ static bool stripUnderscores(const std::string& src, std::string& out) {
 // Parse an integer literal token. Handles decimal, 0x/0X hex, 0b/0B binary,
 // 0o/0O octal, and underscore separators. Returns false on parse failure.
 static bool parseIntegerLiteral(const std::string& text, long long& value) {
-    std::string digits;
-    if (!stripUnderscores(text, digits)) return false;
-
+    // Determine base from prefix before stripping underscores
     int base = 10;
-    size_t start = 0;
-    if (digits.size() >= 2 && digits[0] == '0') {
-        char c = digits[1];
-        if (c == 'x' || c == 'X') { base = 16; start = 2; }
-        else if (c == 'b' || c == 'B') { base = 2; start = 2; }
-        else if (c == 'o' || c == 'O') { base = 8; start = 2; }
+    size_t prefixLen = 0;
+    if (text.size() >= 2 && text[0] == '0') {
+        char c = text[1];
+        if (c == 'x' || c == 'X') { base = 16; prefixLen = 2; }
+        else if (c == 'b' || c == 'B') { base = 2; prefixLen = 2; }
+        else if (c == 'o' || c == 'O') { base = 8; prefixLen = 2; }
     }
 
+    std::string digits;
+    if (!stripUnderscores(text, base, digits)) return false;
+
+    // Remove the radix prefix from digits
+    std::string numPart = digits.substr(prefixLen);
+
     // Validate all remaining chars are valid for the base
-    for (size_t i = start; i < digits.size(); ++i) {
-        char c = digits[i];
+    for (size_t i = 0; i < numPart.size(); ++i) {
+        char c = numPart[i];
         bool valid = false;
         if (base == 16) valid = std::isxdigit(static_cast<unsigned char>(c));
         else if (base == 10) valid = std::isdigit(static_cast<unsigned char>(c));
@@ -83,8 +100,8 @@ static bool parseIntegerLiteral(const std::string& text, long long& value) {
 
     errno = 0;
     char* end = nullptr;
-    long long v = std::strtoll(digits.c_str() + start, &end, base);
-    if (errno != 0 || end == digits.c_str() + start || *end != '\0') return false;
+    long long v = std::strtoll(numPart.c_str(), &end, base);
+    if (errno != 0 || end == numPart.c_str() || *end != '\0') return false;
     value = v;
     return true;
 }
@@ -92,8 +109,9 @@ static bool parseIntegerLiteral(const std::string& text, long long& value) {
 // Parse a decimal literal token. Handles decimal point, exponent notation,
 // and underscore separators. Returns false on parse failure.
 static bool parseDecimalLiteral(const std::string& text, double& value) {
+    // Decimal uses base 10 for underscore validation
     std::string digits;
-    if (!stripUnderscores(text, digits)) return false;
+    if (!stripUnderscores(text, 10, digits)) return false;
 
     // Validate characters: digits, '.', 'e', 'E', '+', '-'
     bool hasDot = false, hasExp = false;
@@ -133,12 +151,14 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
         long long value;
         if (parseIntegerLiteral(node->text, value))
             return builder_.getInt64(value);
+        if (sem_) sem_->error(node, "invalid integer literal: '" + node->text + "'");
         return builder_.getInt64(0);
     }
     if (node->kind == "DECIMAL") {
         double value;
         if (parseDecimalLiteral(node->text, value))
             return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(value));
+        if (sem_) sem_->error(node, "invalid decimal literal: '" + node->text + "'");
         return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(0.0));
     }
     if (node->kind == "STRING") {
@@ -327,7 +347,16 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
 
         // Merge with PHI node
         builder_.SetInsertPoint(mergeBB);
-        llvm::PHINode* phi = builder_.CreatePHI(trueVal->getType(), 2, "ternary.result");
+        // Determine common type: promote int to decimal if needed
+        llvm::Type* phiTy = trueVal->getType();
+        if (trueVal->getType()->isIntegerTy() && falseVal->getType()->isDoubleTy()) {
+            phiTy = falseVal->getType();
+            trueVal = builder_.CreateSIToFP(trueVal, builder_.getDoubleTy(), "sitod");
+        } else if (trueVal->getType()->isDoubleTy() && falseVal->getType()->isIntegerTy()) {
+            phiTy = trueVal->getType();
+            falseVal = builder_.CreateSIToFP(falseVal, builder_.getDoubleTy(), "sitod");
+        }
+        llvm::PHINode* phi = builder_.CreatePHI(phiTy, 2, "ternary.result");
         phi->addIncoming(trueVal, trueEndBB);
         phi->addIncoming(falseVal, falseEndBB);
         return phi;

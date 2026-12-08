@@ -933,7 +933,17 @@ Value Interpreter::run(const AstPtr& root) {
 
     // Load precompiled .o/.so imports into JIT via loadModuleFFI
     for (const auto& path : importObjPaths) {
-        loadModuleFFI(path);
+        std::map<std::string, BinSigType> returnTypes;
+        Value mod = loadModuleFFI(path, &returnTypes);
+        if (mod.kind == Value::Kind::Null) {
+            std::cerr << "import: failed to load '" << path << "'\n";
+            continue;
+        }
+        // Pass imported function return types to codegen so external calls
+        // get correct LLVM signatures (especially for pointer, decimal, void).
+        for (const auto& [name, retTy] : returnTypes) {
+            lower_->setImportedFunctionReturnType(name, retTy);
+        }
     }
 
     // Lower main AST to LLVM IR and add to JIT
@@ -1162,7 +1172,8 @@ Value Interpreter::loadModule(const std::string& path) {
     return mod;
 }
 
-Value Interpreter::loadModuleFFI(const std::string& path) {
+Value Interpreter::loadModuleFFI(const std::string& path,
+                                  std::map<std::string, BinSigType>* returnTypes) {
     auto it = modules_.find(path);
     if (it != modules_.end()) return it->second;
 
@@ -1206,6 +1217,11 @@ Value Interpreter::loadModuleFFI(const std::string& path) {
                 addr = dlsym(handle, ("_" + sym->name).c_str());
             }
             if (!addr) continue;
+
+            // Capture return type for codegen lowering
+            if (returnTypes && sym->type) {
+                (*returnTypes)[sym->name] = typeToBinSig(sym->type);
+            }
 
             Value fn = makeNativeFFIFn(addr);
             (*moduleObj)[sym->name] = fn;

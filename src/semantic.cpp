@@ -1294,7 +1294,13 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
             if (node->children[i] && node->children[i]->text == ":") c = (int)i;
         }
         if (q >= 0 && c > q) {
-            if (q > 0) checkExpr(node->children[q - 1], scope);
+            // Validate condition type
+            TypePtr ct = nullptr;
+            if (q > 0) ct = checkExpr(node->children[q - 1], scope);
+            if (ct && ct->name != "int" && ct->name != "bool" && ct->name != "unknown") {
+                error(node->children[q - 1], "ternary condition must be int or bool, got '" + ct->name + "'");
+            }
+
             TypePtr t1 = nullptr, t2 = nullptr;
             if (q + 1 < (int)node->children.size() && node->children[q+1]->kind != "CHAR(123)") {
                 t1 = checkExpr(node->children[q + 1], scope);
@@ -1302,7 +1308,31 @@ TypePtr SemanticAnalyzer::checkExpr(const AstPtr& node, SymbolTable* scope) {
             if (c + 1 < (int)node->children.size()) {
                 t2 = checkExpr(node->children[c + 1], scope);
             }
-            TypePtr res = t1 ? t1 : (t2 ? t2 : makePrimitive(PrimitiveType::Kind::Unknown, "unknown"));
+
+            // Determine common result type
+            TypePtr res;
+            if (t1 && t2) {
+                if (t1->name == t2->name) {
+                    res = t1;
+                } else if (t1->name == "int" && t2->name == "decimal") {
+                    res = t2;  // promote int to decimal
+                } else if (t1->name == "decimal" && t2->name == "int") {
+                    res = t1;  // promote int to decimal
+                } else if (t1->name == "unknown") {
+                    res = t2;
+                } else if (t2->name == "unknown") {
+                    res = t1;
+                } else {
+                    error(node, "ternary branches have incompatible types: '" + t1->name + "' and '" + t2->name + "'");
+                    res = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+                }
+            } else if (t1) {
+                res = t1;
+            } else if (t2) {
+                res = t2;
+            } else {
+                res = makePrimitive(PrimitiveType::Kind::Unknown, "unknown");
+            }
             types_[node] = res;
             return res;
         }

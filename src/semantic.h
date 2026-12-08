@@ -45,6 +45,9 @@ public:
     TypePtr typeOf(const AstPtr& node) const;
     SymbolPtr symbolOf(const AstPtr& node) const;
 
+    // Report a semantic error associated with an AST node.
+    void error(const AstPtr& node, const std::string& message);
+
 private:
     std::shared_ptr<SymbolTable> globalScope_;
     SymbolTable* currentScope_ = nullptr;
@@ -93,7 +96,6 @@ private:
     void check(const AstPtr& node, SymbolTable* scope);
 
     // Helpers
-    void error(const AstPtr& node, const std::string& message);
     Visibility parseVisibility(const AstPtr& node) const;
     TypePtr resolveType(const AstPtr& node, SymbolTable* scope);
     // Build a FunctionType from a node holding `( func_arg_declare_list ) [-> type]`.

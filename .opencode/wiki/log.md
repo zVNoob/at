@@ -381,3 +381,49 @@ Fixed 8 issues identified in code review across the compiler pipeline:
    Fixed: call `loadModuleFFI()` for each path in `Interpreter::run()`.
 
 All 12 tests pass via `make test` from clean build.
+
+
+## [2026-12-08] fix | Address 6 findings from second code review
+
+Fixed 6 issues identified in second code review across the compiler pipeline:
+
+1. **For loop entry path (CFG)**: Init block was created after branching to header,
+   so first iteration could enter without initializing loop variable, and SSA
+   values from header didn't dominate uses. FIX: Make init block the preheader
+   — branch to initBB first, evaluate count and init var there, then branch to
+   header. Verified all paths into header pass through init.
+
+2. **Loop body scope restoration**: `namedValues_` was not saved/restored around
+   loop body lowering, so body declarations leaked into surrounding scope. Also
+   `namedValues_.erase(loopVarName)` at exit could remove an outer variable with
+   the same name. FIX: Snapshot namedValues_ before body, restore after; only
+   erase loopVarName if it was newly created in this loop.
+
+3. **Unwrap double evaluation**: Binding expressions were evaluated once during
+   null-check phase and again during success phase — incorrect for side effects.
+   Also `CreateIntToPtr()` was called on already-pointer values (invalid IR).
+   And failure scope was lowered with success bindings still in namedValues_.
+   FIX: Cache pointer values during check phase, reuse in success phase. Handle
+   pointer-typed values directly without inttoptr. Restore savedNamed before
+   lowering failure scope.
+
+4. **Ternary type rules**: Semantic analyzer accepted incompatible branch types
+   (e.g. `cond ? 10 : 3.5`) and just picked t1's type. Condition type not
+   validated. Codegen used trueVal's type for PHI unconditionally. FIX: Semantic
+   validates condition (int/bool), computes common type (promotes int→decimal),
+   rejects incompatible branches. Codegen inserts SIToFP conversions before PHI
+   when branch types differ.
+
+5. **Numeric literal parsing**: `stripUnderscores()` used `std::isdigit()` which
+   rejected hex digits like `0xDE_AD`. Parse failures silently returned zero.
+   FIX: Pass base to stripUnderscores() for radix-aware validation. Report
+   semantic errors via sem_->error() on parse failure instead of silently
+   producing zero.
+
+6. **JIT object imports missing return types**: `loadModuleFFI()` loaded symbols
+   but didn't pass return types to CodeGenLower, so external calls defaulted to
+   i64 return (wrong for pointer, decimal, void). FIX: Capture symbol return
+   types via `typeToBinSig()`, pass to `setImportedFunctionReturnType()`, check
+   loadModuleFFI() result for failures.
+
+All 12 tests pass via `make test` from clean build.

@@ -447,53 +447,53 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         llvm::BasicBlock* latchBB = nullptr;
         if (isFor) latchBB = llvm::BasicBlock::Create(context_, "loop.latch", fn2);
 
-        // For loop: init - evaluate count, init loop var to 0
+        // For loop: init block evaluates count and initializes loop var to 0.
+        // The init block is the preheader: every path into the header passes
+        // through it, so the loop variable is always initialized.
         llvm::AllocaInst* loopVarAlloca = nullptr;
+        bool loopVarIsNew = false;
         if (isFor) {
-            builder_.CreateBr(headerBB);
-            builder_.SetInsertPoint(headerBB);
-            // Will set up condition below
-            // Fall through to header setup
-        } else {
-            builder_.CreateBr(headerBB);
-            builder_.SetInsertPoint(headerBB);
-        }
-
-        // Header: condition check (while) or var < count (for)
-        llvm::Value* condVal = nullptr;
-        if (isFor) {
-            // Evaluate count expression in init block
-            // We need to evaluate it before header. Let's restructure:
-            // Create an init block for for loops
             llvm::BasicBlock* initBB = llvm::BasicBlock::Create(context_, "loop.init", fn2);
+            builder_.CreateBr(initBB);
             builder_.SetInsertPoint(initBB);
+
             llvm::Value* countVal = lowerExpr(condExpr);
             if (!countVal) return;
             loopVarAlloca = createEntryBlockAlloca(fn2, loopVarName, builder_.getInt64Ty());
             builder_.CreateStore(builder_.getInt64(0), loopVarAlloca);
+            loopVarIsNew = true;
             namedValues_[loopVarName] = loopVarAlloca;
             builder_.CreateBr(headerBB);
             builder_.SetInsertPoint(headerBB);
 
             llvm::Value* varVal = builder_.CreateLoad(builder_.getInt64Ty(), loopVarAlloca, loopVarName);
-            condVal = builder_.CreateICmpSLT(varVal, countVal, "loop.cond");
+            llvm::Value* condVal = builder_.CreateICmpSLT(varVal, countVal, "loop.cond");
+            builder_.CreateCondBr(condVal, bodyBB, exitBB);
         } else {
-            condVal = lowerExpr(condExpr);
+            // While loop: branch to header, evaluate condition there.
+            builder_.CreateBr(headerBB);
+            builder_.SetInsertPoint(headerBB);
+
+            llvm::Value* condVal = lowerExpr(condExpr);
             if (!condVal) return;
             if (condVal->getType()->isIntegerTy(1)) {
                 // already i1
             } else {
                 condVal = builder_.CreateICmpNE(condVal, builder_.getInt64(0), "loop.cond");
             }
+            builder_.CreateCondBr(condVal, bodyBB, exitBB);
         }
-
-        builder_.CreateCondBr(condVal, bodyBB, exitBB);
 
         // Body
         builder_.SetInsertPoint(bodyBB);
         breakStack_.push_back(exitBB);
         continueStack_.push_back(isFor ? latchBB : headerBB);
+
+        // Snapshot named values so the loop body's scope can shadow outer
+        // variables without leaking bindings after the loop exits.
+        auto savedBodyNamed = namedValues_;
         lowerStmt(bodyScope);
+        namedValues_ = std::move(savedBodyNamed);
         continueStack_.pop_back();
         breakStack_.pop_back();
 
@@ -512,7 +512,9 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
         // Exit
         builder_.SetInsertPoint(exitBB);
-        namedValues_.erase(loopVarName);
+        if (loopVarIsNew) {
+            namedValues_.erase(loopVarName);
+        }
         return;
     }
 
@@ -588,8 +590,8 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         llvm::BasicBlock* failureBB = failureScope ? llvm::BasicBlock::Create(context_, "unwrap.failure", fn2) : nullptr;
         llvm::BasicBlock* mergeBB = llvm::BasicBlock::Create(context_, "unwrap.merge", fn2);
 
-        // Collect bindings: (varName, exprNode)
-        struct Binding { std::string name; AstPtr expr; };
+        // Collect bindings: (varName, exprNode, cached pointer)
+        struct Binding { std::string name; AstPtr expr; llvm::Value* ptr = nullptr; };
         std::vector<Binding> bindings;
         AstPtr unwrapList = findChild(node, "unwrap_stmt_list");
         AstPtr exprList = findChild(node, "expr_list");
@@ -600,7 +602,7 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 AstPtr idNode = us->children[0];
                 AstPtr exprNode = us->children[2];
                 if (!idNode || idNode->kind != "IDENTIFIER" || !exprNode || exprNode->kind != "expr") continue;
-                bindings.push_back({idNode->text, exprNode});
+                bindings.push_back({idNode->text, exprNode, nullptr});
             }
         } else if (exprList) {
             for (const auto& e : exprList->children) {
@@ -609,23 +611,33 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
                 if (e->children.size() == 1 && e->children[0] && e->children[0]->kind == "IDENTIFIER")
                     varName = e->children[0]->text;
                 if (!varName.empty())
-                    bindings.push_back({varName, e});
+                    bindings.push_back({varName, e, nullptr});
             }
         }
 
-        // Emit null checks for each binding in sequence
+        // Check phase: lower each expression once, cache pointer, test for null.
         builder_.CreateBr(checkBB);
         builder_.SetInsertPoint(checkBB);
 
         for (size_t i = 0; i < bindings.size(); ++i) {
-            const auto& b = bindings[i];
+            auto& b = bindings[i];
             llvm::Value* ptrVal = lowerExpr(b.expr);
             if (!ptrVal) {
                 // Failed to evaluate -> treat as null/failure
                 builder_.CreateBr(failureBB ? failureBB : mergeBB);
                 continue;
             }
-            llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
+
+            // If the value is already a pointer, use it directly. Otherwise
+            // (integer address) convert via inttoptr.
+            llvm::Value* ptr;
+            if (ptrVal->getType()->isPointerTy()) {
+                ptr = ptrVal;
+            } else {
+                ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
+            }
+            b.ptr = ptr;  // cache for success phase
+
             llvm::Value* isNull = builder_.CreateICmpEQ(ptr, llvm::ConstantPointerNull::get(builder_.getPtrTy()), "unwrap.is_null");
 
             llvm::BasicBlock* nextCheckBB = (i + 1 < bindings.size())
@@ -638,13 +650,11 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
             }
         }
 
-        // Success block: load values and bind variables
+        // Success block: use cached pointers (no re-evaluation).
         builder_.SetInsertPoint(successBB);
         for (const auto& b : bindings) {
-            llvm::Value* ptrVal = lowerExpr(b.expr);
-            if (!ptrVal) continue;
-            llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
-            llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), ptr, "unwrap_val");
+            if (!b.ptr) continue;
+            llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), b.ptr, "unwrap_val");
             llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn2, b.name, builder_.getInt64Ty());
             builder_.CreateStore(loaded, allocaInst);
             namedValues_[b.name] = allocaInst;
@@ -654,8 +664,10 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
             builder_.CreateBr(mergeBB);
         }
 
-        // Failure block
+        // Failure block: restore named values before lowering so success
+        // bindings don't shadow outer variables in the failure scope.
         if (failureBB) {
+            namedValues_ = savedNamed;
             builder_.SetInsertPoint(failureBB);
             lowerStmt(failureScope);
             if (!builder_.GetInsertBlock()->getTerminator()) {
