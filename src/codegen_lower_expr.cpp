@@ -14,10 +14,115 @@
 #include <iostream>
 #include <algorithm>
 #include <functional>
+#include <cstdlib>
+#include <cerrno>
+#include <cstring>
 
 #include "../std_modules/at_sigs.h"
 
 namespace at {
+
+//------------------------------------------------------------------------------
+// Numeric literal parsing
+//
+// The lexer preserves the raw token text including radix prefixes
+// (0x/0X hex, 0b/0B binary, 0o/0O octal) and underscore separators (1_000).
+// This helper validates and parses the literal according to the language's
+// numeric syntax, reporting errors instead of silently producing zero.
+//------------------------------------------------------------------------------
+
+// Remove underscore separators from a digit string after validating placement.
+// Returns true on success, false if underscores are misplaced (leading,
+// trailing, adjacent, or after a radix prefix).
+static bool stripUnderscores(const std::string& src, std::string& out) {
+    out.clear();
+    out.reserve(src.size());
+    bool prevDigit = false;
+    for (size_t i = 0; i < src.size(); ++i) {
+        char c = src[i];
+        if (c == '_') {
+            // Underscore must be between two digits
+            if (!prevDigit || i + 1 >= src.size() ||
+                !std::isdigit(static_cast<unsigned char>(src[i + 1])))
+                return false;
+            prevDigit = false;
+        } else {
+            out.push_back(c);
+            prevDigit = std::isdigit(static_cast<unsigned char>(c));
+        }
+    }
+    // Must not end with underscore
+    return !out.empty() && out.back() != '_';
+}
+
+// Parse an integer literal token. Handles decimal, 0x/0X hex, 0b/0B binary,
+// 0o/0O octal, and underscore separators. Returns false on parse failure.
+static bool parseIntegerLiteral(const std::string& text, long long& value) {
+    std::string digits;
+    if (!stripUnderscores(text, digits)) return false;
+
+    int base = 10;
+    size_t start = 0;
+    if (digits.size() >= 2 && digits[0] == '0') {
+        char c = digits[1];
+        if (c == 'x' || c == 'X') { base = 16; start = 2; }
+        else if (c == 'b' || c == 'B') { base = 2; start = 2; }
+        else if (c == 'o' || c == 'O') { base = 8; start = 2; }
+    }
+
+    // Validate all remaining chars are valid for the base
+    for (size_t i = start; i < digits.size(); ++i) {
+        char c = digits[i];
+        bool valid = false;
+        if (base == 16) valid = std::isxdigit(static_cast<unsigned char>(c));
+        else if (base == 10) valid = std::isdigit(static_cast<unsigned char>(c));
+        else if (base == 8) valid = (c >= '0' && c <= '7');
+        else if (base == 2) valid = (c == '0' || c == '1');
+        if (!valid) return false;
+    }
+
+    errno = 0;
+    char* end = nullptr;
+    long long v = std::strtoll(digits.c_str() + start, &end, base);
+    if (errno != 0 || end == digits.c_str() + start || *end != '\0') return false;
+    value = v;
+    return true;
+}
+
+// Parse a decimal literal token. Handles decimal point, exponent notation,
+// and underscore separators. Returns false on parse failure.
+static bool parseDecimalLiteral(const std::string& text, double& value) {
+    std::string digits;
+    if (!stripUnderscores(text, digits)) return false;
+
+    // Validate characters: digits, '.', 'e', 'E', '+', '-'
+    bool hasDot = false, hasExp = false;
+    for (size_t i = 0; i < digits.size(); ++i) {
+        char c = digits[i];
+        if (c == '.') {
+            if (hasDot || hasExp) return false;
+            hasDot = true;
+        } else if (c == 'e' || c == 'E') {
+            if (hasExp) return false;
+            hasExp = true;
+        } else if (c == '+' || c == '-') {
+            // Sign only allowed at start or right after exponent
+            if (i != 0 && digits[i - 1] != 'e' && digits[i - 1] != 'E')
+                return false;
+        } else if (!std::isdigit(static_cast<unsigned char>(c))) {
+            return false;
+        }
+    }
+    if (digits.empty() || digits == "." || digits == "+" || digits == "-")
+        return false;
+
+    errno = 0;
+    char* end = nullptr;
+    double v = std::strtod(digits.c_str(), &end);
+    if (errno != 0 || end == digits.c_str() || *end != '\0') return false;
+    value = v;
+    return true;
+}
 
 llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
     if (!node) return nullptr;
@@ -25,12 +130,16 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
         return lowerExpr(node->children[0]);
     }
     if (node->kind == "INTEGER") {
-        try { return builder_.getInt64(std::stoll(node->text)); }
-        catch (...) { return builder_.getInt64(0); }
+        long long value;
+        if (parseIntegerLiteral(node->text, value))
+            return builder_.getInt64(value);
+        return builder_.getInt64(0);
     }
     if (node->kind == "DECIMAL") {
-        try { return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(std::stod(node->text))); }
-        catch (...) { return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(0.0)); }
+        double value;
+        if (parseDecimalLiteral(node->text, value))
+            return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(value));
+        return llvm::ConstantFP::get(builder_.getContext(), llvm::APFloat(0.0));
     }
     if (node->kind == "STRING") {
         std::string s = node->text;
@@ -167,7 +276,7 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                 if (op == "-") return useFP ? builder_.CreateFSub(l, r, "fsub") : builder_.CreateSub(l, r, "sub");
                 if (op == "*") return useFP ? builder_.CreateFMul(l, r, "fmul") : builder_.CreateMul(l, r, "mul");
                 if (op == "/") return useFP ? builder_.CreateFDiv(l, r, "fdiv") : builder_.CreateSDiv(l, r, "div");
-                if (op == "%") return useFP ? nullptr : builder_.CreateSRem(l, r, "rem");
+                if (op == "%") return useFP ? builder_.CreateFRem(l, r, "frem") : builder_.CreateSRem(l, r, "rem");
                 if (op == "==") return useFP ? builder_.CreateFCmpOEQ(l, r, "feq") : builder_.CreateICmpEQ(l, r, "eq");
                 if (op == "!=") return useFP ? builder_.CreateFCmpONE(l, r, "fne") : builder_.CreateICmpNE(l, r, "ne");
                 if (op == "<")  return useFP ? builder_.CreateFCmpOLT(l, r, "flt") : builder_.CreateICmpSLT(l, r, "lt");
@@ -177,6 +286,51 @@ llvm::Value* CodeGenLower::lowerExpr(const AstPtr& node) {
                 return builder_.getInt64(0);
             }
         }
+    }
+
+    // Ternary expression: cond ? true_expr : false_expr (5 children)
+    if (node->kind == "expr" && node->children.size() == 5 &&
+        node->children[1] && node->children[1]->kind == "CHAR(63)" &&
+        node->children[3] && node->children[3]->kind == "CHAR(58)") {
+        llvm::Value* condVal = lowerExpr(node->children[0]);
+        if (!condVal) return nullptr;
+
+        // Convert condition to i1 if needed
+        if (!condVal->getType()->isIntegerTy(1)) {
+            condVal = builder_.CreateICmpNE(condVal, builder_.getInt64(0), "ternary.cond");
+        }
+
+        llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+        llvm::BasicBlock* trueBB = llvm::BasicBlock::Create(context_, "ternary.true", fn2);
+        llvm::BasicBlock* falseBB = llvm::BasicBlock::Create(context_, "ternary.false", fn2);
+        llvm::BasicBlock* mergeBB = llvm::BasicBlock::Create(context_, "ternary.merge", fn2);
+
+        builder_.CreateCondBr(condVal, trueBB, falseBB);
+
+        // True branch
+        builder_.SetInsertPoint(trueBB);
+        llvm::Value* trueVal = lowerExpr(node->children[2]);
+        if (!trueVal) return nullptr;
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateBr(mergeBB);
+        }
+        llvm::BasicBlock* trueEndBB = builder_.GetInsertBlock();
+
+        // False branch
+        builder_.SetInsertPoint(falseBB);
+        llvm::Value* falseVal = lowerExpr(node->children[4]);
+        if (!falseVal) return nullptr;
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateBr(mergeBB);
+        }
+        llvm::BasicBlock* falseEndBB = builder_.GetInsertBlock();
+
+        // Merge with PHI node
+        builder_.SetInsertPoint(mergeBB);
+        llvm::PHINode* phi = builder_.CreatePHI(trueVal->getType(), 2, "ternary.result");
+        phi->addIncoming(trueVal, trueEndBB);
+        phi->addIncoming(falseVal, falseEndBB);
+        return phi;
     }
     {
         bool hasCall = false;

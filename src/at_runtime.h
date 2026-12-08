@@ -11,9 +11,9 @@ int at_fclose(FILE* f);
 size_t at_fread4(void* buf, size_t size, size_t count, FILE* f);
 size_t at_fwrite4(const void* buf, size_t size, size_t count, FILE* f);
 
-// 2-arg versions for AT codegen
-char* at_fread(int handle, int size);
-int at_fwrite(int handle, const char* s);
+// 2-arg versions for AT codegen - file handle passed as FILE* pointer
+char* at_fread(FILE* f, int size);
+int at_fwrite(FILE* f, const char* s);
 int at_feof(FILE* f);
 int at_fflush(FILE* f);
 long at_ftell(FILE* f);

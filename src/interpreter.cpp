@@ -931,6 +931,11 @@ Value Interpreter::run(const AstPtr& root) {
         std::cout << "Imported module: " << modName << " from " << path << "\n";
     }
 
+    // Load precompiled .o/.so imports into JIT via loadModuleFFI
+    for (const auto& path : importObjPaths) {
+        loadModuleFFI(path);
+    }
+
     // Lower main AST to LLVM IR and add to JIT
     auto result = lower_->lower(root, sem, true);
     if (!result) {

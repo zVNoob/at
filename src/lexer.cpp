@@ -101,12 +101,12 @@ void Lexer::skipWhitespace() {
                 }
                 continue;
             } else if (source_[pos_ + 1] == '*') {
-                pos_ += 2;
+                advanceOne(); advanceOne();  // consume /* and update column
                 while (pos_ + 1 < source_.size() && !(source_[pos_] == '*' && source_[pos_ + 1] == '/')) {
                     advanceOne();
                 }
                 if (pos_ + 1 < source_.size()) {
-                    pos_ += 2;
+                    advanceOne(); advanceOne();  // consume */ and update column
                 }
                 continue;
             }

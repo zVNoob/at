@@ -412,6 +412,110 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
         return;
     }
 
+    // While/for loops: $ ( ... ) { scope }
+    if (first && first->kind == "CHAR(36)") {
+        llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+
+        // Detect for vs while: for has IDENTIFIER before ':'
+        bool isFor = false;
+        std::string loopVarName;
+        AstPtr condExpr = nullptr;
+        AstPtr bodyScope = nullptr;
+        for (size_t i = 0; i < node->children.size(); ++i) {
+            if (!node->children[i]) continue;
+            if (node->children[i]->kind == "CHAR(40)") continue;  // (
+            if (node->children[i]->kind == "CHAR(41)") continue;  // )
+            if (node->children[i]->kind == "CHAR(58)") continue;  // :
+            if (node->children[i]->kind == "IDENTIFIER" && !isFor) {
+                isFor = true;
+                loopVarName = node->children[i]->text;
+                continue;
+            }
+            if (node->children[i]->kind == "expr" && !condExpr) {
+                condExpr = node->children[i];
+                continue;
+            }
+            if (node->children[i]->kind == "scope" && !bodyScope) {
+                bodyScope = node->children[i];
+            }
+        }
+        if (!condExpr || !bodyScope) return;
+
+        llvm::BasicBlock* headerBB = llvm::BasicBlock::Create(context_, "loop.header", fn2);
+        llvm::BasicBlock* bodyBB = llvm::BasicBlock::Create(context_, "loop.body", fn2);
+        llvm::BasicBlock* exitBB = llvm::BasicBlock::Create(context_, "loop.exit", fn2);
+        llvm::BasicBlock* latchBB = nullptr;
+        if (isFor) latchBB = llvm::BasicBlock::Create(context_, "loop.latch", fn2);
+
+        // For loop: init - evaluate count, init loop var to 0
+        llvm::AllocaInst* loopVarAlloca = nullptr;
+        if (isFor) {
+            builder_.CreateBr(headerBB);
+            builder_.SetInsertPoint(headerBB);
+            // Will set up condition below
+            // Fall through to header setup
+        } else {
+            builder_.CreateBr(headerBB);
+            builder_.SetInsertPoint(headerBB);
+        }
+
+        // Header: condition check (while) or var < count (for)
+        llvm::Value* condVal = nullptr;
+        if (isFor) {
+            // Evaluate count expression in init block
+            // We need to evaluate it before header. Let's restructure:
+            // Create an init block for for loops
+            llvm::BasicBlock* initBB = llvm::BasicBlock::Create(context_, "loop.init", fn2);
+            builder_.SetInsertPoint(initBB);
+            llvm::Value* countVal = lowerExpr(condExpr);
+            if (!countVal) return;
+            loopVarAlloca = createEntryBlockAlloca(fn2, loopVarName, builder_.getInt64Ty());
+            builder_.CreateStore(builder_.getInt64(0), loopVarAlloca);
+            namedValues_[loopVarName] = loopVarAlloca;
+            builder_.CreateBr(headerBB);
+            builder_.SetInsertPoint(headerBB);
+
+            llvm::Value* varVal = builder_.CreateLoad(builder_.getInt64Ty(), loopVarAlloca, loopVarName);
+            condVal = builder_.CreateICmpSLT(varVal, countVal, "loop.cond");
+        } else {
+            condVal = lowerExpr(condExpr);
+            if (!condVal) return;
+            if (condVal->getType()->isIntegerTy(1)) {
+                // already i1
+            } else {
+                condVal = builder_.CreateICmpNE(condVal, builder_.getInt64(0), "loop.cond");
+            }
+        }
+
+        builder_.CreateCondBr(condVal, bodyBB, exitBB);
+
+        // Body
+        builder_.SetInsertPoint(bodyBB);
+        breakStack_.push_back(exitBB);
+        continueStack_.push_back(isFor ? latchBB : headerBB);
+        lowerStmt(bodyScope);
+        continueStack_.pop_back();
+        breakStack_.pop_back();
+
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateBr(isFor ? latchBB : headerBB);
+        }
+
+        // Latch (for loop): increment var, branch to header
+        if (isFor) {
+            builder_.SetInsertPoint(latchBB);
+            llvm::Value* varVal = builder_.CreateLoad(builder_.getInt64Ty(), loopVarAlloca, loopVarName);
+            llvm::Value* nextVal = builder_.CreateAdd(varVal, builder_.getInt64(1), "loop.inc");
+            builder_.CreateStore(nextVal, loopVarAlloca);
+            builder_.CreateBr(headerBB);
+        }
+
+        // Exit
+        builder_.SetInsertPoint(exitBB);
+        namedValues_.erase(loopVarName);
+        return;
+    }
+
     if (node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(63)") {
         llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
 
@@ -462,59 +566,105 @@ void CodeGenLower::lowerStmt(const AstPtr& node) {
 
     if (first && first->kind == "CHAR(42)" && node->children.size() >= 2 && node->children[1] && node->children[1]->kind == "CHAR(40)") {
         auto savedNamed = namedValues_;
-        // Handle both unwrap_stmt_list (new: IDENTIFIER:expr) and expr_list (legacy: just expr)
+        llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
+
+        // Collect scopes: first scope = success, optional second scope = failure
+        AstPtr successScope = nullptr;
+        AstPtr failureScope = nullptr;
+        for (const auto& c : node->children) {
+            if (c && c->kind == "scope") {
+                if (!successScope) successScope = c;
+                else failureScope = c;
+            }
+        }
+        if (!successScope) {
+            namedValues_ = std::move(savedNamed);
+            return;
+        }
+
+        // Create basic blocks for control flow
+        llvm::BasicBlock* checkBB = llvm::BasicBlock::Create(context_, "unwrap.check", fn2);
+        llvm::BasicBlock* successBB = llvm::BasicBlock::Create(context_, "unwrap.success", fn2);
+        llvm::BasicBlock* failureBB = failureScope ? llvm::BasicBlock::Create(context_, "unwrap.failure", fn2) : nullptr;
+        llvm::BasicBlock* mergeBB = llvm::BasicBlock::Create(context_, "unwrap.merge", fn2);
+
+        // Collect bindings: (varName, exprNode)
+        struct Binding { std::string name; AstPtr expr; };
+        std::vector<Binding> bindings;
         AstPtr unwrapList = findChild(node, "unwrap_stmt_list");
         AstPtr exprList = findChild(node, "expr_list");
         if (unwrapList) {
             for (const auto& us : unwrapList->children) {
                 if (!us || us->kind != "unwrap_stmt") continue;
-                // unwrap_stmt: IDENTIFIER ':' expr
                 if (us->children.size() < 3) continue;
                 AstPtr idNode = us->children[0];
                 AstPtr exprNode = us->children[2];
                 if (!idNode || idNode->kind != "IDENTIFIER" || !exprNode || exprNode->kind != "expr") continue;
-
-                std::string varName = idNode->text;
-
-                llvm::Value* ptrVal = lowerExpr(exprNode);
-                if (!ptrVal) continue;
-
-                llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
-                llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), ptr, "unwrap_val");
-
-                llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
-                llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn2, varName, builder_.getInt64Ty());
-                builder_.CreateStore(loaded, allocaInst);
-                namedValues_[varName] = allocaInst;
+                bindings.push_back({idNode->text, exprNode});
             }
         } else if (exprList) {
-            // Legacy: * (expr_list) { scope }
             for (const auto& e : exprList->children) {
                 if (!e || e->kind != "expr") continue;
-                llvm::Value* ptrVal = lowerExpr(e);
-                if (!ptrVal) continue;
-
                 std::string varName;
-                if (e->children.size() == 1 && e->children[0] && e->children[0]->kind == "IDENTIFIER") {
+                if (e->children.size() == 1 && e->children[0] && e->children[0]->kind == "IDENTIFIER")
                     varName = e->children[0]->text;
-                }
-
-                if (!varName.empty()) {
-                    llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
-                    llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), ptr, "unwrap_val");
-
-                    llvm::Function* fn2 = builder_.GetInsertBlock()->getParent();
-                    llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn2, varName, builder_.getInt64Ty());
-                    builder_.CreateStore(loaded, allocaInst);
-                    namedValues_[varName] = allocaInst;
-                }
+                if (!varName.empty())
+                    bindings.push_back({varName, e});
             }
         }
 
-        for (const auto& c : node->children) {
-            if (c && c->kind == "scope") lowerStmt(c);
+        // Emit null checks for each binding in sequence
+        builder_.CreateBr(checkBB);
+        builder_.SetInsertPoint(checkBB);
+
+        for (size_t i = 0; i < bindings.size(); ++i) {
+            const auto& b = bindings[i];
+            llvm::Value* ptrVal = lowerExpr(b.expr);
+            if (!ptrVal) {
+                // Failed to evaluate -> treat as null/failure
+                builder_.CreateBr(failureBB ? failureBB : mergeBB);
+                continue;
+            }
+            llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
+            llvm::Value* isNull = builder_.CreateICmpEQ(ptr, llvm::ConstantPointerNull::get(builder_.getPtrTy()), "unwrap.is_null");
+
+            llvm::BasicBlock* nextCheckBB = (i + 1 < bindings.size())
+                ? llvm::BasicBlock::Create(context_, "unwrap.check_next", fn2)
+                : successBB;
+            builder_.CreateCondBr(isNull, failureBB ? failureBB : mergeBB, nextCheckBB);
+
+            if (i + 1 < bindings.size()) {
+                builder_.SetInsertPoint(nextCheckBB);
+            }
         }
 
+        // Success block: load values and bind variables
+        builder_.SetInsertPoint(successBB);
+        for (const auto& b : bindings) {
+            llvm::Value* ptrVal = lowerExpr(b.expr);
+            if (!ptrVal) continue;
+            llvm::Value* ptr = builder_.CreateIntToPtr(ptrVal, builder_.getPtrTy(), "unwrap_ptr");
+            llvm::Value* loaded = builder_.CreateLoad(builder_.getInt64Ty(), ptr, "unwrap_val");
+            llvm::AllocaInst* allocaInst = createEntryBlockAlloca(fn2, b.name, builder_.getInt64Ty());
+            builder_.CreateStore(loaded, allocaInst);
+            namedValues_[b.name] = allocaInst;
+        }
+        lowerStmt(successScope);
+        if (!builder_.GetInsertBlock()->getTerminator()) {
+            builder_.CreateBr(mergeBB);
+        }
+
+        // Failure block
+        if (failureBB) {
+            builder_.SetInsertPoint(failureBB);
+            lowerStmt(failureScope);
+            if (!builder_.GetInsertBlock()->getTerminator()) {
+                builder_.CreateBr(mergeBB);
+            }
+        }
+
+        // Merge
+        builder_.SetInsertPoint(mergeBB);
         namedValues_ = std::move(savedNamed);
         return;
     }

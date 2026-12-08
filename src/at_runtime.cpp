@@ -55,8 +55,8 @@ size_t at_fwrite4(const void* buf, size_t size, size_t count, FILE* f) {
 }
 
 // 2-arg versions for AT codegen: at_fread(handle, size) -> str, at_fwrite(handle, str) -> int
-extern "C" char* at_fread(int handle, int size) {
-    FILE* f = (FILE*)(intptr_t)handle;
+// File handle is passed as a pointer (FILE*) matching the ptr signature metadata.
+extern "C" char* at_fread(FILE* f, int size) {
     if (!f || size <= 0) return nullptr;
     char* buf = (char*)malloc(size + 1);
     if (!buf) return nullptr;
@@ -65,10 +65,11 @@ extern "C" char* at_fread(int handle, int size) {
     return buf;
 }
 
-extern "C" int at_fwrite(int handle, const char* s) {
-    if (!s) return 0;
+extern "C" int at_fwrite(FILE* f, const char* s) {
+    if (!f || !s) return -1;
     size_t len = strlen(s);
-    return write(1, s, len);
+    size_t written = fwrite(s, 1, len, f);
+    return static_cast<int>(written);
 }
 
 int at_feof(FILE* f) {
